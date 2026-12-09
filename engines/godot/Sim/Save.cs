@@ -22,6 +22,8 @@ public static class Save
             ["time"] = w.Time,
             ["player"] = Pt(w.Player.X, w.Player.Y),
             ["inventory"] = Counts(w.Inventory),
+            ["vitals"] = new JsonObject { ["health"] = w.Vitals.Health, ["hunger"] = w.Vitals.Hunger, ["thirst"] = w.Vitals.Thirst, ["energy"] = w.Vitals.Energy, ["temp"] = w.Vitals.Temp },
+            ["campfires"] = new JsonArray(w.Campfires.Select(f => (JsonNode?)new JsonObject { ["x"] = f.X, ["y"] = f.Y, ["t"] = f.LitAt }).ToArray()),
             ["gathered"] = Counts(w.Gathered),
             ["resources"] = new JsonObject(w.Resources.Select(r => KeyValuePair.Create(r.Id, (JsonNode?)r.Amount))),
             ["plantings"] = new JsonObject(w.Plantings.Select(kv => KeyValuePair.Create(kv.Key,
@@ -137,6 +139,16 @@ public static class Save
                 c.Needs = new Needs { Hunger = Clamp01("hunger", c.Needs.Hunger), Thirst = Clamp01("thirst", c.Needs.Thirst), Fatigue = Clamp01("fatigue", c.Needs.Fatigue) };
                 c.State = "idle"; c.Target = null; c.Timer = 1;
             }
+        var vt = Get(d, "vitals");
+        if (vt.ValueKind == JsonValueKind.Object)
+        {
+            double V(string k, double dflt) => Math.Clamp(Num(vt, k, dflt), 0, 100);
+            w.Vitals = new Vitals { Health = V("health", 100), Hunger = V("hunger", 100), Thirst = V("thirst", 100), Energy = V("energy", 100), Temp = V("temp", 60) };
+            if (w.Vitals.Health <= 0) w.Vitals.Health = 60;
+        }
+        var cf = Get(d, "campfires");
+        if (cf.ValueKind == JsonValueKind.Array)
+            foreach (var e in cf.EnumerateArray()) if (PtOf(e) is V2 fp) w.Campfires.Add(new Campfire(fp.X, fp.Y, Num(e, "t", -1e9)));
         w.Events.Clear();
         return null;
     }

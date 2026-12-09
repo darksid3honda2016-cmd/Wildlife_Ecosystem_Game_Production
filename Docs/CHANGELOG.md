@@ -63,3 +63,8 @@
 - 3D ground: Poly Haven textures (grass tinted, forest floor, rocky paths, muddy damaged ground; world-triplanar); fallen log, ~38 ferns + stumps in woods.
 - 3D water: procedural toon shader (Shaders/toon_water.gdshader) - depth bands, drifting ripple lines, sparkles, shore foam, dims at night. Poly Haven has no water textures.
 - 3D ponds: sandy shore ring (Poly Haven damp beach sand); water shader blends a CC0 water texture (two scrolling, posterized samples) under the toon bands/foam.
+
+## Godot 3.1-survival (PC)
+- Survival: health, hunger, thirst, energy (sprint with Shift, exhaustion slows you), body warmth (night cold, campfire heat, hide shelter). Damage from starving/thirst/cold/heat; regen when comfortable; collapse respawns at start. E drinks at ponds / eats berries; C lights a campfire (3 sticks, burns 5 min). HUD bars top right. Saved. 6 new tests.
+- Camp near start: workbench, repair bench (anvil), grinder, tent, bedroll, axe, pickaxe, shovel, hammer, hoe (Kenney CC0) + spear, bow and arrows, fishing rod (built from shapes). Campfire model + flickering light.
+- Web build not yet updated with survival.

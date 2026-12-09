@@ -138,6 +138,7 @@ public partial class Test3D : Node3D
         BuildTerrain();
         _props = new Node3D(); AddChild(_props);
         ScatterGrass();
+        BuildCamp();
         ScatterPlants();
         _player = LoadModel("res://game_data/models/player_rigged.glb", height: 1.6f)
             ?? LoadModel("res://game_data/models/player.glb", height: 1.6f)
@@ -226,6 +227,41 @@ public partial class Test3D : Node3D
 
     const string HP = "res://game_data/models/props/house_plants/";
     const string PH = "res://game_data/polyhaven/models/";
+    const string KS = "res://game_data/models/props/kenney_survival/";
+    readonly List<OmniLight3D> _fireLights = new();
+
+    /// <summary>Primal tools from simple shapes (no free model matched): spear, bow + arrows, fishing rod.</summary>
+    Node3D Spear() { var n = new Node3D(); n.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.02f, BottomRadius = 0.025f, Height = 1.8f }, MaterialOverride = Mat("8a6a3c"), Position = new Vector3(0, 0.9f, 0) }); n.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 0.05f, Height = 0.22f }, MaterialOverride = Mat("6e6a64"), Position = new Vector3(0, 1.9f, 0) }); return n; }
+    Node3D Bow()
+    {
+        var n = new Node3D();
+        n.AddChild(new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = 0.55f, OuterRadius = 0.6f, Rings = 24, RingSegments = 6 }, MaterialOverride = Mat("7a5230"), RotationDegrees = new Vector3(90, 0, 0), Scale = new Vector3(0.45f, 1, 1) });
+        n.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.004f, BottomRadius = 0.004f, Height = 1.1f }, MaterialOverride = Mat("e8e0c8"), Position = new Vector3(0.0f, 0, 0) });
+        for (int i = 0; i < 3; i++) n.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.008f, BottomRadius = 0.008f, Height = 0.75f }, MaterialOverride = Mat(i == 0 ? "c9a46a" : "b8925a"), Position = new Vector3(0.3f + i * 0.06f, -0.1f, 0.05f), RotationDegrees = new Vector3(0, 0, 8) });
+        return n;
+    }
+    Node3D Rod() { var n = new Node3D(); n.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.008f, BottomRadius = 0.025f, Height = 2.4f }, MaterialOverride = Mat("9a7a4a"), Position = new Vector3(0, 1.2f, 0) }); n.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.002f, BottomRadius = 0.002f, Height = 1.6f }, MaterialOverride = Mat("dddddd"), Position = new Vector3(0, 1.6f, 0.45f), RotationDegrees = new Vector3(-20, 0, 0) }); return n; }
+
+    /// <summary>Camp by the start: workbench, repair bench (anvil), grinder, tent, bedroll, tools.</summary>
+    void BuildCamp()
+    {
+        var camp = new V2(-8, -18);
+        void K(string file, V2 off, float h, float yaw) { if (LoadModel(KS + file, h, false) is { } n) { n.Position = W(camp + off); n.RotationDegrees = new Vector3(0, yaw, 0); } }
+        K("workbench.glb", new V2(0, 0), 1.0f, 0); K("workbench-anvil.glb", new V2(2.4, 0.2), 0.9f, -10); K("workbench-grind.glb", new V2(-2.2, 0.3), 1.0f, 15);
+        K("tent-canvas.glb", new V2(-1.5, 3.2), 2.2f, 200); K("bedroll.glb", new V2(1.6, 3.0), 0.25f, 80);
+        K("tool-axe.glb", new V2(-0.4, -0.9), 0.75f, 20); K("tool-pickaxe.glb", new V2(0.3, -1.0), 0.8f, -15); K("tool-shovel.glb", new V2(0.9, -0.9), 1.0f, 5);
+        K("tool-hammer.glb", new V2(2.6, -0.8), 0.45f, 40); K("tool-hoe.glb", new V2(-1.0, -1.0), 1.0f, -25);
+        K("resource-wood.glb", new V2(3.4, 1.8), 0.5f, 30); K("resource-stone.glb", new V2(-3.2, 1.6), 0.4f, 0); K("barrel.glb", new V2(3.6, -0.5), 0.9f, 0);
+        var sp = Spear(); AddChild(sp); sp.Position = W(camp + new V2(-2.8, -1.0)); sp.RotationDegrees = new Vector3(0, 0, 12);
+        var bw = Bow(); AddChild(bw); bw.Position = W(camp + new V2(1.6, -1.2), 0.62f); bw.RotationDegrees = new Vector3(0, 30, 0);
+        // Fishing spot on the meadow pond.
+        if (_world.Def.Zones.FirstOrDefault(z => z.Id == "pond") is { } pz)
+        {
+            var spot = pz.Shape.Center + new V2(0, -(pz.Shape.R + 1.0));
+            var rod = Rod(); AddChild(rod); rod.Position = W(spot); rod.RotationDegrees = new Vector3(-35, 0, 0);
+            if (LoadModel(KS + "bucket.glb", 0.4f, false) is { } bk) bk.Position = W(spot + new V2(0.7, -0.3));
+        }
+    }
     /// <summary>Wild undergrowth from the plants set: reed-like sansevieria around ponds, leafy plants in woods, tools by the damaged ground.</summary>
     void ScatterPlants()
     {
@@ -385,6 +421,7 @@ public partial class Test3D : Node3D
         UpdateViews();
         UpdateProps();
         FadeOccluders();
+        foreach (var fl in _fireLights) fl.LightEnergy = 1.8f + 0.6f * Mathf.Sin((float)Time.GetTicksMsec() * 0.013f) * Mathf.Sin((float)Time.GetTicksMsec() * 0.007f);
     }
 
     /// <summary>Resources (by amount), plantings (growing), built hides, flowers added by restoration. Rebuilt only on change.</summary>
@@ -392,7 +429,7 @@ public partial class Test3D : Node3D
     {
         var gs = _world.Def.Zones.Select(z => z.Restoration?.GrowSeconds ?? 0).DefaultIfEmpty(25).Max();
         var sig = string.Join(",", _world.Resources.Select(r => r.Amount)) + "|" + string.Join(",", _world.Plantings.Values.SelectMany(l => l).Select(p => (int)System.Math.Min(4, (_world.Time - p.T) / gs * 4)))
-            + "|" + string.Join(",", _world.Built) + "|" + _world.Def.Objects.Count;
+            + "|" + string.Join(",", _world.Built) + "|" + _world.Def.Objects.Count + "|" + string.Join(",", _world.Campfires.Select(f => Survival.FireLit(_world, f)));
         if (sig == _propSig) return;
         _propSig = sig;
         foreach (var n in _props.GetChildren()) n.QueueFree();
@@ -436,6 +473,17 @@ public partial class Test3D : Node3D
             if (Nature("flowers", _world.Def.Objects[i].Pos, 0.5f) is { } fl) { RemoveChild(fl); _props.AddChild(fl); }
             else Add(new SphereMesh { Radius = 0.35f, Height = 0.25f }, cols[i % 4], _world.Def.Objects[i].Pos, 0.12f);
         if (Toon) ApplyToon(_props, 1f);
+        _fireLights.Clear();
+        foreach (var f in _world.Campfires)
+        {
+            var lit = Survival.FireLit(_world, f);
+            if (LoadModel(KS + "campfire-pit.glb", 0.45f, false) is { } fm) { RemoveChild(fm); _props.AddChild(fm); fm.Position = W(f.Pos); }
+            if (!lit) continue;
+            _props.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 0.28f, Height = 0.7f }, Position = W(f.Pos, 0.5f),
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(1f, 0.55f, 0.15f, 0.85f), EmissionEnabled = true, Emission = new Color(1f, 0.5f, 0.1f), EmissionEnergyMultiplier = 3f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha } });
+            var fl = new OmniLight3D { LightColor = new Color(1f, 0.6f, 0.25f), OmniRange = (float)Survival.FireRange + 2, LightEnergy = 2.2f, ShadowEnabled = false, Position = W(f.Pos, 1.0f) };
+            _props.AddChild(fl); _fireLights.Add(fl);
+        }
         foreach (var s in _world.Def.BuildSites.Where(s => _world.Built.Contains(s.Id)))
             if (LoadModel(HutModel, 2.6f, false) is { } hut) { RemoveChild(hut); _props.AddChild(hut); hut.Position = W(s.Pos); }
     }

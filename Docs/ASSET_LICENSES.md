@@ -30,3 +30,4 @@
 - `assets_source/polyhaven/*`: Poly Haven (CC0) - textures leafy_grass, forest_leaves_02, rocky_trail, brown_mud_leaves_01 (1k diffuse); models dead_tree_trunk, tree_stump_01, fern_02 (1k glTF).
 - `engines/godot/Shaders/tex/water.png` (src `assets_source/textures/y2k_water_texture.png`): "Y2K water texture", OpenGameArt, CC0.
 - `assets_source/polyhaven/textures/damp_beach_sand_diff_1k.jpg`: Poly Haven, CC0.
+- `assets_source/models/props/kenney_survival/*`: Kenney Survival Kit (CC0), via OpenGameArt.

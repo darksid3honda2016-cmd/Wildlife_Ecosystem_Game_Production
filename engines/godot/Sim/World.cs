@@ -46,6 +46,11 @@ public sealed class World
     public double ObserveTime;
     public bool Hidden;
     public Metrics Metrics = new();
+    public Vitals Vitals = new();
+    public readonly List<Campfire> Campfires = new();
+    public readonly HashSet<string> Warned = new();
+    /// <summary>Set by input: sprint (faster, drains energy; unavailable when exhausted).</summary>
+    public bool Sprint;
     public readonly List<SpeciesDef> SpeciesDefs;
     public double PopT;
     public readonly Ecology Food;
@@ -109,7 +114,8 @@ public sealed class World
         Food.Regrow(dt);
         Population.Step(this, dt);
         var len = move.Length;
-        var targetVel = (len > 1 ? move / len : move) * PlayerSpeed;
+        var spd = PlayerSpeed * (Sprint && Vitals.Energy > Survival.TiredBelow ? Survival.SprintFactor : Vitals.Energy < Survival.TiredBelow ? 0.6 : 1);
+        var targetVel = (len > 1 ? move / len : move) * spd;
         PlayerVel += (targetVel - PlayerVel) * (1 - Math.Exp(-PlayerAccel * dt));
         var prev = Player;
         Player = Env.Resolve(Player + PlayerVel * dt, PlayerRadius, prev);
@@ -117,6 +123,7 @@ public sealed class World
         StepCompanion(dt);
         var hide = HideAt();
         Hidden = hide != null;
+        Survival.Step(this, dt);
 
         var threats = new List<Threat> { new("player", Player, hide?.HideStealth ?? 0) };
         // Predators that are resting/eating/drinking are not hunting; prey tolerate them.
@@ -198,6 +205,8 @@ public sealed class World
             var tooClose = planted.Any(p => p.Pos.DistanceTo(Player) < rs.Spacing);
             return new("plant", tooClose ? "Move to bare ground" : $"Plant {rs.Item}", !tooClose, Zone: z);
         }
+        if (Vitals.Thirst < 95 && Survival.NearWater(this)) return new("drink", "Drink", true);
+        if (Vitals.Hunger < 85 && Inventory.GetValueOrDefault("berries") > 0) return new("eat", "Eat berries", true);
         return null;
     }
 
@@ -214,6 +223,8 @@ public sealed class World
                 Built.Add(a.Site.Id);
                 Events.Add("Observation hide built!");
                 break;
+            case "drink": Vitals.Thirst = Math.Min(100, Vitals.Thirst + Survival.DrinkWater); Events.Add("Refreshing"); break;
+            case "eat": Inventory["berries"]--; Vitals.Hunger = Math.Min(100, Vitals.Hunger + Survival.BerryFood); Events.Add("Ate berries"); break;
             case "plant":
                 var rs = a.Zone!.Restoration!;
                 Inventory[rs.Item]--;

@@ -60,6 +60,37 @@ public partial class Main : Node2D
     bool _devCapture;
     Node2D _glow = null!;
     GameAudio _audio = null!;
+    readonly List<(ProgressBar Bar, System.Func<double> Get)> _vitalBars = new();
+
+    void BuildVitals(CanvasLayer layer)
+    {
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(210, 0) };
+        box.SetAnchorsPreset(Control.LayoutPreset.TopRight); box.Position = new Vector2(-226, 50);
+        layer.AddChild(box);
+        void Row(string name, string col, System.Func<double> get)
+        {
+            var h = new HBoxContainer();
+            var l = MakeLabel(14, Colors.White, 4); l.Text = name; l.CustomMinimumSize = new Vector2(78, 0); h.AddChild(l);
+            var bar = new ProgressBar { MinValue = 0, MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new Vector2(126, 14), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color(col), CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 });
+            bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0.45f), CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 });
+            h.AddChild(bar); box.AddChild(h); _vitalBars.Add((bar, get));
+        }
+        Row("Health", "e0443e", () => _world.Vitals.Health);
+        Row("Hunger", "e8a33a", () => _world.Vitals.Hunger);
+        Row("Thirst", "3a9be8", () => _world.Vitals.Thirst);
+        Row("Energy", "7bd14a", () => _world.Vitals.Energy);
+        Row("Warmth", "f2d64b", () => _world.Vitals.Temp);
+    }
+
+    void UpdateVitals()
+    {
+        foreach (var (bar, get) in _vitalBars) bar.Value = get();
+        // Warmth bar colour: blue when cold, red when overheating.
+        var t = _world.Vitals.Temp;
+        var wc = t < Survival.ColdBelow ? new Color("5aa0ff") : t > Survival.HotAbove ? new Color("ff4a2a") : new Color("f2d64b");
+        ((StyleBoxFlat)_vitalBars[4].Bar.GetThemeStylebox("fill")).BgColor = wc;
+    }
     CanvasLayer _glowLayer = null!;
     Node? _view3d; // PC 3D view of the same world (Scenes3D/test3d.tscn); 2D draw is skipped while active
 
@@ -80,7 +111,7 @@ public partial class Main : Node2D
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "3.0-pc3d";
+    const string Build = "3.1-survival";
     // Crythyn story beats (mirror of web ui/story.ts).
     static readonly (System.Func<string, bool> F, string Line)[] StoryOnce = {
         (e => e.StartsWith("Discovered"), "Crythyn: Every creature here has a story. Let's find them all."),
@@ -218,7 +249,7 @@ public partial class Main : Node2D
         _help = new AcceptDialog { Title = "How to play", OkButtonText = "Start exploring", DialogText =
             "Move: WASD / arrow keys, or touch-drag.\nAction button (bottom right) or E / Space: gather, plant, build when it lights up.\n" +
             "Get close to animals to discover them. Move slowly near them; they react to you.\nFollow the objective top left. Progress saves automatically.\n" +
-            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera." };
+            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera.\nSurvive: Shift sprints (tires you), E drinks at the pond or eats berries, C lights a campfire (3 sticks) to stay warm at night." };
         _help.Confirmed += () => { var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("ui", "seen_help", true); c.Save(CfgPath); };
         layer.AddChild(_help);
         _menu = new PanelContainer { Visible = false };
@@ -238,6 +269,7 @@ public partial class Main : Node2D
         Item("New game", () => confirm.PopupCentered());
         box.AddChild(new Label { Text = $"Build {Build}", HorizontalAlignment = HorizontalAlignment.Center });
         layer.AddChild(_menu);
+        BuildVitals(layer);
         var menuBtn = new Button { Text = "Menu" };
         menuBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); menuBtn.Position = new Vector2(-150, 10);
         menuBtn.Pressed += () => _menu.Visible = !_menu.Visible;
@@ -283,6 +315,7 @@ public partial class Main : Node2D
                 if (k.PhysicalKeycode is Godot.Key.E or Godot.Key.Space) _world.Act();
                 else if (k.PhysicalKeycode is Godot.Key.Quoteleft or Godot.Key.F3) _debug = !_debug;
                 else if (k.PhysicalKeycode is Godot.Key.Escape) _menu.Visible = !_menu.Visible;
+                else if (k.PhysicalKeycode is Godot.Key.C) Survival.BuildCampfire(_world);
                 break;
         }
     }
@@ -294,6 +327,7 @@ public partial class Main : Node2D
         var kb = KeyboardMove();
         var move = kb != V2.Zero ? kb : _stickVec;
         if (_view3d != null) move = Test3D.CameraRelative(move);
+        _world.Sprint = Input.IsPhysicalKeyPressed(Godot.Key.Shift);
         while (_acc >= Fixed) { _world.Step(Fixed, move); _acc -= Fixed; }
         if ((_saveT += dt) >= AutosaveSeconds) { _saveT = 0; WriteSave(); }
         var vs = GetViewportRect().Size;
@@ -303,6 +337,7 @@ public partial class Main : Node2D
         var day = (float)_world.Daylight;
         _light.Color = new Color(0.35f, 0.42f, 0.75f).Lerp(Colors.White, (day - 0.25f) / 0.75f);
         UpdateUi(dt);
+        UpdateVitals();
         _audio.Tick(dt, _world.Daylight, _world.PlayerVel.Length);
         _fpsSum += Engine.GetFramesPerSecond(); _fpsN++;
         QueueRedraw();
@@ -480,6 +515,12 @@ public partial class Main : Node2D
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
         // Player: blue ring (always readable) + character sprite turned to heading.
+        foreach (var f in _world.Campfires)
+        {
+            var lit = Survival.FireLit(_world, f); var fp = Px(f.Pos);
+            if (lit) DrawCircle(fp, (float)Survival.FireRange * Ppm, new Color(1f, 0.6f, 0.2f, 0.08f));
+            DrawCircle(fp, 0.45f * Ppm, lit ? new Color("ff8a2a") : new Color("5a4a3a")); DrawCircle(fp, 0.2f * Ppm, lit ? new Color("ffe066") : new Color("3a3a3a"));
+        }
         var pp = Px(_world.Player);
         var pf = _facing.TryGetValue("__player", out var pfv) ? pfv : (_world.Player, new V2(0, 1));
         var pmv = _world.Player - pf.Item1;
