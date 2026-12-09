@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "rabbit",
+  "displayName": "Rabbit",
+  "role": "prey",
+  "diet": ["grass", "flowers"],
+  "movement": { "style": "hop", "walkSpeed": 1.2, "runSpeed": 6.0 },
+  "senses": { "detectRange": 8, "alertness": 0.85, "fleeDistance": 12 },
+  "needs": { "hungerRate": 0.010, "fatigueRate": 0.006, "thirstRate": 0.004, "hungerThreshold": 0.6, "fatigueThreshold": 0.7, "thirstThreshold": 0.7 },
+  "behaviors": ["idle", "roam", "seek_food", "feed", "seek_water", "drink", "rest", "alert", "flee", "return"],
+  "threats": ["fox", "player"],
+  "habitatPreference": { "food": 0.9, "water": 0.4, "shelter": 0.8, "vegetation": 0.8, "safety": 0.9 },
+  "stateCooldownSeconds": 2.0
+}

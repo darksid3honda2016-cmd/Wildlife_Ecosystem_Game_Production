@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "species.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "displayName", "role", "diet", "movement", "senses", "needs", "behaviors", "habitatPreference"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "displayName": { "type": "string" },
+    "role": { "type": "string", "enum": ["prey", "herbivore", "predator", "pollinator"] },
+    "diet": { "type": "array", "items": { "type": "string", "enum": ["grass", "browse", "flowers", "nectar", "small_prey"] } },
+    "movement": {
+      "type": "object", "additionalProperties": false,
+      "required": ["style", "walkSpeed", "runSpeed"],
+      "properties": {
+        "style": { "type": "string", "enum": ["hop", "walk", "trot", "flutter"] },
+        "walkSpeed": { "type": "number", "minimum": 0 },
+        "runSpeed": { "type": "number", "minimum": 0 }
+      }
+    },
+    "senses": {
+      "type": "object", "additionalProperties": false,
+      "required": ["detectRange", "alertness", "fleeDistance"],
+      "properties": {
+        "detectRange": { "type": "number", "minimum": 0 },
+        "alertness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fleeDistance": { "type": "number", "minimum": 0 }
+      }
+    },
+    "needs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hungerRate", "fatigueRate", "thirstRate", "hungerThreshold", "fatigueThreshold", "thirstThreshold"],
+      "properties": {
+        "hungerRate": { "type": "number", "minimum": 0 },
+        "fatigueRate": { "type": "number", "minimum": 0 },
+        "thirstRate": { "type": "number", "minimum": 0 },
+        "hungerThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fatigueThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "thirstThreshold": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "behaviors": { "type": "array", "items": { "type": "string", "enum": ["idle", "roam", "seek_food", "feed", "seek_water", "drink", "rest", "investigate", "alert", "flee", "stalk", "hunt_attempt", "return"] } },
+    "threats": { "type": "array", "items": { "type": "string" } },
+    "habitatPreference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["food", "water", "shelter", "vegetation", "safety"],
+      "properties": {
+        "food": { "type": "number", "minimum": 0, "maximum": 1 },
+        "water": { "type": "number", "minimum": 0, "maximum": 1 },
+        "shelter": { "type": "number", "minimum": 0, "maximum": 1 },
+        "vegetation": { "type": "number", "minimum": 0, "maximum": 1 },
+        "safety": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "stateCooldownSeconds": { "type": "number", "minimum": 0 }
+  }
+}

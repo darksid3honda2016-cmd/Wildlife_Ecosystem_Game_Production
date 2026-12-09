@@ -1,0 +1,9 @@
+# Decisions
+| Date | Decision | Rationale | Status |
+|---|---|---|---|
+| 2026-12-08 | Staged engine ladder Three.js → Godot → Unity → Unreal | Prove fun cheaply before heavy engine investment | Confirmed by user |
+| 2026-12-08 | Stage 1 = Three.js 2D top-down, mobile-first browser | Smallest buildable loop; touch-first | Confirmed by user |
+| 2026-12-08 | Separate mobile + PC beta tracks; shared data/rules | Mobile not held hostage by PC | Confirmed by user |
+| 2026-12-08 | Content data as JSON + JSON Schema in `/data` | Portable across all engines | Recommendation |
+| 2026-12-08 | Local Git repo, branch `main` | Version control + recovery | Implemented |
+| 2026-12-08 | Unreal-first plan (spec v1) | Replaced by ladder | Superseded |
