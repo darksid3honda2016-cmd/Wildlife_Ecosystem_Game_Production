@@ -337,7 +337,7 @@ public partial class Main : Node2D
         var objText = obj is { } o ? $"{o.Index + 1}/{o.Total} · {o.Text}" : "Habitat restored — free play";
         var h = _world.Hour;
         var clock = $"Day {_world.Day} {(int)h:00}:{(int)(h % 1 * 60):00}";
-        _hud.Text = $"{objText}\n{clock} · {zoneName} · Species {_world.SeenSpecies.Count}/4 · {(bag.Count > 0 ? string.Join(", ", bag) : "Bag empty")}";
+        _hud.Text = $"{objText}\n{clock} · {zoneName} · Species {_world.SeenSpecies.Count}/{_species.Count} · {(bag.Count > 0 ? string.Join(", ", bag) : "Bag empty")}";
         var fps = Engine.GetFramesPerSecond();
         _dbg.Text = _debug
             ? $"{fps} fps · {_loadNote}\n" + string.Join("\n", _world.Creatures.Select(c => $"{c.Id,-12} {c.State,-12} H{c.Needs.Hunger * 100,3:F0} T{c.Needs.Thirst * 100,3:F0} F{c.Needs.Fatigue * 100,3:F0} {c.Tier}"))

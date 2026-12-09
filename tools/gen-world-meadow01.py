@@ -67,8 +67,7 @@ def place(t, x, y, r):
     px, py = round(x + d * math.cos(a), 2), round(y + d * math.sin(a), 2)
     if free(px, py, r): objs.append(dict(type=t, x=px, y=py, r=r, blocks=True)); return
 place("chest", 4.5, 6.5, 0.6)
-place("ore", 45, 16, 0.9)
-place("ore", 59, -15, 0.9)
+# Lava ore model saved for later (assets_source/models/props/lava_ore.glb); not placed.
 defaults = dict(
   meadow=dict(food=0.7, water=0.3, shelter=0.3, vegetation=0.7, safety=0.6),
   forest=dict(food=0.4, water=0.1, shelter=0.9, vegetation=0.9, safety=0.8),

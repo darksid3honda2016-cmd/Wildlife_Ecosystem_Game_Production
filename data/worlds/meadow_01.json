@@ -1133,20 +1133,6 @@
       "y": 6.5,
       "r": 0.6,
       "blocks": true
-    },
-    {
-      "type": "ore",
-      "x": 44.56,
-      "y": 16.41,
-      "r": 0.9,
-      "blocks": true
-    },
-    {
-      "type": "ore",
-      "x": 57.34,
-      "y": -14.31,
-      "r": 0.9,
-      "blocks": true
     }
   ],
   "resources": [

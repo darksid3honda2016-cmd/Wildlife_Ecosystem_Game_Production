@@ -56,3 +56,4 @@
 - PC game is now 3D by default: main scene renders the shared world through Scenes3D (models, clips, toon). Main keeps sim, input, UI, audio, save. Menu: View 3D/2D (saved).
 - 3D props: resources by amount, growing plantings, open hides, restoration flowers; views follow population changes; ground margin past bounds.
 - Dev: `-- --screenshot=x.png --3d` captures the 3D view.
+- PC visuals: Forward+ renderer (mobile kept for Android), MSAA 4x + FXAA; outline only on creatures (thinner), none on trees/props; calmer player idle (0.45x) with idle/walk hysteresis; HUD species count uses total species; lava ore removed from map (model kept).

@@ -136,7 +136,7 @@ public partial class Test3D : Node3D
             {
                 case "tree": case "landmark_oak":
                     var h = o.Type == "tree" ? 4f : 7f;
-                    if (LoadModel(TreeModel, o.Type == "tree" ? 4.5f + (float)o.R * 1.5f : 8f) is { } tm)
+                    if (LoadModel(TreeModel, o.Type == "tree" ? 4.5f + (float)o.R * 1.5f : 8f, false) is { } tm)
                     {
                         tm.Position = W(o.Pos); tm.RotationDegrees = new Vector3(0, (float)((o.Pos.X * 37 + o.Pos.Y * 91) % 360), 0);
                         break;
@@ -147,7 +147,7 @@ public partial class Test3D : Node3D
                 case "rock" when ResourceLoader.Exists(RockModel):
                 case "chest": case "ore":
                     var pm = o.Type switch { "chest" => ChestModel, "ore" => OreModel, _ => RockModel };
-                    if (LoadModel(pm, o.Type == "chest" ? 0.8f : (float)o.R * (o.Type == "ore" ? 1.6f : 1.3f)) is { } rm)
+                    if (LoadModel(pm, o.Type == "chest" ? 0.8f : (float)o.R * (o.Type == "ore" ? 1.6f : 1.3f), false) is { } rm)
                     { rm.Position = W(o.Pos); rm.RotationDegrees = new Vector3(0, (float)((o.Pos.X * 53 + o.Pos.Y * 29) % 360), 0); }
                     break;
                 case "rock":
@@ -161,7 +161,7 @@ public partial class Test3D : Node3D
     }
 
     /// <summary>Load a glTF model, normalized to a height (m) with feet on the ground; null if missing.</summary>
-    Node3D? LoadModel(string path, float height)
+    Node3D? LoadModel(string path, float height, bool outline = true)
     {
         if (!ResourceLoader.Exists(path)) return null;
         var model = GD.Load<PackedScene>(path).Instantiate<Node3D>();
@@ -170,17 +170,17 @@ public partial class Test3D : Node3D
         var s = height / aabb.Size.Y;
         model.Scale = Vector3.One * s;
         model.Position = new Vector3(-aabb.GetCenter().X * s, -aabb.Position.Y * s, -aabb.GetCenter().Z * s);
-        if (Toon) ApplyToon(model, s);
+        if (Toon) ApplyToon(model, s, outline);
         return node;
     }
 
     /// <summary>Toon look: banded diffuse + toon specular, and an inverted-hull dark outline (next pass).</summary>
-    static void ApplyToon(Node3D model, float worldScale)
+    static void ApplyToon(Node3D model, float worldScale, bool outline3d = true)
     {
         var outline = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.12f, 0.09f, 0.11f),
-            CullMode = BaseMaterial3D.CullModeEnum.Front, Grow = true, GrowAmount = 0.028f / Mathf.Max(worldScale, 1e-4f),
+            CullMode = BaseMaterial3D.CullModeEnum.Front, Grow = true, GrowAmount = 0.014f / Mathf.Max(worldScale, 1e-4f),
         };
         foreach (var mi in model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
             for (int i = 0; i < mi.GetSurfaceOverrideMaterialCount(); i++)
@@ -189,7 +189,8 @@ public partial class Test3D : Node3D
                 m.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
                 m.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
                 m.Roughness = Mathf.Max(m.Roughness, 0.7f);
-                m.NextPass = outline;
+                // Inverted-hull outline only on creatures: on foliage/props its back faces poke through thin geometry (black speckles).
+                if (outline3d) m.NextPass = outline;
                 mi.SetSurfaceOverrideMaterial(i, m);
             }
     }
@@ -298,7 +299,7 @@ public partial class Test3D : Node3D
             Add(new SphereMesh { Radius = 0.35f, Height = 0.25f }, cols[i % 4], _world.Def.Objects[i].Pos, 0.12f);
         if (Toon) ApplyToon(_props, 1f);
         foreach (var s in _world.Def.BuildSites.Where(s => _world.Built.Contains(s.Id)))
-            if (LoadModel(HutModel, 2.6f) is { } hut) { RemoveChild(hut); _props.AddChild(hut); hut.Position = W(s.Pos); }
+            if (LoadModel(HutModel, 2.6f, false) is { } hut) { RemoveChild(hut); _props.AddChild(hut); hut.Position = W(s.Pos); }
     }
 
     void UpdateViews()
@@ -347,9 +348,10 @@ public partial class Test3D : Node3D
         if (_anim != null)
         {
             var speed = (float)_world.PlayerVel.Length;
-            var clip = speed < 0.3f ? AnimIdle : _world.Hidden ? AnimSneak : speed > 3.2f ? AnimRun : AnimWalk;
+            var idle = speed < (_anim.CurrentAnimation == AnimIdle ? 0.6f : 0.25f);
+            var clip = idle ? AnimIdle : _world.Hidden ? AnimSneak : speed > 3.2f ? AnimRun : AnimWalk;
             if (_anim.CurrentAnimation != clip && _anim.HasAnimation(clip)) _anim.Play(clip, 0.2);
-            _anim.SpeedScale = clip == AnimIdle ? 1f : Mathf.Max(0.6f, speed / 2.2f);
+            _anim.SpeedScale = clip == AnimIdle ? 0.45f : Mathf.Max(0.6f, speed / 2.2f);
         }
         // Third-person follow camera behind/above the player (looking north).
         var horiz = _camDist * Mathf.Cos(_camPitch);
