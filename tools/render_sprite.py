@@ -1,5 +1,5 @@
 """Render a top-down game sprite (transparent PNG) from a GLB with Blender.
-Usage: blender --background --python tools/render_sprite.py -- <in.glb> <out_dir> <name> [size_px=256] [yaw_deg=0]
+Usage: blender --background --python tools/render_sprite.py -- <in.glb> <out_dir> <name> [size_px=256] [yaw_deg=0] [side_ortho=1.08]
 Outputs <name>_top.png (looking straight down, model nose toward image top = +Y) and <name>_side.png (orientation check).
 yaw_deg rotates the model so its nose points to +Y."""
 import bpy, sys, math, os
@@ -9,6 +9,7 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 src, out_dir, name = argv[0], argv[1], argv[2]
 size = int(argv[3]) if len(argv) > 3 else 256
 yaw = math.radians(float(argv[4])) if len(argv) > 4 else 0.0
+side_ortho = float(argv[5]) if len(argv) > 5 else 1.08  # widen for tall subjects (ears/antlers)
 os.makedirs(out_dir, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -49,5 +50,6 @@ def shot(path, loc, rot):
     scene.render.filepath = path; bpy.ops.render.render(write_still=True)
 
 shot(os.path.join(out_dir, f"{name}_top.png"), (0, 0, 5), (0, 0, 0))
-shot(os.path.join(out_dir, f"{name}_side.png"), (5, 0, 0.3), (math.radians(90), 0, math.radians(90)))
+cam.data.ortho_scale = side_ortho
+shot(os.path.join(out_dir, f"{name}_side.png"), (5, 0, side_ortho / 2 - 0.05), (math.radians(90), 0, math.radians(90)))
 print("RENDERED", name)

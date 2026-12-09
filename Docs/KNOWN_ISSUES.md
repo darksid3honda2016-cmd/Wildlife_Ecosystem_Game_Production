@@ -9,4 +9,4 @@
 - Local Wi-Fi testing (decision 2026-12-08): testers must be on the host network while the PC runs `npm run testers`. Saves live in each tester's browser per address — if the PC IP changes, the URL changes and earlier browser saves will not appear.
 - Stability tests allow ≤1 isolated quick state flip per animal per 5 min (a rare fox alert→flee→return case); real loops produce dozens and still fail.
 - No pathfinding: animals slide around obstacles and give up unreachable targets after a timeout.
-- Creature sprites are static (no walk cycles yet; would need rigging). Butterfly cut-outs keep small dark halos. Rabbit model has short ears.
+- Creature sprites are static (no walk cycles yet; would need rigging). Butterfly cut-outs keep small dark halos.
