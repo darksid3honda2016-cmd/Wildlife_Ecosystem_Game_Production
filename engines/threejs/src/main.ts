@@ -8,7 +8,7 @@ import { createAudio, sfxForEvent } from './ui/audio';
 import { createStory } from './ui/story';
 const story = createStory();
 
-const BUILD = '0.8.1-sprites';
+const BUILD = '0.8.2-sprites';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------
