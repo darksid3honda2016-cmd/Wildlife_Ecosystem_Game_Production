@@ -19,3 +19,4 @@
 | 2026-12-09 | Android toolchain: portable OpenJDK 17 + Android SDK in user folders; Godot .NET export templates; user accepted Android SDK license | Stage 2 mobile track | Done |
 | 2026-12-09 | Platform tracks (option A): keep Godot C#. PC track = Godot Windows build; iPhone track = Stage 1 web build (Netlify), kept in sync via shared /data. Re-check Godot C# web export each Godot release; native iOS deferred (needs Mac + Apple Developer) | User has iPhone only (no Android, no Mac) | Confirmed by user |
 | 2026-12-09 | Rabbit: keep v2 sprite in game; v3 model parked for later (3D) | v2 reads better top-down; v3 has edge artifacts | Confirmed by user |
+| 2026-12-09 | Companion: keep current Rodin model (c99657be); extra sheets kept as references only | Model already matches design | Confirmed by user |
