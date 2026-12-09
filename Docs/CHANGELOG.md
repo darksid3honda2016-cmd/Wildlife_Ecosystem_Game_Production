@@ -35,3 +35,4 @@
 - 0.6.0: Crythyn companion (follow + sense undiscovered wildlife) in Godot 2D/3D and web; 52 C# / 80 web tests.
 - 0.6.1: standing Crythyn model + rig (2 paid); 3D clips by speed (sit when still, walk, run to catch up); new 2D sprite.
 - 0.6.2: Crythyn glows softly every night (NightGlow 0.45 × darkness) and brighter when sensing; Godot glow on untinted layer, web halo above night overlay. 53 C# tests.
+- 0.6.3: toon art style — all sprites toonified (flat colours + outline), Godot 3D toon shading + outlines.

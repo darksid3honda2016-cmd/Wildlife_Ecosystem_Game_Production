@@ -22,3 +22,4 @@
 | 2026-12-09 | Companion: keep current Rodin model (c99657be); extra sheets kept as references only | Model already matches design | Confirmed by user |
 | 2026-12-09 | Companion name: Crythyn (assets keep file prefix 'crystalshade') | User choice | Confirmed by user |
 | 2026-12-09 | Crythyn: standing model from Crythyn sheet replaces sitting model (rigging needs neutral pose) | First rig unusable | Confirmed by user (2 paid runs) |
+| 2026-12-09 | Art style: toon (cel) look for whole game, made free in-house (no Rodin toon export available via API) | User preference | Confirmed by user |

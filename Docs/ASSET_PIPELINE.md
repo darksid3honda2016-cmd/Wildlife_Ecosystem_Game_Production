@@ -22,3 +22,8 @@ Lessons (Rodin): thin strokes outside the silhouette (whiskers) become solid fin
 Status: player + fox + deer + rabbit rigged (4 paid runs total). Test3D maps sim state → clip per species (walk for roam/seek, run for flee/hunt, eat, rest, stalk, alert where available; else idle).
 
 Lesson: rig only models generated in a neutral standing pose (T/A-pose for humans, four legs straight for quadrupeds). A sitting base pose breaks stock locomotion clips.
+
+## Toon art style (current)
+- 2D sprites: `python tools/toonify_sprite.py <pbr.png> <out.png> [colors] [outline_px]` — smooth + palette quantize (14 colours; butterflies 12), subtle inner ink, 2 px dark outline. Realistic originals kept in `assets_export/sprites/pbr/` (re-run toonify from there).
+- 3D (Godot Test3D): `ApplyToon` — StandardMaterial3D DiffuseMode/SpecularMode = Toon + inverted-hull outline next pass (grow 2.8 cm world); primitives use toon too. `--pbr` user arg renders the realistic look for comparison.
+- `tools/render_sprite.py ... toon` adds Blender cel shading + solidify outline (kept for future angled renders; top-down sprites use toonify instead — the solidify hull bloated silhouettes).

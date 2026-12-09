@@ -5,7 +5,7 @@ import { createView } from './render/view';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 
-const BUILD = '0.6.2-night-glow';
+const BUILD = '0.6.3-toon';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------

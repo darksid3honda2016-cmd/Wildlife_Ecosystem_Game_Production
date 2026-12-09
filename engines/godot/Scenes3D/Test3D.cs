@@ -51,6 +51,7 @@ public partial class Test3D : Node3D
 
     public override void _Ready()
     {
+        Toon = !OS.GetCmdlineUserArgs().Contains("--pbr");
         var species = DirAccess.GetFilesAt("res://game_data/species").Where(f => f.EndsWith(".json"))
             .Select(f => DataJson.Species(FileAccess.GetFileAsString("res://game_data/species/" + f))).ToList();
         _world = new World(species, DataJson.World(FileAccess.GetFileAsString("res://game_data/worlds/meadow_01.json")), 42);
@@ -120,10 +121,36 @@ public partial class Test3D : Node3D
         var s = height / aabb.Size.Y;
         model.Scale = Vector3.One * s;
         model.Position = new Vector3(-aabb.GetCenter().X * s, -aabb.Position.Y * s, -aabb.GetCenter().Z * s);
+        if (Toon) ApplyToon(model, s);
         return node;
     }
 
-    static StandardMaterial3D Mat(string hex) => new() { AlbedoColor = new Color(hex), Roughness = 0.9f };
+    /// <summary>Toon look: banded diffuse + toon specular, and an inverted-hull dark outline (next pass).</summary>
+    static void ApplyToon(Node3D model, float worldScale)
+    {
+        var outline = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.12f, 0.09f, 0.11f),
+            CullMode = BaseMaterial3D.CullModeEnum.Front, Grow = true, GrowAmount = 0.028f / Mathf.Max(worldScale, 1e-4f),
+        };
+        foreach (var mi in model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+            for (int i = 0; i < mi.GetSurfaceOverrideMaterialCount(); i++)
+            {
+                if (mi.GetActiveMaterial(i)?.Duplicate() is not StandardMaterial3D m) continue;
+                m.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
+                m.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
+                m.Roughness = Mathf.Max(m.Roughness, 0.7f);
+                m.NextPass = outline;
+                mi.SetSurfaceOverrideMaterial(i, m);
+            }
+    }
+
+    static StandardMaterial3D Mat(string hex) => new()
+    {
+        AlbedoColor = new Color(hex), Roughness = 0.9f,
+        DiffuseMode = Toon ? BaseMaterial3D.DiffuseModeEnum.Toon : BaseMaterial3D.DiffuseModeEnum.Burley,
+        SpecularMode = Toon ? BaseMaterial3D.SpecularModeEnum.Toon : BaseMaterial3D.SpecularModeEnum.SchlickGgx,
+    };
 
     void SpawnView(Creature c)
     {
@@ -140,6 +167,7 @@ public partial class Test3D : Node3D
             var s = len / Mathf.Max(aabb.Size.X, aabb.Size.Z);
             model.Scale = Vector3.One * s;
             model.Position = new Vector3(-aabb.GetCenter().X * s, -aabb.Position.Y * s, -aabb.GetCenter().Z * s);
+            if (Toon) ApplyToon(model, s);
         }
         else
         {
@@ -237,10 +265,13 @@ public partial class Test3D : Node3D
 
     /// <summary>Correction if a model's nose isn't +Z (Rodin models: verified by screenshot).</summary>
     public static float YawOffset = 0f;
+    /// <summary>Art style toggle (toon is the game's chosen look; --pbr to compare).</summary>
+    public static bool Toon = true;
 
     async void DevCapture()
     {
         var args = OS.GetCmdlineUserArgs().Select(a => a.TrimPrefix("--").Split('=', 2)).ToDictionary(kv => kv[0], kv => kv.Length > 1 ? kv[1] : "1");
+        if (args.ContainsKey("pbr")) Toon = false;
         if (args.TryGetValue("yaw", out var yo)) YawOffset = Mathf.DegToRad(float.Parse(yo, System.Globalization.CultureInfo.InvariantCulture));
         if (!args.TryGetValue("screenshot", out var outPath)) return;
         if (args.TryGetValue("hour", out var h))
