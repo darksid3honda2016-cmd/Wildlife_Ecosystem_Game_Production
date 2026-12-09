@@ -133,6 +133,11 @@
                     "minimum": 0
                   }
                 }
+              },
+              "growSeconds": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Seconds for each planting to fully grow (0 = instant)."
               }
             }
           }
@@ -341,6 +346,7 @@
             "type": "string",
             "enum": [
               "discover",
+              "discover_species",
               "collect",
               "restore",
               "build",

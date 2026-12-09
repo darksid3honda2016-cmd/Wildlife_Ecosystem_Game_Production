@@ -3,11 +3,11 @@ export interface Shape { kind: 'circle' | 'rect'; x: number; y: number; r?: numb
 export interface Habitat { food?: number; water?: number; shelter?: number; vegetation?: number; safety?: number }
 export type ZoneType = 'meadow' | 'forest' | 'water' | 'path' | 'degraded';
 export type ItemKind = 'berries' | 'seeds' | 'sticks';
-export interface RestorationDef { item: ItemKind; steps: number; spacing: number; restoredHabitat: Habitat; onComplete?: { addFlowers?: number } }
+export interface RestorationDef { item: ItemKind; steps: number; spacing: number; growSeconds?: number; restoredHabitat: Habitat; onComplete?: { addFlowers?: number } }
 export interface ZoneDef { id: string; type: ZoneType; shape: Shape; blocksPlayer?: boolean; habitat?: Habitat; restoration?: RestorationDef }
 export interface BuildSiteDef { id: string; structure: 'observation_hide'; x: number; y: number; cost: Partial<Record<ItemKind, number>>; hideRadius?: number; hideStealth?: number }
 export interface ObjectiveDef {
-  id: string; type: 'discover' | 'collect' | 'restore' | 'build' | 'observe'; text: string;
+  id: string; type: 'discover' | 'discover_species' | 'collect' | 'restore' | 'build' | 'observe'; text: string;
   targets?: string[]; item?: string; count?: number; zone?: string; site?: string; range?: number; seconds?: number;
 }
 export type ObjectType = 'tree' | 'bush' | 'rock' | 'flowers' | 'log' | 'landmark_oak';

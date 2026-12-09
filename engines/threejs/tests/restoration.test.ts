@@ -15,19 +15,40 @@ const tick = (w: World, s = DT) => stepWorld(w, s, { x: 0, y: 0 });
 /** Four planting spots inside the patch, spaced > spacing apart. */
 const spots = [0, 1, 2, 3].map(i => ({ x: deg.shape.x + Math.cos(i * Math.PI / 2) * 2.5, y: deg.shape.y + Math.sin(i * Math.PI / 2) * 2.5 }));
 
-function plantAll(w: World) {
+const GROW = deg.restoration!.growSeconds ?? 0;
+
+function plantAll(w: World, grow = true) {
   w.inventory.seeds = 4;
   for (const p of spots) { w.player = { ...p }; tick(w); expect(act(w)?.type).toBe('plant'); }
+  if (grow) for (let i = 0; i < (GROW + 1) / DT; i++) tick(w);
 }
 
 describe('restoration', () => {
+  it('plantings grow over growSeconds; completion fires only when fully grown', () => {
+    expect(GROW).toBeGreaterThan(0);
+    const w = createWorld(SPECIES, meadow, 1);
+    plantAll(w, false);
+    expect(restorationProgress(w, deg.id)).toBeLessThan(0.05);
+    expect(w.restored).toEqual([]);
+    expect(availableAction(w)).toBe(null); // nothing left to plant while growing
+    for (let i = 0; i < GROW * 0.5 / DT; i++) tick(w);
+    expect(restorationProgress(w, deg.id)).toBeGreaterThan(0.4);
+    expect(restorationProgress(w, deg.id)).toBeLessThan(0.6);
+    expect(w.restored).toEqual([]);
+    for (let i = 0; i < (GROW * 0.5 + 1) / DT; i++) tick(w);
+    expect(restorationProgress(w, deg.id)).toBe(1);
+    expect(w.restored).toEqual([deg.id]);
+  });
+
   it('requires the item, enforces spacing, and progresses per planting', () => {
     const w = createWorld(SPECIES, meadow, 1);
     w.player = { ...spots[0] }; tick(w);
     expect(availableAction(w)).toMatchObject({ type: 'plant', enabled: false, label: 'Need seeds' });
     w.inventory.seeds = 2;
     expect(act(w)?.type).toBe('plant');
-    expect(restorationProgress(w, deg.id)).toBeCloseTo(0.25);
+    expect(restorationProgress(w, deg.id)).toBe(0); // just planted
+    for (let i = 0; i < GROW / 2 / DT; i++) tick(w);
+    expect(restorationProgress(w, deg.id)).toBeCloseTo(0.125, 2); // half-grown seedling = half a step
     expect(availableAction(w)).toMatchObject({ enabled: false, label: 'Move to bare ground' });
     expect(act(w)).toBe(null);
     expect(w.inventory.seeds).toBe(1);
@@ -109,11 +130,19 @@ describe('objective chain (data-driven)', () => {
     const ids = () => meadow.objectives[w.objective]?.id;
     expect(ids()).toBe('explore');
     for (const id of ['pond', 'landmark_oak', 'degraded_patch']) w.discovered.push(id);
+    tick(w); expect(ids()).toBe('species');
+    expect(objectiveStatus(w)?.text).toMatch(/still to find/);
+    w.seenSpecies.push('rabbit', 'deer', 'fox', 'butterfly');
     tick(w); expect(ids()).toBe('seeds');
     const seedRes = w.resources.filter(r => r.kind === 'seeds');
     for (const r of seedRes) while (r.amount > 0 && (w.gathered.seeds ?? 0) < 4) { w.player = { ...r.pos }; tick(w); act(w); }
     tick(w); expect(ids()).toBe('restore');
-    plantAll(w); tick(w); expect(ids()).toBe('sticks');
+    w.inventory.seeds = 4;
+    for (const p of spots) { w.player = { ...p }; tick(w); act(w); }
+    expect(ids()).toBe('restore');
+    expect(objectiveStatus(w)?.text).toMatch(/growing/);
+    for (let i = 0; i < (GROW + 1) / DT; i++) tick(w);
+    expect(ids()).toBe('sticks');
     for (const r of w.resources.filter(r => r.kind === 'sticks')) while (r.amount > 0) { w.player = { ...r.pos }; tick(w); act(w); }
     tick(w); expect(ids()).toBe('hide');
     w.player = { x: site.x, y: site.y }; tick(w); act(w); tick(w);

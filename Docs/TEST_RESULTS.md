@@ -17,9 +17,10 @@ Build 0.5.0-stage1-m5 · iPhone (iOS 26.7.3), Chrome 158 · 440x956 @3x
 3. **Loop is very short:** the full chain took 1:26. Restoration took ~7 s (4 plantings back-to-back); the sticks objective completed the moment restoration did (sticks had already been gathered — collect objectives count lifetime totals).
 4. **Predator-prey moment not observed** (fox never seen) — the key ecological showcase was missed.
 
-### Candidate fixes (not yet approved)
-- Add a "find every species" objective (deer + fox) — engine-agnostic objective type `discover_species`.
-- Pace restoration: plantings take time to grow (stage visuals over ~20–30 s) so the response is watched, not instant.
-- Place a stick pile near the deer and a seed patch near the fox's area so gathering routes pass wildlife.
+### Fixes applied (2026-12-09, build 0.5.1-stage1-playtest1) — approved by user
+- ✅ Objective 2/7 "Find every species" (`discover_species`), HUD names species still to find.
+- ✅ Plantings grow over `growSeconds` = 25 s (sprouts scale up, patch greens gradually); restoration completes and flowers appear only when fully grown; objective shows "planted n/4" then "growing x%".
+- ✅ sticks_1 moved beside the deer herd (−17, 4); seed_patch_2 moved toward the fox area (12, 7).
+- Not changed: collect objectives still count lifetime gathering (early gathering is rewarded, not punished).
 
 Caveat: one session by the developer; not evidence about new players.

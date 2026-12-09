@@ -144,6 +144,7 @@
         "item": "seeds",
         "steps": 4,
         "spacing": 2.0,
+        "growSeconds": 25,
         "onComplete": {
           "addFlowers": 4
         },
@@ -745,15 +746,15 @@
     {
       "id": "seed_patch_2",
       "kind": "seeds",
-      "x": 10,
-      "y": -1,
+      "x": 12,
+      "y": 7,
       "amount": 3
     },
     {
       "id": "sticks_1",
       "kind": "sticks",
-      "x": -21,
-      "y": -6,
+      "x": -17,
+      "y": 4,
       "amount": 3
     },
     {
@@ -789,6 +790,17 @@
       ]
     },
     {
+      "id": "species",
+      "type": "discover_species",
+      "text": "Find every species",
+      "targets": [
+        "rabbit",
+        "deer",
+        "fox",
+        "butterfly"
+      ]
+    },
+    {
       "id": "seeds",
       "type": "collect",
       "text": "Gather seeds",
@@ -798,7 +810,7 @@
     {
       "id": "restore",
       "type": "restore",
-      "text": "Plant seeds on the damaged ground",
+      "text": "Plant seeds and watch the damaged ground recover",
       "zone": "degraded_patch"
     },
     {

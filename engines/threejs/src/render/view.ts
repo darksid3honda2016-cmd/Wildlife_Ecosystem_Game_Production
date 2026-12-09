@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { restorationProgress, type World } from '../sim/world';
+import { restorationProgress, growthOf, type World } from '../sim/world';
 import type { ObjectDef } from '../sim/worldDef';
 import type { Shape } from '../sim/worldDef';
 
@@ -72,7 +72,7 @@ export function createView(world: World) {
   };
   def.objects.forEach(drawObject);
   let drawnObjects = def.objects.length;
-  const sprouts = new Map<string, number>(); // zone id → plantings drawn
+  const sprouts = new Map<string, THREE.Group[]>(); // zone id → one group per planting
 
   // Build sites: dashed outline + stake before building; hide structure after.
   const sites = def.buildSites.map(s => {
@@ -213,12 +213,17 @@ export function createView(world: World) {
         e.mat.color.copy(DEGRADED).lerp(RESTORED, p);
         e.stubs.forEach((s, i) => (s.visible = i / e.stubs.length >= p));
         const spots = world.plantings[e.id] ?? [];
-        for (let i = sprouts.get(e.id) ?? 0; i < spots.length; i++) {
-          const sp = spots[i];
-          for (let k = 0; k < 5; k++) circle(0.16, 0x3f9a3a, sp.x + Math.cos(k * 1.26) * 0.3, sp.y + Math.sin(k * 1.26) * 0.3, 0.06, 8);
-          circle(0.12, 0x9be36b, sp.x, sp.y, 0.065, 8);
+        const groups = sprouts.get(e.id) ?? [];
+        for (let i = groups.length; i < spots.length; i++) {
+          // Sprout cluster as a group centered on the planting, scaled by growth.
+          const g = new THREE.Group(); g.position.set(spots[i].x, spots[i].y, 0.06);
+          for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.16, 8), mat(0x3f9a3a)); m.position.set(Math.cos(k * 1.26) * 0.3, Math.sin(k * 1.26) * 0.3, 0); g.add(m); }
+          const c = new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), mat(0x9be36b)); c.position.z = 0.005; g.add(c);
+          scene.add(g); groups.push(g);
         }
-        sprouts.set(e.id, spots.length);
+        sprouts.set(e.id, groups);
+        const zone = def.zones.find(z => z.id === e.id)!;
+        groups.forEach((g, i) => { const s = 0.25 + 0.75 * growthOf(world, zone, spots[i]); g.scale.set(s, s, 1); });
       }
       while (drawnObjects < def.objects.length) drawObject(def.objects[drawnObjects++]);
       for (const st of sites) {

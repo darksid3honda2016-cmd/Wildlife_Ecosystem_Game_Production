@@ -17,7 +17,7 @@ function progressed(): World {
   w.inventory = { seeds: 4, sticks: 2 }; w.gathered = { seeds: 4, sticks: 2 };
   w.resources[0].amount = 1;
   for (let i = 0; i < 4; i++) { w.player = { x: deg.shape.x + Math.cos(i * 1.57) * 2.5, y: deg.shape.y + Math.sin(i * 1.57) * 2.5 }; tick(w); act(w); }
-  for (let i = 0; i < 30; i++) tick(w);
+  for (let i = 0; i < ((deg.restoration!.growSeconds ?? 0) + 1) / DT; i++) tick(w);
   w.player = { x: 3, y: -15 };
   return w;
 }
@@ -43,6 +43,29 @@ describe('save / load', () => {
       expect(d.needs.hunger).toBeCloseTo(c.needs.hunger);
     }
     expect(b.events).toEqual([]);
+  });
+
+  it('saves mid-growth and keeps growing after load', () => {
+    const a = fresh();
+    a.inventory.seeds = 4;
+    for (let i = 0; i < 4; i++) { a.player = { x: deg.shape.x + Math.cos(i * 1.57) * 2.5, y: deg.shape.y + Math.sin(i * 1.57) * 2.5 }; tick(a); act(a); }
+    for (let i = 0; i < 5 / DT; i++) tick(a);
+    const pa = restorationProgress(a, deg.id);
+    expect(pa).toBeGreaterThan(0); expect(pa).toBeLessThan(1);
+    const b = fresh();
+    applySave(b, JSON.parse(JSON.stringify(serialize(a))));
+    expect(restorationProgress(b, deg.id)).toBeCloseTo(pa, 5);
+    expect(b.restored).toEqual([]);
+    for (let i = 0; i < 30 / DT; i++) tick(b);
+    expect(restorationProgress(b, deg.id)).toBe(1);
+    expect(b.restored).toEqual([deg.id]);
+  });
+
+  it('older saves without planting times load as fully grown', () => {
+    const b = fresh();
+    applySave(b, { saveVersion: 1, worldId: 'meadow_01', plantings: { degraded_patch: [0, 1, 2, 3].map(i => ({ x: deg.shape.x + Math.cos(i * 1.57) * 2.5, y: deg.shape.y + Math.sin(i * 1.57) * 2.5 })) } });
+    expect(restorationProgress(b, deg.id)).toBe(1);
+    expect(b.restored).toEqual([deg.id]);
   });
 
   it('rejects wrong world, newer version, and non-saves', () => {

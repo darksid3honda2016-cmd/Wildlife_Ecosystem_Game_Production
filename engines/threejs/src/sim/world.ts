@@ -29,7 +29,9 @@ export interface World {
   /** Lifetime gathered counts (collect objectives). */
   gathered: Record<string, number>;
   /** Planting spots per restorable zone id. */
-  plantings: Record<string, Vec2[]>;
+  plantings: Record<string, Planting[]>;
+  /** Restorable zone ids whose completion effects have fired. */
+  restored: string[];
   built: string[];
   /** Index into def.objectives; === length when all complete. */
   objective: number;
@@ -54,6 +56,24 @@ const ACTIVE = new Set(['alert', 'flee', 'stalk', 'hunt_attempt', 'investigate']
 
 export const BUILD_RANGE = 2;
 
+/** A planting spot and the sim time it was planted (growth = elapsed / growSeconds). */
+export interface Planting { x: number; y: number; t: number }
+
+/** Growth 0–1 of one planting. */
+export function growthOf(w: World, z: ZoneDef, p: Planting): number {
+  const g = z.restoration?.growSeconds ?? 0;
+  return g <= 0 ? 1 : Math.max(0, Math.min(1, (w.time - p.t) / g));
+}
+
+/** Restoration progress 0–1: summed planting growth over required steps. */
+function progressFor(def: WorldDef, plantings: Record<string, Planting[]>, time: number, zoneId: string): number {
+  const z = def.zones.find(z => z.id === zoneId);
+  if (!z?.restoration) return 0;
+  const g = z.restoration.growSeconds ?? 0;
+  const sum = (plantings[zoneId] ?? []).reduce((a, p) => a + (g <= 0 ? 1 : Math.max(0, Math.min(1, (time - p.t) / g))), 0);
+  return Math.min(1, sum / z.restoration.steps);
+}
+
 export type Action =
   | { type: 'gather'; label: string; enabled: true; resource: Resource }
   | { type: 'build'; label: string; enabled: boolean; site: BuildSiteDef }
@@ -74,20 +94,19 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     const n = creatures.filter(c => c.species.id === s.kind).length + 1;
     creatures.push(createCreature(`${s.kind}_${n}`, sp, s, { hunger: 0.1 + rng() * 0.45, thirst: 0.1 + rng() * 0.45, fatigue: 0.1 + rng() * 0.45 }));
   }
-  const plantings: Record<string, Vec2[]> = {};
-  const progressOf = (id: string) => {
-    const z = def.zones.find(z => z.id === id);
-    return z?.restoration ? Math.min(1, (plantings[id]?.length ?? 0) / z.restoration.steps) : 0;
-  };
-  return {
+  const plantings: Record<string, Planting[]> = {};
+  let w!: World;
+  const progressOf = (id: string) => progressFor(def, plantings, w?.time ?? 0, id);
+  w = {
     def, env: envFromWorld(def, progressOf),
     player: { x: playerSpawn.x, y: playerSpawn.y }, playerVel: { x: 0, y: 0 },
     creatures,
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
     inventory: {}, rand: makeRng(seed), time: 0, discovered: [],
-    gathered: {}, plantings, built: [], objective: 0, observeTime: 0, hidden: false, events: [],
+    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [],
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
   };
+  return w;
 }
 
 /** move: desired direction, length 0..1. */
@@ -119,6 +138,8 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
     }
     guard(w, c);
   }
+  // Completion effects fire once a restorable zone has fully grown.
+  for (const z of w.def.zones) if (z.restoration && !w.restored.includes(z.id) && restorationProgress(w, z.id) >= 1) completeRestoration(w, z);
   updateObjectives(w, dt);
   // Same-species alarm propagation (one hop per tick).
   for (const c of w.creatures) {
@@ -144,7 +165,7 @@ export function interact(w: World): Resource | null {
 
 export function restorationProgress(w: World, zoneId: string): number {
   const z = w.def.zones.find(z => z.id === zoneId);
-  return z?.restoration ? Math.min(1, (w.plantings[zoneId]?.length ?? 0) / z.restoration.steps) : 0;
+  return z?.restoration ? progressFor(w.def, w.plantings, w.time, zoneId) : 0;
 }
 
 const costText = (c: Partial<Record<ItemKind, number>>) => Object.entries(c).map(([k, v]) => `${v} ${k}`).join(', ');
@@ -162,6 +183,7 @@ export function availableAction(w: World): Action | null {
   for (const z of w.def.zones) {
     const rs = z.restoration;
     if (!rs || !inShape(w.player, z.shape) || restorationProgress(w, z.id) >= 1) continue;
+    if ((w.plantings[z.id]?.length ?? 0) >= rs.steps) continue; // all planted; growing
     if ((w.inventory[rs.item] ?? 0) < 1) return { type: 'plant', label: `Need ${rs.item}`, enabled: false, zone: z };
     const tooClose = (w.plantings[z.id] ?? []).some(p => dist(p, w.player) < rs.spacing);
     return { type: 'plant', label: tooClose ? 'Move to bare ground' : `Plant ${rs.item}`, enabled: !tooClose, zone: z };
@@ -182,16 +204,17 @@ export function act(w: World): Action | null {
   if (a.type === 'plant') {
     const rs = a.zone.restoration!;
     w.inventory[rs.item]--;
-    (w.plantings[a.zone.id] ??= []).push({ x: w.player.x, y: w.player.y });
+    (w.plantings[a.zone.id] ??= []).push({ x: w.player.x, y: w.player.y, t: w.time });
     const n = w.plantings[a.zone.id].length;
-    w.events.push(`Planted ${rs.item} (${Math.min(n, rs.steps)}/${rs.steps})`);
-    if (n === rs.steps) completeRestoration(w, a.zone);
+    w.events.push(n >= rs.steps ? 'All planted — watch it grow' : `Planted ${rs.item} (${n}/${rs.steps})`);
   }
   return a;
 }
 
 /** On full restoration: wildflowers appear (new food for butterflies and rabbits). */
 export function completeRestoration(w: World, z: ZoneDef, silent = false) {
+  if (w.restored.includes(z.id)) return;
+  w.restored.push(z.id);
   const n = z.restoration?.onComplete?.addFlowers ?? 0, s = z.shape, r = (s.r ?? Math.min(s.w ?? 0, s.h ?? 0) / 2) * 0.55;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + 0.4;
@@ -213,6 +236,7 @@ function updateObjectives(w: World, dt: number) {
   let done = false;
   switch (o.type) {
     case 'discover': done = (o.targets ?? []).every(t => w.discovered.includes(t)); break;
+    case 'discover_species': done = (o.targets ?? []).every(t => w.seenSpecies.includes(t)); break;
     case 'collect': done = (w.gathered[o.item ?? ''] ?? 0) >= (o.count ?? 1); break;
     case 'restore': done = restorationProgress(w, o.zone ?? '') >= 1; break;
     case 'build': done = w.built.includes(o.site ?? ''); break;
@@ -238,7 +262,15 @@ export function objectiveStatus(w: World): { text: string; index: number; total:
   let p = '';
   if (o.type === 'discover') p = `${(o.targets ?? []).filter(t => w.discovered.includes(t)).length}/${o.targets?.length ?? 0}`;
   if (o.type === 'collect') p = `${Math.min(w.gathered[o.item ?? ''] ?? 0, o.count ?? 1)}/${o.count ?? 1}`;
-  if (o.type === 'restore') { const z = w.def.zones.find(z => z.id === o.zone); p = `${w.plantings[o.zone ?? '']?.length ?? 0}/${z?.restoration?.steps ?? 0}`; }
+  if (o.type === 'discover_species') {
+    const missing = (o.targets ?? []).filter(t => !w.seenSpecies.includes(t));
+    const name = (id: string) => w.creatures.find(c => c.species.id === id)?.species.displayName ?? id;
+    p = `${(o.targets?.length ?? 0) - missing.length}/${o.targets?.length ?? 0}${missing.length ? ' — still to find: ' + missing.map(name).join(', ') : ''}`;
+  }
+  if (o.type === 'restore') {
+    const planted = w.plantings[o.zone ?? '']?.length ?? 0, steps = w.def.zones.find(z => z.id === o.zone)?.restoration?.steps ?? 0;
+    p = planted < steps ? `planted ${planted}/${steps}` : `growing ${Math.round(restorationProgress(w, o.zone ?? '') * 100)}%`;
+  }
   if (o.type === 'observe') p = `${Math.min(o.seconds ?? 3, Math.floor(w.observeTime))}/${o.seconds ?? 3}s`;
   return { text: p ? `${o.text} (${p})` : o.text, index: w.objective, total };
 }

@@ -1,5 +1,5 @@
 import type { World } from './world';
-import { completeRestoration } from './world';
+import { completeRestoration, restorationProgress } from './world';
 import type { CreatureState } from './creature';
 
 /**
@@ -17,7 +17,7 @@ export interface SaveData {
   inventory: Record<string, number>;
   gathered: Record<string, number>;
   resources: Record<string, number>;
-  plantings: Record<string, { x: number; y: number }[]>;
+  plantings: Record<string, { x: number; y: number; t?: number }[]>;
   built: string[];
   objective: number;
   observeTime: number;
@@ -77,9 +77,12 @@ export function applySave(w: World, raw: unknown): LoadResult {
   for (const [zoneId, list] of Object.entries(obj(d.plantings))) {
     const z = w.def.zones.find(z => z.id === zoneId && z.restoration);
     if (!z || !Array.isArray(list)) continue;
-    w.plantings[zoneId] = list.map(pt).filter((q): q is { x: number; y: number } => !!q).slice(0, z.restoration!.steps);
-    if (w.plantings[zoneId].length >= z.restoration!.steps) completeRestoration(w, z, true);
+    // Planting time t is optional (older saves): missing = fully grown.
+    w.plantings[zoneId] = list.map(q => { const p = pt(q); return p ? { ...p, t: num(obj(q).t, -1e9) } : null; })
+      .filter((q): q is { x: number; y: number; t: number } => !!q).slice(0, z.restoration!.steps);
   }
+  // Re-derive completion effects (flowers) for zones already fully grown.
+  for (const z of w.def.zones) if (z.restoration && restorationProgress(w, z.id) >= 1) completeRestoration(w, z, true);
   w.built = strs(d.built).filter(id => w.def.buildSites.some(s => s.id === id));
   w.objective = Math.max(0, Math.min(w.def.objectives.length, Math.floor(num(d.objective, 0))));
   w.observeTime = num(d.observeTime, 0);
