@@ -4,3 +4,7 @@
 | fox reference sheet (`assets_source/reference/fox/`) | Provided by user | User-owned | Cropped to 4 views for Rodin |
 | `assets_source/models/fox.glb` | Rodin Gen-2.5 (Hyper3D), user account, generation 315c97c5 | Per user's Hyper3D terms | ~20k polys, PBR |
 | `assets_export/sprites/fox_top.png` | Rendered from fox.glb by `tools/render_sprite.py` (Blender 5.2) | Derived | 256 px top-down, nose up |
+| rabbit/deer/butterfly reference sheets (`assets_source/reference/`) | Provided by user | User-owned | |
+| `assets_source/models/rabbit.glb`, `deer.glb` | Rodin Gen-2.5, user account, generations b329022b / 2aa4ee39 | Per user's Hyper3D terms | ~20k polys, PBR |
+| `assets_export/sprites/rabbit_top.png`, `deer_top.png` | Rendered by `tools/render_sprite.py` | Derived | 256 px, nose up |
+| `assets_export/sprites/butterfly_*_top.png` (5) | Cut out of user's butterfly sheet (top views, flood-fill background removal) | Derived from user-owned | No Rodin cost |

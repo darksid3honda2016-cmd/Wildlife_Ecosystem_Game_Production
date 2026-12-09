@@ -11,4 +11,4 @@ Not yet tested: no assets exist.
 2. Rodin (paid; ask user per generation) → `assets_source/models/<id>.glb` (Gen-2.5 medium, ~20k polys, PBR).
 3. Blender: `blender --background --python tools/render_sprite.py -- <abs glb> <abs assets_export/sprites> <id> 256 <yaw>` → `<id>_top.png` (transparent, nose up; use the `_side.png` check render to pick yaw; use absolute paths).
 4. Engines: web imports `assets_export/sprites/<id>_top.png` (SPRITES map in view.ts); Godot loads `res://game_data/sprites/` (synced by `tools/sync-godot-data.mjs`; SpriteSize map in Main.cs). Sprites rotate to movement heading.
-Status: fox done (1.8 m on screen). Rabbit, deer, butterfly pending (user sends references).
+Status: all 4 species have sprites — fox 1.8 m, rabbit 1.1 m, deer 2.2 m (Rodin + Blender); butterflies 0.8 m, 5 variants cut directly from top views (flat subjects need no 3D model). Butterfly flap = width squeeze.

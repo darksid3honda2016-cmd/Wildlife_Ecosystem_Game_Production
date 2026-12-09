@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import { restorationProgress, growthOf, daylight, type World } from '../sim/world';
 import type { ObjectDef } from '../sim/worldDef';
 import foxSprite from '../../../../assets_export/sprites/fox_top.png';
+import rabbitSprite from '../../../../assets_export/sprites/rabbit_top.png';
+import deerSprite from '../../../../assets_export/sprites/deer_top.png';
+import bfMonarch from '../../../../assets_export/sprites/butterfly_monarch_top.png';
+import bfMorpho from '../../../../assets_export/sprites/butterfly_morpho_top.png';
+import bfSwallowtail from '../../../../assets_export/sprites/butterfly_swallowtail_top.png';
+import bfPeacock from '../../../../assets_export/sprites/butterfly_peacock_top.png';
+import bfTiger from '../../../../assets_export/sprites/butterfly_tiger_top.png';
+const BUTTERFLY_VARIANTS = [bfMonarch, bfMorpho, bfSwallowtail, bfPeacock, bfTiger];
 import type { Shape } from '../sim/worldDef';
 
 const VIEW_SHORT = 16; // world meters visible along the shorter screen side
@@ -128,7 +136,10 @@ export function createView(world: World) {
   };
   const WING_COLORS = [0xf5a623, 0x7fc8ff, 0xffe066, 0xe87de8];
   // Top-down sprites rendered from Blender/Rodin models (nose = +Y). Side length in meters.
-  const SPRITES: Record<string, { url: string; size: number }> = { fox: { url: foxSprite, size: 1.8 } };
+  const SPRITES: Record<string, { url: string; size: number }> = {
+    fox: { url: foxSprite, size: 1.8 }, rabbit: { url: rabbitSprite, size: 1.1 }, deer: { url: deerSprite, size: 2.2 },
+  };
+  BUTTERFLY_VARIANTS.forEach((url, i) => (SPRITES[`butterfly_${i}`] = { url, size: 0.8 }));
   const texLoader = new THREE.TextureLoader();
   const spriteMats = new Map<string, THREE.MeshBasicMaterial>();
   const spriteMat = (id: string) => {
@@ -149,8 +160,10 @@ export function createView(world: World) {
     const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffff00 }));
     line.visible = false; scene.add(line);
     // Butterflies: two flapping wings (scaled on x) around a tiny body.
-    const wings = c.species.movement.flies ? [-1, 1].map(() => circle(0.26, WING_COLORS[world.creatures.indexOf(c) % WING_COLORS.length], c.pos.x, c.pos.y, 0.6, 10)) : [];
-    if (c.species.movement.flies) { body.position.z = 0.61; head.visible = false; }
+    // Butterflies: one sprite variant each (flap = width squeeze in render).
+    const bfKey = `butterfly_${world.creatures.indexOf(c) % BUTTERFLY_VARIANTS.length}`;
+    const wings = c.species.movement.flies ? [add(new THREE.PlaneGeometry(0.8, 0.8), 0, c.pos.x, c.pos.y, 0.6, 0, spriteMat(bfKey))] : [];
+    if (c.species.movement.flies) { body.visible = false; head.visible = false; }
     return { c, body, head, ring, line, wings, r: look.r, last: { x: c.pos.x, y: c.pos.y }, face: { x: 0, y: 1 }, phase: world.creatures.indexOf(c) * 1.7 };
   });
   let clock = 0;
@@ -204,7 +217,7 @@ export function createView(world: World) {
           const flap = Math.abs(Math.sin(clock * (still ? 3 : 18) + cr.phase));
           const bob = still ? 0 : Math.sin(clock * 4 + cr.phase) * 0.08;
           body.position.set(c.pos.x, c.pos.y + bob, 0.61);
-          wings.forEach((w, i) => { w.position.set(c.pos.x + (i ? 1 : -1) * 0.22 * (0.3 + flap * 0.7), c.pos.y + bob, 0.6); w.scale.set(0.3 + flap * 0.7, 1, 1); });
+          wings.forEach(w => { w.position.set(c.pos.x, c.pos.y + bob, 0.6); w.scale.set(0.35 + flap * 0.65, 1, 1); w.rotation.z = Math.atan2(-cr.face.x, cr.face.y); });
           ring.position.set(c.pos.x, c.pos.y, 0.59);
           ring.visible = debug;
           (ring.material as THREE.MeshBasicMaterial).color.setHex(stateColor[c.state] ?? 0xffffff);

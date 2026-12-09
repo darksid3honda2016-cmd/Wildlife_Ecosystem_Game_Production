@@ -25,7 +25,8 @@ public partial class Main : Node2D
         ["rabbit"] = (0.3f, new("d8c8a8")), ["deer"] = (0.55f, new("9a6a3c")), ["fox"] = (0.4f, new("d8641e")), ["butterfly"] = (0.18f, new("e87de8")),
     };
     /// <summary>Top-down sprites rendered from Blender/Rodin models (nose = up). Side length in meters.</summary>
-    static readonly Dictionary<string, float> SpriteSize = new() { ["fox"] = 1.8f };
+    static readonly Dictionary<string, float> SpriteSize = new() { ["fox"] = 1.8f, ["rabbit"] = 1.1f, ["deer"] = 2.2f, ["butterfly"] = 0.8f };
+    static readonly string[] ButterflyVariants = { "monarch", "morpho", "swallowtail", "peacock", "tiger" };
     readonly Dictionary<string, Texture2D?> _sprites = new();
     readonly Dictionary<string, (V2 Last, V2 Face)> _facing = new();
     Texture2D? Sprite(string id)
@@ -315,11 +316,16 @@ public partial class Main : Node2D
             var mv = c.Pos - f.Item1;
             if (mv.Length > 1e-3) f.Item2 = mv / mv.Length;
             _facing[c.Id] = (c.Pos, f.Item2);
-            var tex = Sprite(c.Species.Id);
+            var idx = _world.Creatures.IndexOf(c);
+            var key = c.Flies ? $"butterfly_{ButterflyVariants[idx % ButterflyVariants.Length]}" : c.Species.Id;
+            var tex = Sprite(key);
             if (tex != null && SpriteSize.TryGetValue(c.Species.Id, out var size))
             {
+                // Flyers flap: squeeze sprite width (fast in flight, slow when feeding/resting).
+                var still = c.State is "feed" or "rest";
+                var flap = c.Flies ? 0.35f + 0.65f * Mathf.Abs(Mathf.Sin((float)Time.GetTicksMsec() / 1000f * (still ? 3f : 18f) + idx * 1.7f)) : 1f;
                 // Sprite nose points up (screen −y); rotate to sim heading (x, −y on screen).
-                DrawSetTransform(p, Mathf.Atan2((float)f.Item2.X, (float)f.Item2.Y), Vector2.One);
+                DrawSetTransform(p, Mathf.Atan2((float)f.Item2.X, (float)f.Item2.Y), new Vector2(flap, 1));
                 var s = size * Ppm;
                 DrawTextureRect(tex, new Rect2(-s / 2, -s / 2, s, s), false);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
