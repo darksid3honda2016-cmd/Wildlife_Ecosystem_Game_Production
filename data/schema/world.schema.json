@@ -453,6 +453,16 @@
         }
       }
     },
+    "population": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkSeconds", "species"],
+      "properties": {
+        "checkSeconds": { "type": "number", "minimum": 1 },
+        "species": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["min", "max", "birthChance"],
+          "properties": { "min": { "type": "integer", "minimum": 0 }, "max": { "type": "integer", "minimum": 1 }, "birthChance": { "type": "number", "minimum": 0, "maximum": 1 } } } }
+      }
+    },
     "companion": {
       "type": "object",
       "additionalProperties": false,

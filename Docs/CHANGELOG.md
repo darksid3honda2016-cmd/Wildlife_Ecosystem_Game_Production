@@ -41,3 +41,6 @@
 - Audio: synthesized SFX (gather, plant, discover, objective, build, Crythyn, restored), footsteps, day/night ambience crossfade. Sound toggle in menu (saved).
 - Custom audio: drop WAVs in `assets_source/audio/custom/` (same names), run `python tools/gen_audio.py`, then `node tools/sync-godot-data.mjs`.
 - Godot tester tools: Menu (Esc) with Resume, Sound, How to play, Copy test report, New game; first-run help.
+
+## 0.7.0-population (web) / 2.2-population (Godot)
+- Population dynamics (data: `population` in world JSON): fed animals breed up to a cap every 45 s check; starving animals leave; newcomers wander in below minimum. Save keeps births/departures. Toasts announce each.

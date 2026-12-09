@@ -46,6 +46,8 @@ public sealed class World
     public double ObserveTime;
     public bool Hidden;
     public Metrics Metrics = new();
+    public readonly List<SpeciesDef> SpeciesDefs;
+    public double PopT;
     public readonly Ecology Food;
 
     // ---------- companion (follows player; wildlife ignores it) ----------
@@ -83,6 +85,7 @@ public sealed class World
         Food = new Ecology(Def);
         Env.Food = Food;
         Rng = new Rng(seed);
+        SpeciesDefs = species.ToList();
         var spawnRng = new Rng(seed ^ 0x9E3779B9u);
         var byId = species.ToDictionary(s => s.Id);
         var counts = new Dictionary<string, int>();
@@ -104,6 +107,7 @@ public sealed class World
         Time += dt; Tick++;
         Env.Hour = Hour;
         Food.Regrow(dt);
+        Population.Step(this, dt);
         var len = move.Length;
         var targetVel = (len > 1 ? move / len : move) * PlayerSpeed;
         PlayerVel += (targetVel - PlayerVel) * (1 - Math.Exp(-PlayerAccel * dt));

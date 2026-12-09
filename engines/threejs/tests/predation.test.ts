@@ -81,6 +81,7 @@ describe('predation rules', () => {
 
   it('hunts never remove prey over 5 minutes in the full world', () => {
     const w = createWorld(SPECIES, meadow, 9);
+    w.def.population = undefined; // fixed cast: behavior test, not population
     const n = w.creatures.length;
     const fox = w.creatures.find(c => c.species.id === 'fox')!;
     fox.needs.hunger = 0.95;

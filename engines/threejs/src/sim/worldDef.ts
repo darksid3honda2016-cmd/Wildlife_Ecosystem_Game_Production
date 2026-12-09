@@ -25,5 +25,6 @@ export interface WorldDef {
   objectives: ObjectiveDef[];
   ecology?: EcologyDef;
   dayNight?: { dayLengthSeconds: number; startHour: number };
+  population?: { checkSeconds: number; species: Record<string, { min: number; max: number; birthChance: number }> };
   companion?: { id: string; name: string; followDistance: number; maxSpeed: number; senseRange: number };
 }

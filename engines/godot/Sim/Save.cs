@@ -38,7 +38,7 @@ public static class Save
                 ["grass"] = new JsonObject(w.Food.Grass.Select(kv => KeyValuePair.Create($"{kv.Key.X},{kv.Key.Y}", (JsonNode?)kv.Value))),
             },
             ["creatures"] = new JsonArray(w.Creatures.Select(c => (JsonNode?)new JsonObject
-            {
+            { ["kind"] = c.Species.Id,
                 ["id"] = c.Id, ["x"] = c.Pos.X, ["y"] = c.Pos.Y, ["hunger"] = c.Needs.Hunger, ["thirst"] = c.Needs.Thirst, ["fatigue"] = c.Needs.Fatigue,
             }).ToArray()),
         };
@@ -116,6 +116,16 @@ public static class Save
         }
 
         var creatures = Get(d, "creatures");
+        if (creatures.ValueKind == JsonValueKind.Array)
+        {
+            // Population changes: drop animals absent from the save, recreate saved ones by kind.
+            var saved = creatures.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).ToList();
+            string? Str(JsonElement e, string k) => Get(e, k).ValueKind == JsonValueKind.String ? Get(e, k).GetString() : null;
+            if (saved.All(e => Str(e, "kind") != null)) w.Creatures.RemoveAll(c => !saved.Any(e => Str(e, "id") == c.Id));
+            foreach (var e in saved)
+                if (Str(e, "id") is { } id && w.SpeciesDefs.FirstOrDefault(x => x.Id == Str(e, "kind")) is { } sp && !w.Creatures.Any(c => c.Id == id))
+                    w.Creatures.Add(new Creature(id, sp, V2.Zero, new Needs()));
+        }
         if (creatures.ValueKind == JsonValueKind.Array)
             foreach (var ce in creatures.EnumerateArray())
             {

@@ -64,7 +64,7 @@ public partial class Main : Node2D
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "2.1-audio";
+    const string Build = "2.2-population";
     const string CfgPath = "user://settings.cfg";
 
     void DrawGlow()

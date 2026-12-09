@@ -1,5 +1,6 @@
 import type { SpeciesDef, Vec2 } from './types';
 import { dist } from './types';
+import { stepPopulation } from './population';
 import { createCreature, updateCreature, alarm, type Creature, type ThreatSource } from './creature';
 import { envFromWorld, type Env } from './env';
 import type { WorldDef, ZoneDef, BuildSiteDef, ItemKind } from './worldDef';
@@ -24,6 +25,9 @@ export interface World {
   resources: Resource[];
   inventory: Record<string, number>;
   rand: () => number;
+  speciesDefs: SpeciesDef[];
+  /** Seconds since last population check. */
+  popT: number;
   time: number;
   /** Discovered zone ids / landmarks (in discovery order). */
   discovered: string[];
@@ -134,7 +138,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     player: { x: playerSpawn.x, y: playerSpawn.y }, playerVel: { x: 0, y: 0 },
     creatures,
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
-    inventory: {}, rand: makeRng(seed), time: 0, discovered: [],
+    inventory: {}, rand: makeRng(seed), speciesDefs: species, popT: 0, time: 0, discovered: [],
     gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [],
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
     food: new Ecology(def),
@@ -149,6 +153,7 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   w.time += dt;
   w.env.hour = hourOf(w);
   w.food.regrow(dt);
+  stepPopulation(w, dt);
   const len = Math.hypot(move.x, move.y);
   const k = len > 1 ? 1 / len : 1;
   const tx = move.x * k * PLAYER_SPEED, ty = move.y * k * PLAYER_SPEED;

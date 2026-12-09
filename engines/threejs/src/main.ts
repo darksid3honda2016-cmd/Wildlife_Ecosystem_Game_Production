@@ -6,7 +6,7 @@ import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 import { createAudio, sfxForEvent } from './ui/audio';
 
-const BUILD = '0.6.6-audio';
+const BUILD = '0.7.0-population';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------

@@ -163,7 +163,9 @@ export function createView(world: World) {
     if (!m) { const t = texLoader.load(SPRITES[id].url); t.colorSpace = THREE.SRGBColorSpace; spriteMats.set(id, m = new THREE.MeshBasicMaterial({ map: t, transparent: true })); }
     return m;
   };
-  const creatures = world.creatures.map(c => {
+  let visN = 0;
+  const makeVis = (c: (typeof world.creatures)[number]) => {
+    const i = visN++;
     const look = LOOK[c.species.id] ?? { r: 0.35, body: 0xff00ff, head: 0xffffff };
     const spr = SPRITES[c.species.id];
     const body = spr
@@ -177,11 +179,12 @@ export function createView(world: World) {
     line.visible = false; scene.add(line);
     // Butterflies: two flapping wings (scaled on x) around a tiny body.
     // Butterflies: one sprite variant each (flap = width squeeze in render).
-    const bfKey = `butterfly_${world.creatures.indexOf(c) % BUTTERFLY_VARIANTS.length}`;
+    const bfKey = `butterfly_${i % BUTTERFLY_VARIANTS.length}`;
     const wings = c.species.movement.flies ? [add(new THREE.PlaneGeometry(0.8, 0.8), 0, c.pos.x, c.pos.y, 0.6, 0, spriteMat(bfKey))] : [];
     if (c.species.movement.flies) { body.visible = false; head.visible = false; }
-    return { c, body, head, ring, line, wings, r: look.r, last: { x: c.pos.x, y: c.pos.y }, face: { x: 0, y: 1 }, phase: world.creatures.indexOf(c) * 1.7 };
-  });
+    return { c, body, head, ring, line, wings, r: look.r, last: { x: c.pos.x, y: c.pos.y }, face: { x: 0, y: 1 }, phase: i * 1.7 };
+  };
+  const creatures = world.creatures.map(makeVis);
   let clock = 0;
   const stateColor: Record<string, number> = {
     idle: 0xffffff, roam: 0x88ccff, seek_food: 0x9be36b, feed: 0x3fbf3f, seek_water: 0x7fd4ff, drink: 0x2f8fff,
@@ -235,6 +238,11 @@ export function createView(world: World) {
       cam.position.x += (clampCam(world.player.x, b.minX, b.maxX, halfW) - cam.position.x) * k;
       cam.position.y += (clampCam(world.player.y, b.minY, b.maxY, halfH) - cam.position.y) * k;
       clock += dt;
+      // Population changes: add visuals for newcomers, remove visuals of animals that left.
+      for (const c of world.creatures) if (!creatures.some(cr => cr.c === c)) creatures.push(makeVis(c));
+      for (let j = creatures.length - 1; j >= 0; j--) if (!world.creatures.includes(creatures[j].c)) {
+        const cr = creatures[j]; scene.remove(cr.body, cr.head, cr.ring, cr.line, ...cr.wings); creatures.splice(j, 1);
+      }
       for (const cr of creatures) {
         const { c, body, head, ring, line, r, wings } = cr;
         // Face movement direction (head offset); keep last facing when still.

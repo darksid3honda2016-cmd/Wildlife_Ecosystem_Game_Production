@@ -46,6 +46,31 @@
       "safety": 0.5
     }
   },
+  "population": {
+    "checkSeconds": 45,
+    "species": {
+      "rabbit": {
+        "min": 2,
+        "max": 8,
+        "birthChance": 0.5
+      },
+      "deer": {
+        "min": 2,
+        "max": 5,
+        "birthChance": 0.35
+      },
+      "fox": {
+        "min": 1,
+        "max": 2,
+        "birthChance": 0.25
+      },
+      "butterfly": {
+        "min": 3,
+        "max": 8,
+        "birthChance": 0.5
+      }
+    }
+  },
   "companion": {
     "id": "crythyn",
     "name": "Crythyn",

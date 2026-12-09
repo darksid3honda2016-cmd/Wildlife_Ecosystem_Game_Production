@@ -59,6 +59,7 @@ public sealed class WorldDef
     public EcologyDef? Ecology { get; set; }
     public DayNightDef? DayNight { get; set; }
     public CompanionDef? Companion { get; set; }
+    public PopulationDef? Population { get; set; }
 }
 public sealed class BoundsDef { public double MinX { get; set; } public double MinY { get; set; } public double MaxX { get; set; } public double MaxY { get; set; } }
 public sealed class ShapeDef
@@ -134,3 +135,6 @@ public static class DataJson
     public static SpeciesDef Species(string json) => JsonSerializer.Deserialize<SpeciesDef>(json, Options)!;
     public static WorldDef World(string json) => JsonSerializer.Deserialize<WorldDef>(json, Options)!;
 }
+
+public sealed class PopulationDef { public double CheckSeconds { get; set; } = 45; public Dictionary<string, PopSpeciesDef> Species { get; set; } = new(); }
+public sealed class PopSpeciesDef { public int Min { get; set; } public int Max { get; set; } public double BirthChance { get; set; } = 0.5; }

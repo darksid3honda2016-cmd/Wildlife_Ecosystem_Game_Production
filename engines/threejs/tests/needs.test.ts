@@ -102,6 +102,7 @@ describe('herd + stability (full world)', () => {
 
   it.each([11, 5, 23, 42, 77])('no state thrashing and everyone eats over 5 minutes (seed %i)', seed => {
     const w = createWorld(SPECIES, meadow, seed);
+    w.def.population = undefined; // fixed cast: behavior test, not population
     const fed = new Set<string>();
     const hist = new Map<string, { s: string; t: number }[]>(), pingpong = new Map<string, number>();
     for (let i = 0; i < 300 / DT; i++) {

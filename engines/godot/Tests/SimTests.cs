@@ -141,6 +141,7 @@ public class SimTests
     public void No_oscillation_and_everyone_eats(uint seed)
     {
         var w = new World(Species, Meadow, seed);
+        w.PopT = double.MinValue; // fixed cast: behavior test, not population
         var fed = new HashSet<string>(); var hist = new Dictionary<string, List<(string S, double T)>>(); var osc = new Dictionary<string, int>();
         for (int i = 0; i < 300 / Dt; i++)
         {

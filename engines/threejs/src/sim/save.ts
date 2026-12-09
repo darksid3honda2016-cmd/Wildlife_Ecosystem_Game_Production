@@ -1,3 +1,4 @@
+import { createCreature } from './creature';
 import type { World } from './world';
 import { completeRestoration, restorationProgress } from './world';
 import type { CreatureState } from './creature';
@@ -24,7 +25,7 @@ export interface SaveData {
   discovered: string[];
   seenSpecies: string[];
   metrics: World['metrics'];
-  creatures: { id: string; x: number; y: number; hunger: number; thirst: number; fatigue: number }[];
+  creatures: { id: string; kind?: string; x: number; y: number; hunger: number; thirst: number; fatigue: number }[];
   /** Optional (absent in older saves = everything full). */
   food?: { objects: Record<string, number>; grass: Record<string, number> };
 }
@@ -47,7 +48,7 @@ export function serialize(w: World): SaveData {
     seenSpecies: [...w.seenSpecies],
     metrics: structuredClone(w.metrics),
     food: { objects: Object.fromEntries([...w.food.objects].map(([i, v]) => [String(i), v])), grass: Object.fromEntries(w.food.grass) },
-    creatures: w.creatures.map(c => ({ id: c.id, x: c.pos.x, y: c.pos.y, ...c.needs })),
+    creatures: w.creatures.map(c => ({ id: c.id, kind: c.species.id, x: c.pos.x, y: c.pos.y, ...c.needs })),
   };
 }
 
@@ -97,6 +98,15 @@ export function applySave(w: World, raw: unknown): LoadResult {
   const food = obj(d.food);
   for (const [k, v] of Object.entries(obj(food.objects))) { const i = Number(k); if (Number.isInteger(i) && i >= 0 && i < w.def.objects.length && Number.isFinite(v)) w.food.objects.set(i, Math.min(1, Math.max(0, v as number))); }
   for (const [k, v] of Object.entries(obj(food.grass))) if (/^-?\d+,-?\d+$/.test(k) && Number.isFinite(v)) w.food.grass.set(k, Math.min(1, Math.max(0, v as number)));
+  if (Array.isArray(d.creatures)) {
+    // Population changes: drop animals absent from the save, recreate saved ones (born/wandered in) by kind.
+    const saved = d.creatures.map(obj);
+    if (saved.every(s => typeof s.kind === 'string')) w.creatures = w.creatures.filter(c => saved.some(s => s.id === c.id));
+    for (const s of saved) {
+      const sp = w.speciesDefs.find(x => x.id === s.kind);
+      if (typeof s.id === 'string' && sp && !w.creatures.some(c => c.id === s.id)) w.creatures.push(createCreature(s.id, sp, { x: 0, y: 0 }));
+    }
+  }
   if (Array.isArray(d.creatures)) for (const raw of d.creatures) {
     const s = obj(raw), c = w.creatures.find(c => c.id === s.id);
     const q = pt(s);
