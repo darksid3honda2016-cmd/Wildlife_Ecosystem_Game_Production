@@ -29,6 +29,13 @@ public partial class Main : Node2D
     static readonly string[] ButterflyVariants = { "monarch", "morpho", "swallowtail", "peacock", "tiger" };
     readonly Dictionary<string, Texture2D?> _sprites = new();
     readonly Dictionary<string, (V2 Last, V2 Face)> _facing = new();
+    /// <summary>Procedural step for top-down sprites (true walk cycles are hidden from above): bob scale + sway.</summary>
+    static (float Scale, float Sway) Step(double speed, float phase)
+    {
+        if (speed < 0.2) return (1f, 0f);
+        var t = (float)Time.GetTicksMsec() / 1000f * (4f + (float)speed * 2.2f) + phase;
+        return (1f + 0.07f * Mathf.Abs(Mathf.Sin(t)), 0.09f * Mathf.Sin(t));
+    }
     Texture2D? Sprite(string id)
     {
         if (_sprites.TryGetValue(id, out var t)) return t;
@@ -325,7 +332,8 @@ public partial class Main : Node2D
                 var still = c.State is "feed" or "rest";
                 var flap = c.Flies ? 0.35f + 0.65f * Mathf.Abs(Mathf.Sin((float)Time.GetTicksMsec() / 1000f * (still ? 3f : 18f) + idx * 1.7f)) : 1f;
                 // Sprite nose points up (screen −y); rotate to sim heading (x, −y on screen).
-                DrawSetTransform(p, Mathf.Atan2((float)f.Item2.X, (float)f.Item2.Y), new Vector2(flap, 1));
+                var (sc, sw) = c.Flies ? (1f, 0f) : Step(mv.Length * 30, idx * 1.3f); // mv is per-frame-ish displacement
+                DrawSetTransform(p, Mathf.Atan2((float)f.Item2.X, (float)f.Item2.Y) + sw, new Vector2(flap * sc, sc));
                 var s = size * Ppm;
                 DrawTextureRect(tex, new Rect2(-s / 2, -s / 2, s, s), false);
                 DrawSetTransform(Vector2.Zero, 0, Vector2.One);
@@ -343,7 +351,8 @@ public partial class Main : Node2D
         if (ptex != null)
         {
             DrawArc(pp, 0.55f * Ppm, 0, Mathf.Tau, 32, ring, 4);
-            DrawSetTransform(pp, Mathf.Atan2((float)pf.Item2.X, (float)pf.Item2.Y), Vector2.One);
+            var (psc, psw) = Step(_world.PlayerVel.Length, 0);
+            DrawSetTransform(pp, Mathf.Atan2((float)pf.Item2.X, (float)pf.Item2.Y) + psw, new Vector2(psc, psc));
             var ps = 1.0f * Ppm;
             DrawTextureRect(ptex, new Rect2(-ps / 2, -ps / 2, ps, ps), false, _world.Hidden ? new Color(1, 1, 1, 0.6f) : Colors.White);
             DrawSetTransform(Vector2.Zero, 0, Vector2.One);

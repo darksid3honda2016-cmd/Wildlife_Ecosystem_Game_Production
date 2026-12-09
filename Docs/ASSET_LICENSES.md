@@ -10,3 +10,4 @@
 | `assets_export/sprites/butterfly_*_top.png` (5) | Cut out of user's butterfly sheet (top views, flood-fill background removal) | Derived from user-owned | No Rodin cost |
 | `assets_source/models/rabbit_v3.glb` | Rodin Gen-2.5, generation 70c0381f, from user's rabbit sheet v3 | Per user's Hyper3D terms | Parked by user: keep v2 in game until v3 is needed (e.g. 3D stages). Better face/ears; grey edge artifacts; weak tail from above |
 | `assets_source/models/player.glb` → `assets_export/sprites/player_top.png` | Rodin Gen-2.5, user-made generation 24010465 (no new cost) | Per user's Hyper3D terms | Chibi adventurer; 3D 1.6 m tall; 2D 1.0 m sprite + blue ring |
+| `assets_source/models/player_rigged.glb` | Rodin rigging (human), generation 608efb42, user-approved (1 paid) | Per user's Hyper3D terms | Clips: human_000025 happy idle, 000089 walking, 000029 jogging, 000073 crouched walking (in place) |

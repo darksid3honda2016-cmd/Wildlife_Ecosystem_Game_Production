@@ -14,3 +14,9 @@ Not yet tested: no assets exist.
 Status: all 4 species have sprites — fox 1.8 m, rabbit 1.1 m, deer 2.2 m (Rodin + Blender); butterflies 0.8 m, 5 variants cut directly from top views (flat subjects need no 3D model). Butterfly flap = width squeeze.
 
 Lessons (Rodin): thin strokes outside the silhouette (whiskers) become solid fins — strip them from refs first (morphological opening); inconsistent left/right views can duplicate limbs — use front/right/back only and state the limb count in the prompt. Always check side + front renders (`side_ortho` 1.6 for tall subjects) before swapping models in.
+
+## Animation (S2-M3 cont.)
+- Rodin rigging (paid per character): `rodin_generate_rigging` with bone_template (human / quadruped) + stock clips (`in_place: true`). Catalog categories: human, canine, leanhooved, rodentia, bird… (free to browse).
+- 3D (Godot): clips play via the model's AnimationPlayer (looped); Test3D picks idle / walk / jog / sneak from player speed and hide state.
+- 2D: top-down walk frames are hidden under the body/hair (verified with `tools/render_anim_frames.py`), so 2D uses a procedural step (bob scale + sway, speed-scaled) for player and ground animals. `render_anim_frames.py` renders N frames of any clip (top/side) for future angled views.
+Status: player rigged. Fox/deer/rabbit rigging pending user approval (3 paid).

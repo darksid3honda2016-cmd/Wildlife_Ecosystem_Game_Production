@@ -5,7 +5,7 @@ import { createView } from './render/view';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 
-const BUILD = '0.5.8-player-model';
+const BUILD = '0.5.9-anim';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------

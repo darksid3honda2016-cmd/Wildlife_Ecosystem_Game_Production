@@ -20,6 +20,9 @@ public partial class Test3D : Node3D
     Godot.Environment _env = null!;
     Node3D _player = null!;
     float _playerYaw;
+    AnimationPlayer? _anim;
+    /// <summary>Rodin human clips: happy idle, walking, jogging, crouched walking.</summary>
+    const string AnimIdle = "human_000025", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSneak = "human_000073";
     V2 _playerLast;
     readonly Dictionary<Creature, (Node3D Node, V2 Last, float Yaw)> _views = new();
     double _acc;
@@ -37,9 +40,13 @@ public partial class Test3D : Node3D
         _sun = new DirectionalLight3D { ShadowEnabled = true };
         AddChild(_sun);
         BuildTerrain();
-        _player = LoadModel("res://game_data/models/player.glb", height: 1.6f)
+        _player = LoadModel("res://game_data/models/player_rigged.glb", height: 1.6f)
+            ?? LoadModel("res://game_data/models/player.glb", height: 1.6f)
             ?? new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("2b6cd6") } };
         if (_player.GetParent() == null) AddChild(_player);
+        _anim = _player.FindChildren("*", "AnimationPlayer", true, false).FirstOrDefault() as AnimationPlayer;
+        if (_anim != null)
+            foreach (var n in _anim.GetAnimationList()) _anim.GetAnimation(n).LoopMode = Animation.LoopModeEnum.Linear;
         _cam = new Camera3D { Fov = 55 };
         AddChild(_cam);
         _cam.MakeCurrent();
@@ -154,6 +161,13 @@ public partial class Test3D : Node3D
         _playerLast = _world.Player;
         _player.Position = W(_world.Player);
         _player.Rotation = new Vector3(0, _playerYaw + YawOffset, 0);
+        if (_anim != null)
+        {
+            var speed = (float)_world.PlayerVel.Length;
+            var clip = speed < 0.3f ? AnimIdle : _world.Hidden ? AnimSneak : speed > 3.2f ? AnimRun : AnimWalk;
+            if (_anim.CurrentAnimation != clip && _anim.HasAnimation(clip)) _anim.Play(clip, 0.2);
+            _anim.SpeedScale = clip == AnimIdle ? 1f : Mathf.Max(0.6f, speed / 2.2f);
+        }
         // Third-person follow camera behind/above the player (looking north).
         _cam.Position = W(_world.Player, 6f) + new Vector3(0, 0, 9f);
         _cam.LookAt(W(_world.Player, 0.5f));
@@ -182,7 +196,8 @@ public partial class Test3D : Node3D
         }
         if (args.TryGetValue("at", out var at)) { var xy = at.Split(','); _world.Player = new V2(double.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture)); }
         var sim = double.Parse(args.GetValueOrDefault("sim", "2"), System.Globalization.CultureInfo.InvariantCulture);
-        for (int i = 0; i < sim / Fixed; i++) { _world.Step(Fixed, V2.Zero); UpdateViews(); }
+        var mv = args.ContainsKey("walk") ? new V2(0.6, 0) : V2.Zero;
+        for (int i = 0; i < sim / Fixed; i++) { _world.Step(Fixed, mv); UpdateViews(); }
         for (int f = 0; f < 6; f++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(outPath);

@@ -131,6 +131,12 @@ export function createView(world: World) {
   const playerTex = new THREE.TextureLoader().load(playerSprite); playerTex.colorSpace = THREE.SRGBColorSpace;
   const playerDir = add(new THREE.PlaneGeometry(1.0, 1.0), 0, 0, 0, 0.51, 0, new THREE.MeshBasicMaterial({ map: playerTex, transparent: true }));
   let playerFace = { x: 0, y: 1 };
+  /** Procedural step for top-down sprites (walk cycles are hidden from above): bob scale + sway. */
+  const step = (speed: number, phase: number) => {
+    if (speed < 0.2) return { scale: 1, sway: 0 };
+    const t = (performance.now() / 1000) * (4 + speed * 2.2) + phase;
+    return { scale: 1 + 0.07 * Math.abs(Math.sin(t)), sway: 0.09 * Math.sin(t) };
+  };
   // Presentation only (engine-specific): body size/color per species.
   const LOOK: Record<string, { r: number; body: number; head: number }> = {
     rabbit: { r: 0.3, body: C.rabbit, head: 0xeee2cc },
@@ -205,7 +211,9 @@ export function createView(world: World) {
       const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
       if (sp > 0.2) playerFace = { x: world.playerVel.x / sp, y: world.playerVel.y / sp };
       playerDir.position.set(world.player.x, world.player.y, 0.51);
-      playerDir.rotation.z = Math.atan2(-playerFace.x, playerFace.y);
+      const pst = step(sp, 0);
+      playerDir.rotation.z = Math.atan2(-playerFace.x, playerFace.y) + pst.sway;
+      playerDir.scale.set(pst.scale, pst.scale, 1);
       (playerDir.material as THREE.MeshBasicMaterial).opacity = world.hidden ? 0.6 : 1;
       const k = 1 - Math.exp(-6 * dt);
       cam.position.x += (clampCam(world.player.x, b.minX, b.maxX, halfW) - cam.position.x) * k;
@@ -230,7 +238,11 @@ export function createView(world: World) {
           continue;
         }
         body.position.set(c.pos.x, c.pos.y, 0.2);
-        if (SPRITES[c.species.id]) body.rotation.z = Math.atan2(-cr.face.x, cr.face.y);
+        if (SPRITES[c.species.id]) {
+          const st = step(md * 60, cr.phase);
+          body.rotation.z = Math.atan2(-cr.face.x, cr.face.y) + st.sway;
+          body.scale.set(st.scale, st.scale, 1);
+        }
         head.position.set(c.pos.x + cr.face.x * r * 0.75, c.pos.y + cr.face.y * r * 0.75, 0.21);
         ring.position.set(c.pos.x, c.pos.y, 0.19);
         ring.visible = debug || LOUD.has(c.state);
