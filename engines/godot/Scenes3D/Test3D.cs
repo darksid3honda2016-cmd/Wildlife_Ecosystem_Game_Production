@@ -45,6 +45,7 @@ public partial class Test3D : Node3D
     Node3D _props = null!;
     string _propSig = "";
     int _baseObjects;
+    int _butterflyN;
     Camera3D _cam = null!;
     DirectionalLight3D _sun = null!;
     Godot.Environment _env = null!;
@@ -221,7 +222,12 @@ public partial class Test3D : Node3D
         }
         else
         {
-            node = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.12f, Height = 0.1f }, MaterialOverride = Mat("e87de8") }; // butterflies: marker
+            // Butterflies: flat sprite (same art as 2D) that flaps by squeezing its width; fallback marker if missing.
+            string[] bv = { "monarch", "morpho", "swallowtail", "peacock", "tiger" };
+            var tex = $"res://game_data/sprites/butterfly_{bv[_butterflyN++ % bv.Length]}_top.png";
+            node = ResourceLoader.Exists(tex)
+                ? new Sprite3D { Texture = GD.Load<Texture2D>(tex), PixelSize = 0.7f / 256f, Axis = Vector3.Axis.Y, Shaded = false, AlphaCut = SpriteBase3D.AlphaCutMode.Discard, DoubleSided = true }
+                : new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.12f, Height = 0.1f }, MaterialOverride = Mat("e87de8") };
         }
         if (node.GetParent() == null) AddChild(node);
         _views[c] = (node, c.Pos, 0);
@@ -310,6 +316,7 @@ public partial class Test3D : Node3D
         foreach (var c in _world.Creatures)
         {
             var v = _views[c];
+            if (v.Node is Sprite3D bf) bf.Scale = new Vector3(0.25f + 0.75f * Mathf.Abs(Mathf.Sin((float)_world.Time * 14f + c.Id.Length)), 1, 1);
             var mv = c.Pos - v.Last;
             // Model nose faces glTF +Z after import → rotate to sim heading (x, y) in 3D (x, -z).
             if (mv.Length > 1e-3) v.Yaw = Mathf.Atan2((float)mv.X, -(float)mv.Y);
