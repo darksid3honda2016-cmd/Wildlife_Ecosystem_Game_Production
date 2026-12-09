@@ -8,4 +8,4 @@
 | `assets_source/models/rabbit.glb`, `deer.glb` | Rodin Gen-2.5, user account. v2 (current): rabbit 9810d6c2 (whiskers removed from refs), deer 457d0121 (3 views, 'exactly four legs'). v1 (in git history): b329022b / 2aa4ee39 — rabbit whisker fins, deer extra legs | Per user's Hyper3D terms | ~20k polys, PBR |
 | `assets_export/sprites/rabbit_top.png`, `deer_top.png` | Rendered by `tools/render_sprite.py` | Derived | 256 px, nose up |
 | `assets_export/sprites/butterfly_*_top.png` (5) | Cut out of user's butterfly sheet (top views, flood-fill background removal) | Derived from user-owned | No Rodin cost |
-| `assets_source/models/rabbit_v3.glb` | Rodin Gen-2.5, generation 70c0381f, from user's rabbit sheet v3 | Per user's Hyper3D terms | Not in game (pending user choice): better face/ears, grey edge artifacts, weak tail from above |
+| `assets_source/models/rabbit_v3.glb` | Rodin Gen-2.5, generation 70c0381f, from user's rabbit sheet v3 | Per user's Hyper3D terms | Parked by user: keep v2 in game until v3 is needed (e.g. 3D stages). Better face/ears; grey edge artifacts; weak tail from above |
