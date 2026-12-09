@@ -1,5 +1,6 @@
 {
   "id": "rabbit_flees_player",
+  "kind": "creature_vs_player",
   "description": "Rabbit at rest detects an approaching player, flees past fleeDistance, then calms and returns to idle.",
   "species": "rabbit",
   "seed": 1,

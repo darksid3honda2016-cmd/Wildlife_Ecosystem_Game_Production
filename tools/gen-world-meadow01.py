@@ -44,13 +44,21 @@ objs.append(dict(type="rock", x=20, y=-3, r=1.3, blocks=True))
 scatter("bush", 14, (-20, -18, 28, 10), (0.6, 1.0), False)
 scatter("flowers", 12, (-18, -18, 28, 9), (0.8, 1.4), False)
 objs.append(dict(type="log", x=-12, y=3, r=0.9))
-world = dict(schemaVersion=1, id="meadow_01", displayName="Forest Meadow", bounds=B, baseZone="meadow",
+defaults = dict(
+  meadow=dict(food=0.7, water=0.3, shelter=0.3, vegetation=0.7, safety=0.6),
+  forest=dict(food=0.4, water=0.1, shelter=0.9, vegetation=0.9, safety=0.8),
+  water=dict(food=0.1, water=1.0, shelter=0.1, vegetation=0.3, safety=0.4),
+  path=dict(food=0.1, water=0.2, shelter=0.05, vegetation=0.1, safety=0.3),
+  degraded=dict(food=0.1, water=0.1, shelter=0.05, vegetation=0.1, safety=0.5))
+world = dict(schemaVersion=1, id="meadow_01", displayName="Forest Meadow", bounds=B, baseZone="meadow", zoneDefaults=defaults,
   zones=zones, objects=objs,
   resources=[dict(id="berry_bush_1", kind="berries", x=-10, y=-4, amount=3),
              dict(id="berry_bush_2", kind="berries", x=8, y=6, amount=3),
              dict(id="seed_patch_1", kind="seeds", x=-16, y=-14, amount=4)],
   spawns=[dict(kind="player", x=0, y=-16), dict(kind="rabbit", x=6, y=-12), dict(kind="rabbit", x=-12, y=8),
-          dict(kind="rabbit", x=18, y=1), dict(kind="deer", x=-13, y=9), dict(kind="deer", x=-11, y=4), dict(kind="deer", x=-15, y=2)])
+          dict(kind="rabbit", x=18, y=1), dict(kind="deer", x=-13, y=9), dict(kind="deer", x=-11, y=4), dict(kind="deer", x=-15, y=2),
+          dict(kind="fox", x=16, y=8), dict(kind="butterfly", x=-2, y=-6), dict(kind="butterfly", x=6, y=-2),
+          dict(kind="butterfly", x=10, y=-14), dict(kind="butterfly", x=-12, y=-8)])
 p = pathlib.Path(__file__).resolve().parents[1] / "data/worlds/meadow_01.json"
 p.write_text(json.dumps(world, indent=2) + "\n", encoding="utf8")
 print(f"wrote {p.name}: {len(objs)} objects")

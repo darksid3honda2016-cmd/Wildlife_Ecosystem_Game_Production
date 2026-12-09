@@ -5,7 +5,7 @@ export interface SpeciesDef {
   displayName: string;
   role: 'prey' | 'herbivore' | 'predator' | 'pollinator';
   diet: string[];
-  movement: { style: string; walkSpeed: number; runSpeed: number };
+  movement: { style: string; walkSpeed: number; runSpeed: number; flies?: boolean };
   senses: { detectRange: number; alertness: number; fleeDistance: number };
   needs: {
     hungerRate: number; fatigueRate: number; thirstRate: number;
@@ -17,6 +17,11 @@ export interface SpeciesDef {
   recovery: { feed: number; drink: number; rest: number };
   social?: { alarmRange: number };
   shelter?: string[];
+  prey?: string[];
+  hunting?: {
+    stalkSpeedFactor: number; stalkStealth: number; pounceRange: number;
+    chaseSeconds: number; giveUpDistance: number; cooldownSeconds: number;
+  };
   stateCooldownSeconds?: number;
 }
 

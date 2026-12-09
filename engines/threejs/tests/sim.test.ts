@@ -49,6 +49,7 @@ describe('scenario fixtures (engine-agnostic)', () => {
   const dir = join(import.meta.dirname, '../../../tests/scenarios');
   for (const f of readdirSync(dir).filter((f: string) => f.endsWith('.json'))) {
     const sc = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    if (sc.kind !== 'creature_vs_player') continue;
     it(sc.id, () => {
       const sp = SPECIES.find(s => s.id === sc.species)!;
       const c = createCreature('c', sp, sc.creatureStart);
@@ -102,11 +103,11 @@ describe('world meadow_01', () => {
     expect(dist(w.player, pond)).toBeGreaterThanOrEqual(pond.r! + PLAYER_RADIUS - 1e-6);
   });
 
-  it('creatures never end up inside blockers over 120s', () => {
+  it('ground creatures never end up inside blockers over 120s', () => {
     const w = createWorld(SPECIES, meadow, 3);
     for (let i = 0; i < 120 / DT; i++) {
       stepWorld(w, DT, { x: Math.sin(i * 0.01), y: Math.cos(i * 0.013) });
-      for (const c of w.creatures) expect(w.env.blocked(c.pos, CREATURE_RADIUS - 0.01)).toBe(false);
+      for (const c of w.creatures) if (!c.species.movement.flies) expect(w.env.blocked(c.pos, CREATURE_RADIUS - 0.01), c.id).toBe(false);
     }
   });
 

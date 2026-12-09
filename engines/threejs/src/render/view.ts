@@ -74,7 +74,10 @@ export function createView(world: World) {
   const LOOK: Record<string, { r: number; body: number; head: number }> = {
     rabbit: { r: 0.3, body: C.rabbit, head: 0xeee2cc },
     deer: { r: 0.55, body: 0x9a6a3c, head: 0xc8a07a },
+    fox: { r: 0.4, body: 0xd8641e, head: 0xf2efe6 },
+    butterfly: { r: 0.1, body: 0x1a1a1a, head: 0x1a1a1a },
   };
+  const WING_COLORS = [0xf5a623, 0x7fc8ff, 0xffe066, 0xe87de8];
   const creatures = world.creatures.map(c => {
     const look = LOOK[c.species.id] ?? { r: 0.35, body: 0xff00ff, head: 0xffffff };
     const body = circle(look.r, look.body, c.pos.x, c.pos.y, 0.2);
@@ -83,12 +86,19 @@ export function createView(world: World) {
     const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, 0, 0, 0.5], 3));
     const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffff00 }));
     line.visible = false; scene.add(line);
-    return { c, body, head, ring, line, r: look.r, last: { x: c.pos.x, y: c.pos.y }, face: { x: 0, y: 1 } };
+    // Butterflies: two flapping wings (scaled on x) around a tiny body.
+    const wings = c.species.movement.flies ? [-1, 1].map(() => circle(0.26, WING_COLORS[world.creatures.indexOf(c) % WING_COLORS.length], c.pos.x, c.pos.y, 0.6, 10)) : [];
+    if (c.species.movement.flies) { body.position.z = 0.61; head.visible = false; }
+    return { c, body, head, ring, line, wings, r: look.r, last: { x: c.pos.x, y: c.pos.y }, face: { x: 0, y: 1 }, phase: world.creatures.indexOf(c) * 1.7 };
   });
+  let clock = 0;
   const stateColor: Record<string, number> = {
     idle: 0xffffff, roam: 0x88ccff, seek_food: 0x9be36b, feed: 0x3fbf3f, seek_water: 0x7fd4ff, drink: 0x2f8fff,
     seek_rest: 0xd9b3ff, rest: 0x9a6ad9, alert: 0xffdd33, flee: 0xff3333, return: 0xff9f40,
+    investigate: 0xffffff, stalk: 0xff7a00, hunt_attempt: 0xff0055,
   };
+  /** States always shown with a ring so players can read predator-prey moments. */
+  const LOUD = new Set(['alert', 'flee', 'stalk', 'hunt_attempt']);
   let debug = false;
 
   let halfW = 8, halfH = 8, lastW = -1, lastH = -1;
@@ -119,21 +129,36 @@ export function createView(world: World) {
       const k = 1 - Math.exp(-6 * dt);
       cam.position.x += (clampCam(world.player.x, b.minX, b.maxX, halfW) - cam.position.x) * k;
       cam.position.y += (clampCam(world.player.y, b.minY, b.maxY, halfH) - cam.position.y) * k;
+      clock += dt;
       for (const cr of creatures) {
-        const { c, body, head, ring, line, r } = cr;
+        const { c, body, head, ring, line, r, wings } = cr;
         // Face movement direction (head offset); keep last facing when still.
         const mx = c.pos.x - cr.last.x, my = c.pos.y - cr.last.y, md = Math.hypot(mx, my);
         if (md > 1e-3) { cr.face.x = mx / md; cr.face.y = my / md; }
         cr.last.x = c.pos.x; cr.last.y = c.pos.y;
+        if (wings.length) {
+          // Flap fast when flying, slow when feeding/resting; small bob.
+          const still = c.state === 'feed' || c.state === 'rest';
+          const flap = Math.abs(Math.sin(clock * (still ? 3 : 18) + cr.phase));
+          const bob = still ? 0 : Math.sin(clock * 4 + cr.phase) * 0.08;
+          body.position.set(c.pos.x, c.pos.y + bob, 0.61);
+          wings.forEach((w, i) => { w.position.set(c.pos.x + (i ? 1 : -1) * 0.22 * (0.3 + flap * 0.7), c.pos.y + bob, 0.6); w.scale.set(0.3 + flap * 0.7, 1, 1); });
+          ring.position.set(c.pos.x, c.pos.y, 0.59);
+          ring.visible = debug;
+          (ring.material as THREE.MeshBasicMaterial).color.setHex(stateColor[c.state] ?? 0xffffff);
+          continue;
+        }
         body.position.set(c.pos.x, c.pos.y, 0.2);
         head.position.set(c.pos.x + cr.face.x * r * 0.75, c.pos.y + cr.face.y * r * 0.75, 0.21);
         ring.position.set(c.pos.x, c.pos.y, 0.19);
-        ring.visible = debug || c.state === 'alert' || c.state === 'flee';
+        ring.visible = debug || LOUD.has(c.state);
         (ring.material as THREE.MeshBasicMaterial).color.setHex(stateColor[c.state] ?? 0xffffff);
-        line.visible = debug && !!c.target && c.state.startsWith('seek');
+        const lineTo = c.quarry && (c.state === 'stalk' || c.state === 'hunt_attempt' || c.state === 'investigate') ? c.quarry.pos
+          : c.state.startsWith('seek') ? c.target : null;
+        line.visible = debug && !!lineTo;
         if (line.visible) {
           const a = line.geometry.attributes.position as THREE.BufferAttribute;
-          a.setXYZ(0, c.pos.x, c.pos.y, 0.5); a.setXYZ(1, c.target!.x, c.target!.y, 0.5); a.needsUpdate = true;
+          a.setXYZ(0, c.pos.x, c.pos.y, 0.5); a.setXYZ(1, lineTo!.x, lineTo!.y, 0.5); a.needsUpdate = true;
           (line.material as THREE.LineBasicMaterial).color.setHex(stateColor[c.state]);
         }
       }

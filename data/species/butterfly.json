@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "butterfly",
+  "displayName": "Butterfly",
+  "role": "pollinator",
+  "diet": [
+    "nectar"
+  ],
+  "movement": {
+    "style": "flutter",
+    "walkSpeed": 1.1,
+    "runSpeed": 3.0,
+    "flies": true
+  },
+  "senses": {
+    "detectRange": 1.5,
+    "alertness": 0.3,
+    "fleeDistance": 4
+  },
+  "needs": {
+    "hungerRate": 0.03,
+    "fatigueRate": 0.01,
+    "thirstRate": 0.0,
+    "hungerThreshold": 0.4,
+    "fatigueThreshold": 0.8,
+    "thirstThreshold": 1
+  },
+  "behaviors": [
+    "idle",
+    "roam",
+    "seek_food",
+    "feed",
+    "seek_rest",
+    "rest",
+    "flee",
+    "return"
+  ],
+  "threats": [
+    "player"
+  ],
+  "habitatPreference": {
+    "food": 1.0,
+    "water": 0.1,
+    "shelter": 0.2,
+    "vegetation": 0.9,
+    "safety": 0.3
+  },
+  "recovery": {
+    "feed": 0.12,
+    "drink": 0,
+    "rest": 0.1
+  },
+  "shelter": [
+    "flowers",
+    "bush"
+  ],
+  "stateCooldownSeconds": 1.0
+}

@@ -1,5 +1,5 @@
 import type { Vec2 } from './types';
-import type { WorldDef, ZoneDef } from './worldDef';
+import type { WorldDef, ZoneDef, Habitat } from './worldDef';
 import { inShape, pushOutOfCircle } from './geometry';
 
 export interface Bounds { minX: number; minY: number; maxX: number; maxY: number }
@@ -7,6 +7,12 @@ export interface Bounds { minX: number; minY: number; maxX: number; maxY: number
 /** Static collision/zone queries shared by player and creatures. */
 export interface Env {
   bounds: Bounds;
+  /** Clamp into world bounds only (flying creatures). */
+  clamp(p: Vec2, r: number): void;
+  /** Habitat values at a point (zone values, with water rising near water). */
+  habitatAt(p: Vec2): Required<Habitat>;
+  /** 0–1 suitability of a point for a species' habitat preferences. */
+  suitability(pref: Record<string, number>, p: Vec2): number;
   /** Resolve a circle out of blockers and into bounds. Mutates p. If still pinched and prev given, restores prev. */
   resolve(p: Vec2, r: number, prev?: Vec2): void;
   blocked(p: Vec2, r: number): boolean;
@@ -20,13 +26,25 @@ export interface Env {
 }
 
 /** Which object types/zones satisfy each diet entry. Grass = open meadow ground. */
-const DIET_OBJECTS: Record<string, string[]> = { flowers: ['flowers'], browse: ['bush'], nectar: ['flowers'] };
+const DIET_OBJECTS: Record<string, string[]> = { flowers: ['flowers'], browse: ['bush'], nectar: ['flowers'], fruit: ['bush'] };
+const NEUTRAL: Required<Habitat> = { food: 0.5, water: 0.5, shelter: 0.5, vegetation: 0.5, safety: 0.5 };
+/** Distance (m) over which a water body raises nearby water value. */
+const WATER_REACH = 25;
+
+export function suitabilityOf(pref: Record<string, number>, h: Required<Habitat>): number {
+  let num = 0, den = 0;
+  for (const k of ['food', 'water', 'shelter', 'vegetation', 'safety'] as const) { const w = pref[k] ?? 0; num += w * h[k]; den += w; }
+  return den ? num / den : 0;
+}
 const GRASS_FREE_ZONES = new Set(['water', 'path', 'degraded', 'forest']);
 
 export function openEnv(bounds: Bounds): Env {
   return {
     bounds,
     resolve(p, r) { clampBounds(p, r, bounds); },
+    clamp(p, r) { clampBounds(p, r, bounds); },
+    habitatAt: () => ({ ...NEUTRAL }),
+    suitability: (pref) => suitabilityOf(pref, NEUTRAL),
     blocked: () => false,
     zoneAt: () => null,
     foodNear: () => null,
@@ -46,8 +64,21 @@ export function envFromWorld(def: WorldDef): Env {
   const blockZones = def.zones.filter(z => z.blocksPlayer && z.shape.kind === 'circle');
   // Later zones in the list take priority (paths/degraded drawn over forest).
   const zonesTopFirst = [...def.zones].reverse();
+  const waters = def.zones.filter(z => z.type === 'water' && z.shape.kind === 'circle');
   return {
     bounds: def.bounds,
+    clamp(p, r) { clampBounds(p, r, def.bounds); },
+    habitatAt(p) {
+      const z = zonesTopFirst.find(z => inShape(p, z.shape));
+      const type = z?.type ?? def.baseZone;
+      const h = { ...NEUTRAL, ...def.zoneDefaults[type], ...z?.habitat };
+      for (const w of waters) {
+        const d = Math.max(0, Math.hypot(p.x - w.shape.x, p.y - w.shape.y) - (w.shape.r ?? 0));
+        h.water = Math.max(h.water, 1 - d / WATER_REACH);
+      }
+      return h;
+    },
+    suitability(pref, p) { return suitabilityOf(pref, this.habitatAt(p)); },
     resolve(p, r, prev) {
       for (let i = 0; i < 4; i++) {
         let moved = false;

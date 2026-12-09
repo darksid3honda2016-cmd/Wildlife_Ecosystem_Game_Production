@@ -3,84 +3,290 @@
   "$id": "world.schema.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "id", "displayName", "bounds", "baseZone", "zones", "objects", "resources", "spawns"],
+  "required": [
+    "schemaVersion",
+    "id",
+    "displayName",
+    "bounds",
+    "baseZone",
+    "zones",
+    "objects",
+    "resources",
+    "spawns",
+    "zoneDefaults"
+  ],
   "properties": {
-    "schemaVersion": { "type": "integer", "minimum": 1 },
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-    "displayName": { "type": "string" },
-    "bounds": {
-      "type": "object", "additionalProperties": false, "required": ["minX", "minY", "maxX", "maxY"],
-      "properties": { "minX": { "type": "number" }, "minY": { "type": "number" }, "maxX": { "type": "number" }, "maxY": { "type": "number" } }
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
     },
-    "baseZone": { "type": "string", "enum": ["meadow", "forest"] },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "displayName": {
+      "type": "string"
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minX",
+        "minY",
+        "maxX",
+        "maxY"
+      ],
+      "properties": {
+        "minX": {
+          "type": "number"
+        },
+        "minY": {
+          "type": "number"
+        },
+        "maxX": {
+          "type": "number"
+        },
+        "maxY": {
+          "type": "number"
+        }
+      }
+    },
+    "baseZone": {
+      "type": "string",
+      "enum": [
+        "meadow",
+        "forest"
+      ]
+    },
     "zones": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "type", "shape"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "shape"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "type": { "type": "string", "enum": ["meadow", "forest", "water", "path", "degraded"] },
-          "shape": { "$ref": "#/$defs/shape" },
-          "blocksPlayer": { "type": "boolean" },
-          "habitat": { "$ref": "#/$defs/habitat" }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "meadow",
+              "forest",
+              "water",
+              "path",
+              "degraded"
+            ]
+          },
+          "shape": {
+            "$ref": "#/$defs/shape"
+          },
+          "blocksPlayer": {
+            "type": "boolean"
+          },
+          "habitat": {
+            "$ref": "#/$defs/habitat"
+          }
         }
       }
     },
     "objects": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["type", "x", "y", "r"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "x",
+          "y",
+          "r"
+        ],
         "properties": {
-          "type": { "type": "string", "enum": ["tree", "bush", "rock", "flowers", "log", "landmark_oak"] },
-          "x": { "type": "number" }, "y": { "type": "number" },
-          "r": { "type": "number", "minimum": 0 },
-          "blocks": { "type": "boolean" }
+          "type": {
+            "type": "string",
+            "enum": [
+              "tree",
+              "bush",
+              "rock",
+              "flowers",
+              "log",
+              "landmark_oak"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "r": {
+            "type": "number",
+            "minimum": 0
+          },
+          "blocks": {
+            "type": "boolean"
+          }
         }
       }
     },
     "resources": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["id", "kind", "x", "y", "amount"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "x",
+          "y",
+          "amount"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "kind": { "type": "string", "enum": ["berries", "seeds"] },
-          "x": { "type": "number" }, "y": { "type": "number" },
-          "amount": { "type": "integer", "minimum": 0 }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "berries",
+              "seeds"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
     "spawns": {
       "type": "array",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["kind", "x", "y"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "x",
+          "y"
+        ],
         "properties": {
-          "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "x": { "type": "number" }, "y": { "type": "number" }
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "zoneDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Habitat values for zone types without explicit habitat (incl. baseZone).",
+      "properties": {
+        "meadow": {
+          "$ref": "#/$defs/habitat"
+        },
+        "forest": {
+          "$ref": "#/$defs/habitat"
+        },
+        "water": {
+          "$ref": "#/$defs/habitat"
+        },
+        "path": {
+          "$ref": "#/$defs/habitat"
+        },
+        "degraded": {
+          "$ref": "#/$defs/habitat"
         }
       }
     }
   },
   "$defs": {
     "shape": {
-      "type": "object", "additionalProperties": false, "required": ["kind", "x", "y"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "x",
+        "y"
+      ],
       "properties": {
-        "kind": { "type": "string", "enum": ["circle", "rect"] },
-        "x": { "type": "number" }, "y": { "type": "number" },
-        "r": { "type": "number", "minimum": 0 },
-        "w": { "type": "number", "minimum": 0 },
-        "h": { "type": "number", "minimum": 0 },
-        "rot": { "type": "number" }
+        "kind": {
+          "type": "string",
+          "enum": [
+            "circle",
+            "rect"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "r": {
+          "type": "number",
+          "minimum": 0
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rot": {
+          "type": "number"
+        }
       }
     },
     "habitat": {
-      "type": "object", "additionalProperties": false,
+      "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "food": { "type": "number", "minimum": 0, "maximum": 1 },
-        "water": { "type": "number", "minimum": 0, "maximum": 1 },
-        "shelter": { "type": "number", "minimum": 0, "maximum": 1 },
-        "vegetation": { "type": "number", "minimum": 0, "maximum": 1 },
-        "safety": { "type": "number", "minimum": 0, "maximum": 1 }
+        "food": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "water": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "shelter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "vegetation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "safety": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
       }
     }
   }

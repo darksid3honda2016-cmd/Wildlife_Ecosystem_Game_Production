@@ -5,7 +5,8 @@ import type { Env } from './env';
 export type CreatureState =
   | 'idle' | 'roam'
   | 'seek_food' | 'feed' | 'seek_water' | 'drink' | 'seek_rest' | 'rest'
-  | 'alert' | 'flee' | 'return';
+  | 'alert' | 'flee' | 'return'
+  | 'investigate' | 'stalk' | 'hunt_attempt';
 
 export interface Needs { hunger: number; thirst: number; fatigue: number }
 
@@ -27,9 +28,16 @@ export interface Creature {
   stuck: number;
   /** Count of state changes; used by tests to detect thrashing. */
   transitions: number;
+  /** Predator: current quarry. */
+  quarry: Creature | null;
+  /** Predator: seconds until another hunt may start. */
+  huntCooldown: number;
+  /** Predator: completed hunts (all end safely; prey escapes). */
+  hunts: number;
 }
 
-export interface ThreatSource { kind: string; pos: Vec2 }
+/** stealth 0–1 reduces the observer's effective detection range. */
+export interface ThreatSource { kind: string; pos: Vec2; stealth?: number }
 
 const HOME_RADIUS = 6;
 export const CREATURE_RADIUS = 0.3;
@@ -40,13 +48,18 @@ export const SATISFIED = 0.1;
 const REST_SENSE = 0.6;
 const SEARCH_RANGE = 18;
 
-const CALM: ReadonlySet<CreatureState> = new Set(['idle', 'roam', 'seek_food', 'feed', 'seek_water', 'drink', 'seek_rest', 'rest', 'return']);
+/** States a threat may interrupt (and an alarm may reach). */
+const CALM: ReadonlySet<CreatureState> = new Set(['idle', 'roam', 'seek_food', 'feed', 'seek_water', 'drink', 'seek_rest', 'rest', 'return', 'investigate', 'stalk', 'hunt_attempt']);
+const INVESTIGATE_SECONDS = 3;
+/** Predator hunt ends (prey dodges) inside this distance — no catch, per spec §15. */
+export const DODGE_DISTANCE = 0.8;
 
 export function createCreature(id: string, species: SpeciesDef, pos: Vec2, needs?: Partial<Needs>): Creature {
   return {
     id, species, pos: { x: pos.x, y: pos.y }, home: { x: pos.x, y: pos.y }, state: 'idle', stateTime: 0, target: null, timer: 2,
     needs: { hunger: 0.2, thirst: 0.2, fatigue: 0.2, ...needs },
     threatPos: null, startedFleeing: false, stuck: 0, transitions: 0,
+    quarry: null, huntCooldown: 0, hunts: 0,
   };
 }
 
@@ -58,6 +71,12 @@ function setState(c: Creature, s: CreatureState, timer = 0) {
 
 const can = (c: Creature, s: CreatureState) => c.species.behaviors.includes(s);
 
+/** Settle position after movement: flyers only stay in bounds; walkers resolve obstacles. */
+function settle(c: Creature, env: Env, prev: Vec2) {
+  if (c.species.movement.flies) env.clamp(c.pos, CREATURE_RADIUS);
+  else env.resolve(c.pos, CREATURE_RADIUS, prev);
+}
+
 /** Move toward target; returns true on arrival. Tracks lack of progress in c.stuck. */
 function travel(c: Creature, to: Vec2, speed: number, dt: number, env: Env): boolean {
   const before = { ...c.pos };
@@ -65,7 +84,7 @@ function travel(c: Creature, to: Vec2, speed: number, dt: number, env: Env): boo
   if (d <= ARRIVE) return true;
   const step = Math.min(d, speed * dt);
   c.pos.x += (dx / d) * step; c.pos.y += (dy / d) * step;
-  env.resolve(c.pos, CREATURE_RADIUS, before);
+  settle(c, env, before);
   c.stuck = dist(before, c.pos) < step * 0.25 ? c.stuck + dt : 0;
   return dist(c.pos, to) <= ARRIVE;
 }
@@ -79,7 +98,7 @@ function nearestThreat(c: Creature, threats: ThreatSource[]): { t: ThreatSource;
   for (const t of threats) {
     if (!kinds.includes(t.kind)) continue;
     const d = dist(c.pos, t.pos);
-    if (d <= range && (!best || d < best.d)) best = { t, d };
+    if (d <= range * (1 - (t.stealth ?? 0)) && (!best || d < best.d)) best = { t, d };
   }
   return best;
 }
@@ -109,12 +128,42 @@ function chooseNeed(c: Creature, env: Env, rand: () => number): boolean {
   return false;
 }
 
+/** Roam: sample reachable points around home, prefer the most suitable habitat for this species. */
 function pickRoam(c: Creature, env: Env, rand: () => number): boolean {
+  let best: Vec2 | null = null, bestScore = -Infinity;
   for (let i = 0; i < 6; i++) {
     const a = rand() * Math.PI * 2, r = 1.5 + rand() * (HOME_RADIUS - 1.5);
     const t = { x: c.home.x + Math.cos(a) * r, y: c.home.y + Math.sin(a) * r };
-    if (!env.blocked(t, CREATURE_RADIUS + 0.2)) { c.target = t; setState(c, 'roam'); return true; }
+    if (!c.species.movement.flies && env.blocked(t, CREATURE_RADIUS + 0.2)) continue;
+    const score = env.suitability(c.species.habitatPreference, t) + rand() * 0.1;
+    if (score > bestScore) { best = t; bestScore = score; }
   }
+  if (!best) return false;
+  c.target = best; setState(c, 'roam'); return true;
+}
+
+/** Nearest visible prey of this predator, or null. */
+function findPrey(c: Creature, creatures: Creature[]): Creature | null {
+  const prey = c.species.prey;
+  if (!prey?.length) return null;
+  let best: Creature | null = null, bd = c.species.senses.detectRange;
+  for (const o of creatures) if (o !== c && prey.includes(o.species.id)) { const d = dist(c.pos, o.pos); if (d < bd) { best = o; bd = d; } }
+  return best;
+}
+
+function endHunt(c: Creature, cooldown: number) {
+  c.quarry = null; c.hunts++;
+  c.huntCooldown = c.species.hunting?.cooldownSeconds ?? 20;
+  setState(c, 'return', cooldown);
+}
+
+/** Predator decision from idle: hunt when hungry, otherwise occasionally investigate prey. */
+function choosePredation(c: Creature, creatures: Creature[], rand: () => number): boolean {
+  if (!c.species.hunting || c.huntCooldown > 0) return false;
+  const q = findPrey(c, creatures);
+  if (!q) return false;
+  if (can(c, 'stalk') && c.needs.hunger >= c.species.needs.hungerThreshold) { c.quarry = q; setState(c, 'stalk'); return true; }
+  if (can(c, 'investigate') && rand() < 0.25) { c.quarry = q; c.target = { ...q.pos }; setState(c, 'investigate', INVESTIGATE_SECONDS); return true; }
   return false;
 }
 
@@ -123,11 +172,12 @@ function pickRoam(c: Creature, env: Env, rand: () => number): boolean {
  * Priority: threat (alert/flee) > most urgent need (water/food/rest) > idle↔roam.
  * stateCooldownSeconds gates voluntary decisions; consuming states run until satisfied.
  */
-export function updateCreature(c: Creature, dt: number, threats: ThreatSource[], env: Env, rand: () => number) {
+export function updateCreature(c: Creature, dt: number, threats: ThreatSource[], env: Env, rand: () => number, creatures: Creature[] = []) {
   const sp = c.species, n = sp.needs, rec = sp.recovery;
   const cooldown = sp.stateCooldownSeconds ?? 1;
   c.stateTime += dt;
   c.startedFleeing = false;
+  c.huntCooldown = Math.max(0, c.huntCooldown - dt);
 
   // Needs rise except the one being serviced.
   if (c.state !== 'feed') c.needs.hunger = Math.min(1, c.needs.hunger + n.hungerRate * dt);
@@ -138,6 +188,7 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
   if (threat) c.threatPos = { ...threat.t.pos };
 
   if (threat && CALM.has(c.state)) {
+    c.quarry = null;
     if (threat.d < sp.senses.detectRange * 0.5) setState(c, 'flee');
     else setState(c, 'alert', 0.2 + (1 - sp.senses.alertness) * 0.6);
   }
@@ -145,7 +196,7 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
   switch (c.state) {
     case 'idle':
       c.timer -= dt;
-      if (c.stateTime >= cooldown && (chooseNeed(c, env, rand) || (c.timer <= 0 && pickRoam(c, env, rand)))) break;
+      if (c.stateTime >= cooldown && (choosePredation(c, creatures, rand) || chooseNeed(c, env, rand) || (c.timer <= 0 && pickRoam(c, env, rand)))) break;
       if (c.timer <= 0) c.timer = 1;
       break;
     case 'roam':
@@ -169,6 +220,29 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
       c.needs.fatigue = Math.max(0, c.needs.fatigue - rec.rest * dt);
       if (c.needs.fatigue <= SATISFIED) { c.home = { ...c.pos }; setState(c, 'idle', 1 + rand() * 2); }
       break;
+    case 'investigate':
+      // Curious approach toward prey; lose interest after a few seconds.
+      c.timer -= dt;
+      if (!c.target || travel(c, c.target, sp.movement.walkSpeed, dt, env) || c.timer <= 0 || c.stuck > 1) { c.quarry = null; c.huntCooldown = 8; setState(c, 'idle', 2); }
+      break;
+    case 'stalk': {
+      const h = sp.hunting!, q = c.quarry;
+      if (!q || dist(c.pos, q.pos) > h.giveUpDistance) { endHunt(c, cooldown); break; }
+      // Pounce when close, or chase at once if the prey has bolted.
+      if (dist(c.pos, q.pos) <= h.pounceRange || q.state === 'flee') { setState(c, 'hunt_attempt', h.chaseSeconds); break; }
+      travel(c, q.pos, sp.movement.walkSpeed * h.stalkSpeedFactor, dt, env);
+      if (c.stuck > 2) endHunt(c, cooldown);
+      break;
+    }
+    case 'hunt_attempt': {
+      const h = sp.hunting!, q = c.quarry;
+      c.timer -= dt;
+      if (!q || c.timer <= 0 || dist(c.pos, q.pos) > h.giveUpDistance) { endHunt(c, cooldown); break; }
+      travel(c, q.pos, sp.movement.runSpeed, dt, env);
+      // Prey dodges at the last moment: hunt ends safely, both resume normal behavior.
+      if (dist(c.pos, q.pos) <= DODGE_DISTANCE) endHunt(c, cooldown);
+      break;
+    }
     case 'alert':
       c.timer -= dt;
       if (c.timer <= 0) setState(c, threat || c.threatPos ? 'flee' : 'return', cooldown);
@@ -179,13 +253,13 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
       const dx = c.pos.x - src.x, dy = c.pos.y - src.y, d = Math.hypot(dx, dy) || 1;
       const before = { ...c.pos }, step = sp.movement.runSpeed * dt;
       c.pos.x += (dx / d) * step; c.pos.y += (dy / d) * step;
-      env.resolve(c.pos, CREATURE_RADIUS, before);
+      settle(c, env, before);
       // Cornered (bounds/obstacle): slide perpendicular, choosing a consistent side.
       if (dist(before, c.pos) < step * 0.3) {
         const side = (c.id.charCodeAt(c.id.length - 1) & 1) ? 1 : -1;
         const mid = { ...c.pos };
         c.pos.x += (-dy / d) * step * side; c.pos.y += (dx / d) * step * side;
-        env.resolve(c.pos, CREATURE_RADIUS, mid);
+        settle(c, env, mid);
       }
       break;
     }

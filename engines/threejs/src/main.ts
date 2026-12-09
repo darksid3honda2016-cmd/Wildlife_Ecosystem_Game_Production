@@ -39,7 +39,8 @@ function hud() {
     : berries < 3 ? `Gather berries (${berries}/3)` : 'Habitat explored!';
   $('inv').textContent = Object.entries(world.inventory).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'Bag empty';
   $('debug').textContent = debugOn
-    ? `${fps} fps | tier: full\n` + world.creatures.map(c =>
+    ? `${fps} fps | tier: full\nhabitat here: ` + SPECIES.map(s => `${s.id.slice(0, 4)} ${world.env.suitability(s.habitatPreference, world.player).toFixed(2)}`).join(' ')
+      + `\n` + world.creatures.map(c =>
       `${c.id.padEnd(8)} ${c.state.padEnd(10)} H${pct(c.needs.hunger)} T${pct(c.needs.thirst)} F${pct(c.needs.fatigue)}`).join('\n')
     : `${fps} fps`;
   return near;

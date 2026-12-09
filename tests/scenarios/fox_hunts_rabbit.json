@@ -1,0 +1,19 @@
+{
+  "id": "fox_hunts_rabbit",
+  "kind": "predator_prey",
+  "description": "Hungry fox spots a rabbit, stalks, chases; rabbit flees; hunt ends safely and both return to normal behavior.",
+  "world": "meadow_01",
+  "seed": 3,
+  "only": ["fox", "rabbit"],
+  "place": { "fox": { "x": 4, "y": -14 }, "rabbit": { "x": 4, "y": -4 } },
+  "needs": { "fox": { "hunger": 0.9, "thirst": 0, "fatigue": 0 }, "rabbit": { "hunger": 0, "thirst": 0, "fatigue": 0 } },
+  "playerAt": { "x": -28, "y": 18 },
+  "simulateSeconds": 40,
+  "expect": {
+    "foxStatesVisited": ["stalk", "hunt_attempt", "return"],
+    "rabbitStatesVisited": ["flee"],
+    "bothCreaturesStillPresent": true,
+    "foxHuntsCompletedAtLeast": 1,
+    "finalStatesNotIn": ["stalk", "hunt_attempt", "flee", "alert"]
+  }
+}

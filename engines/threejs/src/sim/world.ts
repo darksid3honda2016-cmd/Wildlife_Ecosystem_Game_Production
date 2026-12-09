@@ -1,6 +1,6 @@
 import type { SpeciesDef, Vec2 } from './types';
 import { dist } from './types';
-import { createCreature, updateCreature, alarm, type Creature } from './creature';
+import { createCreature, updateCreature, alarm, type Creature, type ThreatSource } from './creature';
 import { envFromWorld, type Env } from './env';
 import type { WorldDef } from './worldDef';
 import { makeRng } from './rng';
@@ -63,8 +63,10 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   w.player.y += w.playerVel.y * dt;
   w.env.resolve(w.player, PLAYER_RADIUS, prev);
   discover(w);
-  const threats = [{ kind: 'player', pos: w.player }];
-  for (const c of w.creatures) updateCreature(c, dt, threats, w.env, w.rand);
+  // Every creature is a potential threat to others by species id; stalking predators are stealthy.
+  const threats: ThreatSource[] = [{ kind: 'player', pos: w.player }];
+  for (const c of w.creatures) if (c.species.prey?.length) threats.push({ kind: c.species.id, pos: c.pos, stealth: c.state === 'stalk' ? c.species.hunting?.stalkStealth ?? 0 : 0 });
+  for (const c of w.creatures) updateCreature(c, dt, threats, w.env, w.rand, w.creatures);
   // Same-species alarm propagation (one hop per tick).
   for (const c of w.creatures) {
     if (!c.startedFleeing || !c.threatPos || !c.species.social) continue;

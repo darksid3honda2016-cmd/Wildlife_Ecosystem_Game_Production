@@ -18,5 +18,9 @@
 - Senses: resting = 0.6× detect range; fleeing tracks pursuer out to fleeDistance.
 - Herd alarm: a creature that starts fleeing alerts conspecifics within `social.alarmRange`; ignored by animals calming down (`return`) or already ≥ fleeDistance from the threat (prevents ping-pong).
 - Collision resolve alternates push-out + bounds clamp; restores previous position if pinched.
+- Predation (M3): fox decides from idle — hungry + prey within detectRange → stalk (slow, stealthy: prey detection range × (1 − stalkStealth)) → hunt_attempt (run, chaseSeconds) → always ends safely (timeout, give-up distance, or prey dodges at DODGE_DISTANCE) → return + huntCooldown. Not hungry → occasional investigate. Player threat interrupts hunts. Prey are never removed (spec §15).
+- Threat sources: player + every predator creature (kind = species id, with stealth while stalking).
+- Flying species (`movement.flies`) ignore ground obstacles; clamped to bounds.
+- Habitat: `env.habitatAt` = zone habitat ?? world `zoneDefaults[type]`, water raised within 25 m of water; `suitability` = preference-weighted mean. Roam target = best of 6 samples by suitability (+ small noise) → animals avoid the degraded patch.
 - Debug overlay (DBG button / ` / F3): per-creature state + needs, state rings, target lines.
 - HUD: objective chain (pond → oak → damaged ground → gather 3 berries), current zone, bag, contextual Gather button, pickup toast.

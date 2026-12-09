@@ -10,6 +10,7 @@ export interface WorldDef {
   schemaVersion: number; id: string; displayName: string;
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
   baseZone: 'meadow' | 'forest';
+  zoneDefaults: Partial<Record<ZoneType, Habitat>>;
   zones: ZoneDef[]; objects: ObjectDef[]; resources: ResourceDef[];
   spawns: { kind: string; x: number; y: number }[];
 }

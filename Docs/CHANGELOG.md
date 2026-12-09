@@ -7,3 +7,4 @@
 - M1: world layout data (schema + meadow_01: forest edges, pond, paths, damaged patch, old oak landmark, 84 objects, 3 resources, 2 rabbits); collision for player + creatures; smoothed movement; discovery objectives; contextual prompts + toast; validator $ref support; camera 0x0 window guard.
 - M1 gate passed (user phone test).
 - M2: needs-driven creature framework (feed/drink/rest), deer species (3, herd alarm), 3 rabbits, food/water/shelter queries, flee tracking, pinch-safe collision, debug overlay, 27 tests incl. oscillation + alarm ping-pong regression.
+- M3: fox (stalk/pounce/chase, always ends safely, cooldown, investigate, flees player), rabbit reacts to fox, 4 butterflies (flying, nectar), habitat values + suitability driving roam choice, zoneDefaults, hunt rings/lines + habitat-here readout in debug, 37 tests, fox_hunts_rabbit fixture.

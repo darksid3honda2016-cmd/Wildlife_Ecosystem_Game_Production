@@ -46,6 +46,7 @@
           "browse",
           "flowers",
           "nectar",
+          "fruit",
           "small_prey"
         ]
       }
@@ -75,6 +76,10 @@
         "runSpeed": {
           "type": "number",
           "minimum": 0
+        },
+        "flies": {
+          "type": "boolean",
+          "description": "Ignores ground obstacles (still bounded by world)."
         }
       }
     },
@@ -261,8 +266,58 @@
           "bush",
           "rock",
           "log",
-          "landmark_oak"
+          "landmark_oak",
+          "flowers"
         ]
+      }
+    },
+    "prey": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Species ids this predator stalks/hunts."
+    },
+    "hunting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stalkSpeedFactor",
+        "stalkStealth",
+        "pounceRange",
+        "chaseSeconds",
+        "giveUpDistance",
+        "cooldownSeconds"
+      ],
+      "description": "Predator tuning. Hunts always end safely (no catch) per spec \u00a715.",
+      "properties": {
+        "stalkSpeedFactor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "stalkStealth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fraction prey detection range is reduced while stalked."
+        },
+        "pounceRange": {
+          "type": "number",
+          "minimum": 0
+        },
+        "chaseSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "giveUpDistance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cooldownSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     }
   }
