@@ -20,3 +20,4 @@
 - `assets_export/audio/*.wav`: original, procedurally synthesized by `tools/gen_audio.py` (numpy). No third-party samples. User files in `assets_source/audio/custom/` override by name.
 
 - `assets_export/sprites/{heron,owl,frog,squirrel}_top.png`: from user-supplied character sheets (user-owned).
+- `assets_source/models/heron.glb`: Rodin Gen-2.5 from user heron sheet (generation a3d9d4c4).
