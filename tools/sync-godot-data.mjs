@@ -9,4 +9,5 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(root, 'data'), out, { recursive: true });
 cpSync(join(root, 'tests/scenarios'), join(out, 'scenarios'), { recursive: true });
-console.log('synced /data + /tests/scenarios -> engines/godot/game_data');
+cpSync(join(root, 'assets_export/sprites'), join(out, 'sprites'), { recursive: true });
+console.log('synced /data + /tests/scenarios + sprites -> engines/godot/game_data');

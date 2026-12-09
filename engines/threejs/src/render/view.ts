@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { restorationProgress, growthOf, daylight, type World } from '../sim/world';
 import type { ObjectDef } from '../sim/worldDef';
+import foxSprite from '../../../../assets_export/sprites/fox_top.png';
 import type { Shape } from '../sim/worldDef';
 
 const VIEW_SHORT = 16; // world meters visible along the shorter screen side
@@ -126,10 +127,23 @@ export function createView(world: World) {
     butterfly: { r: 0.1, body: 0x1a1a1a, head: 0x1a1a1a },
   };
   const WING_COLORS = [0xf5a623, 0x7fc8ff, 0xffe066, 0xe87de8];
+  // Top-down sprites rendered from Blender/Rodin models (nose = +Y). Side length in meters.
+  const SPRITES: Record<string, { url: string; size: number }> = { fox: { url: foxSprite, size: 1.8 } };
+  const texLoader = new THREE.TextureLoader();
+  const spriteMats = new Map<string, THREE.MeshBasicMaterial>();
+  const spriteMat = (id: string) => {
+    let m = spriteMats.get(id);
+    if (!m) { const t = texLoader.load(SPRITES[id].url); t.colorSpace = THREE.SRGBColorSpace; spriteMats.set(id, m = new THREE.MeshBasicMaterial({ map: t, transparent: true })); }
+    return m;
+  };
   const creatures = world.creatures.map(c => {
     const look = LOOK[c.species.id] ?? { r: 0.35, body: 0xff00ff, head: 0xffffff };
-    const body = circle(look.r, look.body, c.pos.x, c.pos.y, 0.2);
+    const spr = SPRITES[c.species.id];
+    const body = spr
+      ? add(new THREE.PlaneGeometry(spr.size, spr.size), 0, c.pos.x, c.pos.y, 0.2, 0, spriteMat(c.species.id))
+      : circle(look.r, look.body, c.pos.x, c.pos.y, 0.2);
     const head = circle(look.r * 0.45, look.head, c.pos.x, c.pos.y, 0.21, 12);
+    head.visible = !spr;
     const ring = add(new THREE.RingGeometry(look.r + 0.08, look.r + 0.16, 24), 0, 0, 0, 0.19, 0, new THREE.MeshBasicMaterial({ color: 0xffffff }));
     const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, 0, 0, 0.5], 3));
     const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffff00 }));
@@ -197,6 +211,7 @@ export function createView(world: World) {
           continue;
         }
         body.position.set(c.pos.x, c.pos.y, 0.2);
+        if (SPRITES[c.species.id]) body.rotation.z = Math.atan2(-cr.face.x, cr.face.y);
         head.position.set(c.pos.x + cr.face.x * r * 0.75, c.pos.y + cr.face.y * r * 0.75, 0.21);
         ring.position.set(c.pos.x, c.pos.y, 0.19);
         ring.visible = debug || LOUD.has(c.state);

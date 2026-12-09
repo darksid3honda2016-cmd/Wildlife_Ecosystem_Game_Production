@@ -24,3 +24,4 @@
 - S2-M2 part 1 (0.5.2): food depletion + regrowth in Godot C# and web builds from shared ecology data; grazing/food-stock visuals; flee timeout + bravery; prey ignore resting predators; source-selection hysteresis. 37 C# + 67 web tests.
 - 0.5.3: fix "New game" not clearing progress (unload handler re-saved the old world); same guard in Godot.
 - S2-M2 part 2 (0.5.4): day/night cycle in both engines; full-day robustness fixes (obstacle sliding, travel timeouts, opportunistic fox + mousing, interrupted-hunt cooldown, habituation, stale-threat alert fix, flyer search). 48 C# / 76 web tests.
+- S2-M3 started (0.5.5): fox model via Rodin (1 paid generation, user-approved), Blender top-down sprite pipeline, fox sprite in Godot + web (rotates to heading).

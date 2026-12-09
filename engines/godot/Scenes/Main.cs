@@ -24,6 +24,16 @@ public partial class Main : Node2D
     {
         ["rabbit"] = (0.3f, new("d8c8a8")), ["deer"] = (0.55f, new("9a6a3c")), ["fox"] = (0.4f, new("d8641e")), ["butterfly"] = (0.18f, new("e87de8")),
     };
+    /// <summary>Top-down sprites rendered from Blender/Rodin models (nose = up). Side length in meters.</summary>
+    static readonly Dictionary<string, float> SpriteSize = new() { ["fox"] = 1.8f };
+    readonly Dictionary<string, Texture2D?> _sprites = new();
+    readonly Dictionary<string, (V2 Last, V2 Face)> _facing = new();
+    Texture2D? Sprite(string id)
+    {
+        if (_sprites.TryGetValue(id, out var t)) return t;
+        var path = $"res://game_data/sprites/{id}_top.png";
+        return _sprites[id] = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+    }
     static readonly Dictionary<string, Color> StateCol = new() { ["alert"] = new("ffdd33"), ["flee"] = new("ff3333"), ["stalk"] = new("ff7a00"), ["hunt_attempt"] = new("ff0055") };
     static readonly Color[] FlowerCols = { new("f2e15b"), new("e86fb0"), new("ffffff"), new("a87be0") };
     static readonly Dictionary<string, Color> ResCol = new() { ["berries"] = new("c22b4a"), ["seeds"] = new("d9b440"), ["sticks"] = new("a0784a") };
@@ -40,6 +50,7 @@ public partial class Main : Node2D
     bool _debug;
     double _saveT;
     bool _devCapture;
+    string? _watchId; // dev: camera follows this creature (screenshots)
     bool _resetting; // set by New game so no autosave/close handler writes the old world back // screenshot runs never read or write the player's save
     string _loadNote = "New game";
     const string SavePath = "user://save.json";
@@ -172,7 +183,7 @@ public partial class Main : Node2D
         var vs = GetViewportRect().Size;
         var z = Mathf.Min(vs.X, vs.Y) / (ViewShort * Ppm);
         _cam.Zoom = new Vector2(z, z);
-        _cam.Position = ClampedCamera(vs / z);
+        _cam.Position = _watchId != null && _world.Creatures.FirstOrDefault(c => c.Id == _watchId) is { } wc ? Px(wc.Pos) : ClampedCamera(vs / z);
         var day = (float)_world.Daylight;
         _light.Color = new Color(0.35f, 0.42f, 0.75f).Lerp(Colors.White, (day - 0.25f) / 0.75f);
         UpdateUi(dt);
@@ -299,7 +310,21 @@ public partial class Main : Node2D
             var (r, col) = Look.GetValueOrDefault(c.Species.Id, (0.35f, Colors.Magenta));
             var p = Px(c.Pos);
             if (_debug || StateCol.ContainsKey(c.State)) DrawArc(p, (r + 0.12f) * Ppm, 0, Mathf.Tau, 24, StateCol.GetValueOrDefault(c.State, Colors.White), 3);
-            DrawCircle(p, r * Ppm, col);
+            // Facing from movement (kept when still).
+            var f = _facing.TryGetValue(c.Id, out var fv) ? fv : (c.Pos, new V2(0, 1));
+            var mv = c.Pos - f.Item1;
+            if (mv.Length > 1e-3) f.Item2 = mv / mv.Length;
+            _facing[c.Id] = (c.Pos, f.Item2);
+            var tex = Sprite(c.Species.Id);
+            if (tex != null && SpriteSize.TryGetValue(c.Species.Id, out var size))
+            {
+                // Sprite nose points up (screen −y); rotate to sim heading (x, −y on screen).
+                DrawSetTransform(p, Mathf.Atan2((float)f.Item2.X, (float)f.Item2.Y), Vector2.One);
+                var s = size * Ppm;
+                DrawTextureRect(tex, new Rect2(-s / 2, -s / 2, s, s), false);
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            }
+            else DrawCircle(p, r * Ppm, col);
         }
         DrawCircle(Px(_world.Player), 0.45f * Ppm, _world.Hidden ? new Color("7fa0d8") : Col["player"]);
         if (_stickId != -1)
@@ -316,6 +341,7 @@ public partial class Main : Node2D
         if (!args.TryGetValue("screenshot", out var outPath)) return;
         if (args.TryGetValue("at", out var at)) { var xy = at.Split(','); _world.Player = new V2(double.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture)); }
         _debug = args.ContainsKey("debug");
+        if (args.TryGetValue("watch", out var watch)) { _watchId = watch; _world.Player = new V2(-28, 18); }
         if (args.ContainsKey("demo"))
         {
             // Scripted state for visual verification: half-grown restoration + built hide + grazing marks.
