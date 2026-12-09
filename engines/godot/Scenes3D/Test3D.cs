@@ -17,6 +17,29 @@ public partial class Test3D : Node3D
     World _world = null!;
     /// <summary>Set by the main game: render this world (main scene steps it, owns input/UI/save).</summary>
     public static World? Shared;
+    // Orbit camera: right-drag to rotate/tilt, wheel to zoom. Yaw 0 = behind the player looking north.
+    public static float CamYaw;
+    float _camPitch = 0.59f, _camDist = 10.8f;
+
+    /// <summary>Screen-relative input (x right, y forward) → world direction for the current camera yaw.</summary>
+    public static V2 CameraRelative(V2 m)
+    {
+        double s = Mathf.Sin(CamYaw), c = Mathf.Cos(CamYaw);
+        return new V2(c * m.X - s * m.Y, s * m.X + c * m.Y);
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        switch (e)
+        {
+            case InputEventMouseMotion mm when (mm.ButtonMask & MouseButtonMask.Right) != 0:
+                CamYaw -= mm.Relative.X * 0.006f;
+                _camPitch = Mathf.Clamp(_camPitch + mm.Relative.Y * 0.004f, 0.2f, 1.3f);
+                break;
+            case InputEventMouseButton mb when mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp: _camDist = Mathf.Max(4f, _camDist * 0.9f); break;
+            case InputEventMouseButton mb when mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown: _camDist = Mathf.Min(24f, _camDist * 1.1f); break;
+        }
+    }
     Node3D _props = null!;
     string _propSig = "";
     int _baseObjects;
@@ -313,7 +336,8 @@ public partial class Test3D : Node3D
             _anim.SpeedScale = clip == AnimIdle ? 1f : Mathf.Max(0.6f, speed / 2.2f);
         }
         // Third-person follow camera behind/above the player (looking north).
-        _cam.Position = W(_world.Player, 6f) + new Vector3(0, 0, 9f);
+        var horiz = _camDist * Mathf.Cos(_camPitch);
+        _cam.Position = W(_world.Player, _camDist * Mathf.Sin(_camPitch)) + new Vector3(Mathf.Sin(CamYaw) * horiz, 0, Mathf.Cos(CamYaw) * horiz);
         _cam.LookAt(W(_world.Player, 0.5f));
         // Sun: elevation follows the day; dim and blue at night.
         var day = (float)_world.Daylight;
