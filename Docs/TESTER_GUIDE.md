@@ -7,7 +7,7 @@ Thank you for testing! This is an early prototype. Your honest reactions matter 
 - 10–20 minutes. Sound is not needed yet.
 
 ## How to start
-1. Open the link you were given — either the online link (`…netlify.app`) or, on the host's home Wi-Fi, the local link (e.g. `http://192.168.1.59:4173`).
+1. Open the link you were given — either the online link (https://precious-flan-bf3b90.netlify.app) or, on the host's home Wi-Fi, the local link (e.g. `http://192.168.1.59:4173`).
 2. Read the short "How to play" card, then tap **Start exploring**.
 3. Play however you like. There is an objective at the top left if you want direction.
 
