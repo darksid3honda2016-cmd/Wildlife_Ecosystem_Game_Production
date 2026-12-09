@@ -7,7 +7,9 @@
 | npm | 11.20.0 |
 | Git | 2.56.0.windows.4 |
 | Python | 3.15.2 |
-| Blender | 5.2 (folder at C:\Program Files\Blender Foundation; CLI not yet exercised) |
+| Blender | 5.2.3 LTS — CLI verified (`blender --background --version`) |
+| Godot | 4.7.2 stable (standard, GDScript) — `C:\Users\darks\Downloads\Godot_v4.7.2-stable_win64.exe\` (console exe verified) |
+| .NET SDK | 10.0.403 (not needed for GDScript) |
 | OS | Windows 11 Home |
 
 ## State
