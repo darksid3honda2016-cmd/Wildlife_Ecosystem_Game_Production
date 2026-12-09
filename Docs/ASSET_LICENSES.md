@@ -32,3 +32,4 @@
 - `assets_source/polyhaven/textures/damp_beach_sand_diff_1k.jpg`: Poly Haven, CC0.
 - `assets_source/models/props/kenney_survival/*`: Kenney Survival Kit (CC0), via OpenGameArt.
 - `assets_source/models/props/torch/torch.glb`: "3D Torch", OpenGameArt, CC0.
+- `assets_export/sprites/torch/torch_{0..3}.png`: from user-supplied torch sheet (`assets_source/refs/torch_sheet_green.png`).

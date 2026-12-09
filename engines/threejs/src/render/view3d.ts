@@ -204,18 +204,20 @@ export function createView3D(world: World) {
   // Player + companion.
   const player = new THREE.Group(); scene.add(player);
   let pMixer: THREE.AnimationMixer | undefined; const pActs = new Map<string, THREE.AnimationAction>(); let pCur = '';
-  let torchHand: THREE.Object3D | null = null;
+  let torchHand: THREE.Object3D | null = null, torchFrames: THREE.Texture[] = [];
   let torch: THREE.Object3D | null = null, torchLight: THREE.PointLight | null = null, flame: THREE.Mesh | null = null;
   model('models/player.glb', 1.6, undefined, true).then(async m => {
     if (!m) return; player.add(m.obj); pMixer = new THREE.AnimationMixer(m.obj); for (const a of m.gltf.animations) pActs.set(a.name, pMixer.clipAction(a));
     // Hand torch (CC0 Fantasy Torch Pack) on the right hand bone; flame + light flicker when lit.
-    const hand = m.obj.getObjectByName('RightHand'), t = await model('props/torch.glb', 0.75);
-    if (!hand || !t) return;
+    const hand = m.obj.getObjectByName('RightHand');
+    if (!hand) return;
     torchHand = hand;
-    flame = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa030 })); flame.scale.y = 1.4; flame.position.y = 0.78;
-    torchLight = new THREE.PointLight(0xffb060, 2.5, 9); torchLight.position.y = 0.7;
-    t.obj.add(flame, torchLight);
-    scene.add(t.obj); torch = t.obj; t.obj.rotation.z = 0.15;
+    // Painted torch (4 frames from the user's sheet) on a camera-facing plane; cycling frames animates the flame.
+    torchFrames = [0, 1, 2, 3].map(i => { const tx = texLoader.load(`${A}props/torch_${i}.png`); tx.colorSpace = THREE.SRGBColorSpace; return tx; });
+    flame = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: torchFrames[0], transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }));
+    flame.position.y = 0.4;
+    torchLight = new THREE.PointLight(0xffb060, 2.5, 9); torchLight.position.y = 0.75;
+    const t = new THREE.Group(); t.add(flame, torchLight); scene.add(t); torch = t;
   });
   const crythyn = new THREE.Group(); scene.add(crythyn);
   let cMixer: THREE.AnimationMixer | undefined; const cActs = new Map<string, THREE.AnimationAction>(); let cCur = '';
@@ -322,8 +324,8 @@ export function createView3D(world: World) {
       pMixer?.update(dt);
       if (torch) {
         torch.visible = world.torchOn;
-        if (torchHand) { player.updateMatrixWorld(true); torchHand.getWorldPosition(torch.position); torch.position.y -= 0.3; }
-        if (torchLight && flame) { torchLight.intensity = 2.3 + 0.6 * Math.sin(clock * 17) * Math.sin(clock * 11); flame.scale.y = 1.3 + 0.3 * Math.sin(clock * 23); }
+        if (torchHand) { player.updateMatrixWorld(true); torchHand.getWorldPosition(torch.position); const sx = torch.position.x - player.position.x, sz = torch.position.z - player.position.z, sl = Math.hypot(sx, sz); if (sl > 1e-3) { torch.position.x += sx / sl * 0.22; torch.position.z += sz / sl * 0.22; } torch.position.y -= 0.3; }
+        if (torchLight && flame) { torchLight.intensity = 2.3 + 0.6 * Math.sin(clock * 17) * Math.sin(clock * 11); (flame.material as THREE.MeshBasicMaterial).map = torchFrames[Math.floor(clock / 0.11) % torchFrames.length]; torch.rotation.y = camYaw; }
       }
       // Companion.
       const cp = world.companionPos, cmv = Math.hypot(cp.x - crLast.x, cp.y - crLast.y);

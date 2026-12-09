@@ -84,3 +84,4 @@
 
 ## 0.9.2-torch (web) / 3.3-torch (PC)
 - Hand torch (CC0 low-poly "3D Torch", OpenGameArt): lights itself at dusk, flickering flame + warm light (range 9 m), +6 warmth. T key / Torch button toggles.
+- Torch now uses the user's painted torch sheet (4 frames, chroma-keyed) as a camera-facing sprite; cycling frames animates the flame. Held to the player's side.
