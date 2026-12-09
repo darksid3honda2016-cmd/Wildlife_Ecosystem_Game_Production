@@ -22,7 +22,7 @@ public partial class Main : Node2D
     };
     static readonly Dictionary<string, (float R, Color C)> Look = new()
     {
-        ["rabbit"] = (0.3f, new("d8c8a8")), ["deer"] = (0.55f, new("9a6a3c")), ["fox"] = (0.4f, new("d8641e")), ["butterfly"] = (0.18f, new("e87de8")),
+        ["rabbit"] = (0.3f, new("d8c8a8")), ["deer"] = (0.55f, new("9a6a3c")), ["fox"] = (0.4f, new("d8641e")), ["butterfly"] = (0.18f, new("e87de8")), ["frog"] = (0.22f, new("4f9a3a")), ["heron"] = (0.45f, new("8a96a8")), ["squirrel"] = (0.25f, new("a0522d")), ["owl"] = (0.38f, new("6b5236")),
     };
     /// <summary>Top-down sprites rendered from Blender/Rodin models (nose = up). Side length in meters.</summary>
     static readonly Dictionary<string, float> SpriteSize = new() { ["fox"] = 1.8f, ["rabbit"] = 1.1f, ["deer"] = 2.2f, ["butterfly"] = 0.8f };
@@ -64,7 +64,19 @@ public partial class Main : Node2D
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "2.2-population";
+    const string Build = "2.3-east";
+    // Crythyn story beats (mirror of web ui/story.ts).
+    static readonly (System.Func<string, bool> F, string Line)[] StoryOnce = {
+        (e => e.StartsWith("Discovered"), "Crythyn: Every creature here has a story. Let's find them all."),
+        (e => e.Contains("was born"), "Crythyn: New life! The land is healing."),
+        (e => e.Contains("left to find food"), "Crythyn: Too little food... planting more would help them."),
+        (e => e.Contains("restored"), "Crythyn: Can you feel it? The ground remembers how to grow."),
+        (e => e.Contains("built"), "Crythyn: A quiet place to watch. Be still, and they will come."),
+        (e => e.StartsWith("All objectives"), "Crythyn: You have done so much. But there is always more to watch."),
+    };
+    readonly HashSet<int> _said = new();
+    readonly List<string> _storyQ = new();
+    bool _wasDay = true;
     const string CfgPath = "user://settings.cfg";
 
     void DrawGlow()
@@ -277,6 +289,12 @@ public partial class Main : Node2D
     void UpdateUi(double dt)
     {
         if (_toastT > 0 && (_toastT -= dt) <= 0) _toast.Text = "";
+        foreach (var e in _world.Events)
+            for (int i = 0; i < StoryOnce.Length; i++) if (!_said.Contains(i) && StoryOnce[i].F(e) && !_storyQ.Contains(StoryOnce[i].Line)) { _said.Add(i); _storyQ.Add(StoryOnce[i].Line); }
+        var isDay = _world.Daylight >= 0.4;
+        if (_wasDay && !isDay) _storyQ.Add("Crythyn: The night creatures are waking. Stay close to me.");
+        _wasDay = isDay;
+        if (_toastT <= 0 && _world.Events.Count == 0 && _storyQ.Count > 0) { _toast.Text = _storyQ[0]; _storyQ.RemoveAt(0); _toastT = 4; }
         if (_toastT <= 0 && _world.Events.Count > 0)
         {
             var ev = _world.Events[0]; _world.Events.RemoveAt(0);

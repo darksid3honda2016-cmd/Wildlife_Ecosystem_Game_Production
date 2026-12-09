@@ -132,7 +132,7 @@ public static class Save
                 if (Get(ce, "id").ValueKind != JsonValueKind.String) continue;
                 var c = w.Creatures.FirstOrDefault(c => c.Id == Get(ce, "id").GetString());
                 if (c == null || PtOf(ce) is not V2 q) continue;
-                if (c.Flies || !w.Env.Blocked(q, Creature.Radius)) { c.Pos = q; c.Home = q; }
+                if (c.Flies || !w.Env.Blocked(q, Creature.Radius * 0.5)) { c.Pos = q; c.Home = q; }
                 double Clamp01(string k, double dflt) => Math.Clamp(Num(ce, k, dflt), 0, 1);
                 c.Needs = new Needs { Hunger = Clamp01("hunger", c.Needs.Hunger), Thirst = Clamp01("thirst", c.Needs.Thirst), Fatigue = Clamp01("fatigue", c.Needs.Fatigue) };
                 c.State = "idle"; c.Target = null; c.Timer = 1;

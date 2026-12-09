@@ -111,7 +111,7 @@ export function applySave(w: World, raw: unknown): LoadResult {
     const s = obj(raw), c = w.creatures.find(c => c.id === s.id);
     const q = pt(s);
     if (!c || !q) continue;
-    if (c.species.movement.flies || !w.env.blocked(q, 0.3)) { c.pos = q; c.home = { ...q }; }
+    if (c.species.movement.flies || !w.env.blocked(q, 0.15)) { c.pos = q; c.home = { ...q }; }
     const clamp = (v: unknown, dflt: number) => Math.min(1, Math.max(0, num(v, dflt)));
     c.needs = { hunger: clamp(s.hunger, c.needs.hunger), thirst: clamp(s.thirst, c.needs.thirst), fatigue: clamp(s.fatigue, c.needs.fatigue) };
     c.state = 'idle' as CreatureState; c.target = null; c.timer = 1;

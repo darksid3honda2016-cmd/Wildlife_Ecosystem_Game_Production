@@ -125,6 +125,13 @@ public class M1Tests
         Assert.Equal("watch", Id());
         w.Creatures = new() { new Creature("r", Sp("rabbit"), Site.Pos + new V2(6, 2), new Needs { Hunger = 0, Thirst = 0, Fatigue = 0 }) };
         Tick(w, 6);
+        Assert.Equal("explore2", Id());
+        w.Discovered.AddRange(new[] { "reed_pond", "forest_east" }); Tick(w); Assert.Equal("species2", Id());
+        w.SeenSpecies.AddRange(new[] { "frog", "heron", "squirrel", "owl" }); Tick(w); Assert.Equal("reeds", Id());
+        w.Inventory["seeds"] = 3;
+        foreach (var dx in new[] { -2.2, 0, 2.2 }) { w.Player = new V2(55 + dx, -1); Tick(w); w.Act(); }
+        Tick(w, 26); Assert.Equal("hide2", Id());
+        w.Inventory["sticks"] = 4; w.Player = w.Def.BuildSites.Single(b => b.Id == "pond_hide_site").Pos; Tick(w); w.Act(); Tick(w);
         Assert.Null(w.ObjectiveStatus());
         Assert.Contains("All objectives complete!", w.Events);
     }

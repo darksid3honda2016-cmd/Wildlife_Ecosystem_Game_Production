@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "frog",
+  "displayName": "Frog",
+  "role": "prey",
+  "diet": [
+    "grass",
+    "flowers"
+  ],
+  "movement": {
+    "style": "hop",
+    "walkSpeed": 0.8,
+    "runSpeed": 4.5
+  },
+  "senses": {
+    "detectRange": 8,
+    "alertness": 0.85,
+    "fleeDistance": 12
+  },
+  "needs": {
+    "hungerRate": 0.01,
+    "fatigueRate": 0.006,
+    "thirstRate": 0.004,
+    "hungerThreshold": 0.6,
+    "fatigueThreshold": 0.7,
+    "thirstThreshold": 0.7
+  },
+  "behaviors": [
+    "idle",
+    "roam",
+    "seek_food",
+    "feed",
+    "seek_water",
+    "drink",
+    "seek_rest",
+    "rest",
+    "alert",
+    "flee",
+    "return"
+  ],
+  "threats": [
+    "fox",
+    "player"
+  ],
+  "habitatPreference": {
+    "food": 0.6,
+    "water": 1.0,
+    "shelter": 0.5,
+    "vegetation": 0.8,
+    "safety": 0.6
+  },
+  "stateCooldownSeconds": 2.0,
+  "recovery": {
+    "feed": 0.08,
+    "drink": 0.2,
+    "rest": 0.06
+  },
+  "social": {
+    "alarmRange": 5
+  },
+  "shelter": [
+    "bush",
+    "rock",
+    "log"
+  ],
+  "activeHours": [
+    [
+      17,
+      10
+    ]
+  ]
+}

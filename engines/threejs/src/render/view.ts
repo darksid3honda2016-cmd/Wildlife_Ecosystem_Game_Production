@@ -149,6 +149,10 @@ export function createView(world: World) {
     deer: { r: 0.55, body: 0x9a6a3c, head: 0xc8a07a },
     fox: { r: 0.4, body: 0xd8641e, head: 0xf2efe6 },
     butterfly: { r: 0.1, body: 0x1a1a1a, head: 0x1a1a1a },
+    frog: { r: 0.22, body: 0x4f9a3a, head: 0x9fd36a },
+    heron: { r: 0.45, body: 0x8a96a8, head: 0xf2f2f2 },
+    squirrel: { r: 0.25, body: 0xa0522d, head: 0xd9a066 },
+    owl: { r: 0.38, body: 0x6b5236, head: 0xe0c89a },
   };
   const WING_COLORS = [0xf5a623, 0x7fc8ff, 0xffe066, 0xe87de8];
   // Top-down sprites rendered from Blender/Rodin models (nose = +Y). Side length in meters.

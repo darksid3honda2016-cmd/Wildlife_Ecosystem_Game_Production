@@ -44,3 +44,8 @@
 
 ## 0.7.0-population (web) / 2.2-population (Godot)
 - Population dynamics (data: `population` in world JSON): fed animals breed up to a cap every 45 s check; starving animals leave; newcomers wander in below minimum. Save keeps births/departures. Toasts announce each.
+
+## 0.8.0-east (web) / 2.3-east (Godot)
+- East area: reed pond, east woods, reed bed restoration, pond hide. New species (placeholder art): frog, heron (hunts frogs), squirrel, owl (night). 4 new objectives.
+- Crythyn story lines at milestones (first discovery, first birth, food shortage, restoration, hide built, all done) and at nightfall.
+- Save: creature position check relaxed (animals at water edge kept position).

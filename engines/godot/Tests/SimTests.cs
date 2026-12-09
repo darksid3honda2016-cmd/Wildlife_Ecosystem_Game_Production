@@ -47,7 +47,7 @@ public class SimTests
     [Fact]
     public void Data_loads_all_species_and_world()
     {
-        Assert.Equal(new[] { "butterfly", "deer", "fox", "rabbit" }, Species.Select(s => s.Id).OrderBy(x => x));
+        Assert.Equal(new[] { "butterfly", "deer", "fox", "frog", "heron", "owl", "rabbit", "squirrel" }, Species.Select(s => s.Id).OrderBy(x => x));
         Assert.Equal("meadow_01", Meadow.Id);
         Assert.NotEmpty(Meadow.ZoneDefaults);
     }
@@ -120,7 +120,7 @@ public class SimTests
     public void Player_cannot_enter_pond()
     {
         var w = new World(Species, Meadow, 1);
-        var pond = Meadow.Zones.Single(z => z.Type == "water").Shape;
+        var pond = Meadow.Zones.Single(z => z.Id == "pond").Shape;
         w.Player = pond.Center - new V2(pond.R + 3, 0);
         for (int i = 0; i < 6 / Dt; i++) w.Step(Dt, new V2(1, 0));
         Assert.True(w.Player.DistanceTo(pond.Center) >= pond.R + World.PlayerRadius - 1e-6);

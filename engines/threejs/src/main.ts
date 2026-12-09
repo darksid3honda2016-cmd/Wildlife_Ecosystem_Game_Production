@@ -5,8 +5,10 @@ import { createView } from './render/view';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 import { createAudio, sfxForEvent } from './ui/audio';
+import { createStory } from './ui/story';
+const story = createStory();
 
-const BUILD = '0.7.0-population';
+const BUILD = '0.8.0-east';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------
@@ -59,10 +61,11 @@ function pumpToasts(dt: number) {
   const ev = world.events.splice(0);
   for (const e of ev) { const s = sfxForEvent(e); if (s) audio.play(s); }
   if (ev.some(e => e.startsWith('Objective') || e.startsWith('All objectives') || e.includes('restored') || e.includes('built'))) save();
-  toasts.push(...ev);
+  toasts.push(...ev, ...story.lines(ev));
+  const nl = story.night(daylight(world)); if (nl) toasts.push(nl);
   if (toastT > 0 && (toastT -= dt) > 0) return;
   const t = $('toast');
-  if (toasts.length) { t.textContent = toasts.shift()!; t.classList.add('show'); toastT = 1.5; }
+  if (toasts.length) { t.textContent = toasts.shift()!; t.classList.add('show'); toastT = t.textContent.startsWith('Crythyn:') ? 4 : 1.5; }
   else t.classList.remove('show');
 }
 

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "owl",
+  "displayName": "Owl",
+  "role": "predator",
+  "diet": [
+    "small_prey",
+    "fruit"
+  ],
+  "movement": {
+    "style": "trot",
+    "walkSpeed": 1.8,
+    "runSpeed": 7.6
+  },
+  "senses": {
+    "detectRange": 14,
+    "alertness": 0.8,
+    "fleeDistance": 16
+  },
+  "needs": {
+    "hungerRate": 0.012,
+    "fatigueRate": 0.006,
+    "thirstRate": 0.006,
+    "hungerThreshold": 0.55,
+    "fatigueThreshold": 0.75,
+    "thirstThreshold": 0.65
+  },
+  "behaviors": [
+    "idle",
+    "roam",
+    "investigate",
+    "stalk",
+    "hunt_attempt",
+    "seek_food",
+    "feed",
+    "seek_water",
+    "drink",
+    "seek_rest",
+    "rest",
+    "alert",
+    "flee",
+    "return"
+  ],
+  "threats": [
+    "player"
+  ],
+  "prey": [
+    "squirrel",
+    "rabbit"
+  ],
+  "hunting": {
+    "stalkSpeedFactor": 0.6,
+    "stalkStealth": 0.6,
+    "pounceRange": 4.5,
+    "chaseSeconds": 3.5,
+    "giveUpDistance": 16,
+    "cooldownSeconds": 25
+  },
+  "habitatPreference": {
+    "food": 0.6,
+    "water": 0.2,
+    "shelter": 1.0,
+    "vegetation": 0.9,
+    "safety": 0.9
+  },
+  "recovery": {
+    "feed": 0.07,
+    "drink": 0.2,
+    "rest": 0.05
+  },
+  "shelter": [
+    "tree"
+  ],
+  "stateCooldownSeconds": 2.5,
+  "activeHours": [
+    [
+      19,
+      6
+    ]
+  ]
+}

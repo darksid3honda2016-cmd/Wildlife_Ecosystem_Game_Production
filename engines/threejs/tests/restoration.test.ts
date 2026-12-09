@@ -151,6 +151,15 @@ describe('objective chain (data-driven)', () => {
     const r = createCreature('r', sp('rabbit'), { x: site.x + 6, y: site.y + 2 }, { hunger: 0, thirst: 0, fatigue: 0 });
     w.creatures = [r];
     for (let i = 0; i < 6 / DT; i++) tick(w);
+    expect(ids()).toBe('explore2');
+    w.discovered.push('reed_pond', 'forest_east'); tick(w); expect(ids()).toBe('species2');
+    w.seenSpecies.push('frog', 'heron', 'squirrel', 'owl'); tick(w); expect(ids()).toBe('reeds');
+    w.inventory.seeds = 3;
+    for (const dx of [-2.2, 0, 2.2]) { w.player = { x: 55 + dx, y: -1 }; tick(w); act(w); }
+    for (let i = 0; i < (GROW + 1) / DT; i++) tick(w);
+    expect(ids()).toBe('hide2');
+    const ps = meadow.buildSites.find(b => b.id === 'pond_hide_site')!;
+    w.inventory.sticks = 4; w.player = { x: ps.x, y: ps.y }; tick(w); act(w); tick(w);
     expect(w.objective).toBe(meadow.objectives.length);
     expect(objectiveStatus(w)).toBe(null);
     expect(w.events).toContain('All objectives complete!');
