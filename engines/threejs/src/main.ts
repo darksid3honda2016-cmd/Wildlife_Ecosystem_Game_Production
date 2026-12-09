@@ -1,11 +1,12 @@
 import { SPECIES, WORLDS } from './sim/data';
-import { createWorld, stepWorld, act, availableAction, objectiveStatus, restorationProgress, hourOf, dayOf } from './sim/world';
+import { createWorld, stepWorld, act, availableAction, objectiveStatus, restorationProgress, hourOf, dayOf, daylight } from './sim/world';
 import { createInput } from './input/input';
 import { createView } from './render/view';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
+import { createAudio, sfxForEvent } from './ui/audio';
 
-const BUILD = '0.6.3-toon';
+const BUILD = '0.6.4-audio';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------
@@ -40,6 +41,9 @@ const FIXED = 1 / 30; // fixed sim step; render runs per frame
 let acc = 0, last = performance.now(), fpsT = 0, frames = 0, fps = 0, toastT = 0;
 let paused = false, saveT = 0, simMs = 0, renderMs = 0, fpsSum = 0, fpsN = 0;
 const AUTOSAVE_SECONDS = 10;
+const SOUND_KEY = 'wildlife.stage1.sound';
+let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; } })();
+const audio = createAudio(() => soundOn);
 
 const ZONE_NAMES: Record<string, string> = { meadow: 'Meadow', forest: 'Forest', water: 'Pond', path: 'Path', degraded: 'Damaged ground' };
 
@@ -53,6 +57,7 @@ addEventListener('keydown', e => { if (e.code === 'Backquote' || e.code === 'F3'
 const toasts: string[] = [];
 function pumpToasts(dt: number) {
   const ev = world.events.splice(0);
+  for (const e of ev) { const s = sfxForEvent(e); if (s) audio.play(s); }
   if (ev.some(e => e.startsWith('Objective') || e.startsWith('All objectives') || e.includes('restored') || e.includes('built'))) save();
   toasts.push(...ev);
   if (toastT > 0 && (toastT -= dt) > 0) return;
@@ -100,6 +105,7 @@ function frame(now: number) {
     if ((saveT += dt) >= AUTOSAVE_SECONDS) { saveT = 0; save(); }
   } else input.consumeInteract();
   pumpToasts(dt);
+  audio.update(dt, daylight(world), Math.hypot(world.playerVel.x, world.playerVel.y));
   frames++; fpsT += dt;
   if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; if (!paused && !document.hidden) { fpsSum += fps; fpsN++; } }
   const near = hud();
@@ -115,6 +121,10 @@ for (const id of ['menu', 'help', 'err']) $(id).addEventListener('pointerdown', 
 const tap = (id: string, fn: () => void) => $(id).addEventListener('click', fn);
 $('menubtn').addEventListener('pointerdown', e => { e.stopPropagation(); $('menuinfo').textContent = `${loadNote}. Build ${BUILD}.`; overlay('menu', true); });
 tap('m_resume', () => overlay('menu', false));
+const soundBtn = $('m_sound');
+const soundLabel = () => (soundBtn.textContent = `Sound: ${soundOn ? 'on' : 'off'}`);
+soundLabel();
+tap('m_sound', () => { soundOn = !soundOn; try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch { /* ignore */ } soundLabel(); });
 tap('m_help', () => { overlay('menu', false); overlay('help', true); });
 tap('helpclose', () => { storage.markHelpSeen(); overlay('help', false); });
 tap('m_new', () => {

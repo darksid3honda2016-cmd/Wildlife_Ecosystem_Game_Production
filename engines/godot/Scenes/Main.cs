@@ -59,6 +59,13 @@ public partial class Main : Node2D
     double _saveT;
     bool _devCapture;
     Node2D _glow = null!;
+    GameAudio _audio = null!;
+    List<SpeciesDef> _species = null!;
+    PanelContainer _menu = null!;
+    AcceptDialog _help = null!;
+    double _fpsSum; int _fpsN;
+    const string Build = "2.1-audio";
+    const string CfgPath = "user://settings.cfg";
 
     void DrawGlow()
     {
@@ -84,7 +91,8 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
-        _world = new World(LoadSpecies(), DataJson.World(ReadText("res://game_data/worlds/meadow_01.json")), 42);
+        _species = LoadSpecies();
+        _world = new World(_species, DataJson.World(ReadText("res://game_data/worlds/meadow_01.json")), 42);
         _devCapture = OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--screenshot"));
         if (!_devCapture) LoadSave();
         _cam = new Camera2D { PositionSmoothingEnabled = true, PositionSmoothingSpeed = 6 };
@@ -98,7 +106,12 @@ public partial class Main : Node2D
         _glow = new Node2D();
         _glow.Draw += DrawGlow;
         glowLayer.AddChild(_glow);
+        _audio = new GameAudio();
+        AddChild(_audio);
+        var cfg = new ConfigFile(); cfg.Load(CfgPath);
+        _audio.Enabled = (bool)cfg.GetValue("audio", "on", true);
         BuildUi();
+        if (!_devCapture && !(bool)cfg.GetValue("ui", "seen_help", false)) _help.CallDeferred(Window.MethodName.PopupCentered, new Vector2I(0, 0));
         DevScreenshotMode();
     }
 
@@ -168,12 +181,53 @@ public partial class Main : Node2D
         dbgBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); dbgBtn.Position = new Vector2(-70, 10);
         dbgBtn.Pressed += () => _debug = !_debug;
         layer.AddChild(dbgBtn);
-        var newBtn = new Button { Text = "New game" };
-        newBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); newBtn.Position = new Vector2(-180, 10);
         var confirm = new ConfirmationDialog { DialogText = "Erase all progress and start a new game?" };
         confirm.Confirmed += () => { _resetting = true; DirAccess.RemoveAbsolute(SavePath); GetTree().ReloadCurrentScene(); };
-        newBtn.Pressed += () => confirm.PopupCentered();
-        layer.AddChild(newBtn); layer.AddChild(confirm);
+        layer.AddChild(confirm);
+        _help = new AcceptDialog { Title = "How to play", OkButtonText = "Start exploring", DialogText =
+            "Move: WASD / arrow keys, or touch-drag.\nAction button (bottom right) or E / Space: gather, plant, build when it lights up.\n" +
+            "Get close to animals to discover them. Move slowly near them; they react to you.\nFollow the objective top left. Progress saves automatically.\n" +
+            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu." };
+        _help.Confirmed += () => { var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("ui", "seen_help", true); c.Save(CfgPath); };
+        layer.AddChild(_help);
+        _menu = new PanelContainer { Visible = false };
+        _menu.SetAnchorsPreset(Control.LayoutPreset.Center); _menu.GrowHorizontal = _menu.GrowVertical = Control.GrowDirection.Both;
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(260, 0) };
+        _menu.AddChild(box);
+        Button Item(string text, System.Action onPress) { var bt = new Button { Text = text, CustomMinimumSize = new Vector2(0, 44) }; bt.Pressed += onPress; box.AddChild(bt); return bt; }
+        Item("Resume", () => _menu.Visible = false);
+        Button sound = null!;
+        string SoundText() => $"Sound: {(_audio.Enabled ? "on" : "off")}";
+        sound = Item(SoundText(), () => { _audio.Enabled = !_audio.Enabled; var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("audio", "on", _audio.Enabled); c.Save(CfgPath); sound.Text = SoundText(); });
+        Item("How to play", () => { _menu.Visible = false; _help.PopupCentered(); });
+        Item("Copy test report", () => { DisplayServer.ClipboardSet(Report()); _world.Events.Add("Test report copied"); });
+        Item("New game", () => confirm.PopupCentered());
+        box.AddChild(new Label { Text = $"Build {Build}", HorizontalAlignment = HorizontalAlignment.Center });
+        layer.AddChild(_menu);
+        var menuBtn = new Button { Text = "Menu" };
+        menuBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); menuBtn.Position = new Vector2(-150, 10);
+        menuBtn.Pressed += () => _menu.Visible = !_menu.Visible;
+        layer.AddChild(menuBtn);
+    }
+
+    /// <summary>Local-only tester report (never sent anywhere; tester pastes it into the feedback form).</summary>
+    string Report()
+    {
+        var m = _world.Metrics;
+        static string Mmss(double s) => $"{(int)(s / 60)}:{(int)(s % 60):00}";
+        var seen = string.Join(", ", _species.Select(s => $"{s.DisplayName}: {(m.FirstSeen.TryGetValue(s.Id, out var t) ? Mmss(t) : "not found")}"));
+        var objs = string.Join(", ", _world.Def.Objectives.Select(o => $"{o.Id}: {(m.ObjectiveAt.TryGetValue(o.Id, out var t) ? Mmss(t) : "-")}"));
+        var ws = DisplayServer.WindowGetSize();
+        return string.Join("\n",
+            $"Wildlife Stage 2 (Godot) test report - build {Build} - {System.DateTime.UtcNow:O}",
+            $"Device: {OS.GetName()} {OS.GetVersion()} | {RenderingServer.GetVideoAdapterName()} | {OS.GetProcessorName()}",
+            $"Window: {ws.X}x{ws.Y}",
+            $"Play time: {Mmss(_world.Time)} | avg fps: {(_fpsN > 0 ? (int)(_fpsSum / _fpsN) : 0)}",
+            $"Species first seen (play time): {seen}",
+            $"Objectives completed at: {objs}",
+            $"Objective now: {_world.ObjectiveStatus()?.Text ?? "all complete"}",
+            $"Restoration: {(int)(_world.RestorationProgress("degraded_patch") * 100)}% | hide built: {_world.Built.Count > 0}",
+            $"Sim recoveries: {m.Recoveries}");
     }
 
     static float Key(Godot.Key a, Godot.Key b) => Input.IsPhysicalKeyPressed(a) || Input.IsPhysicalKeyPressed(b) ? 1f : 0f;
@@ -194,6 +248,7 @@ public partial class Main : Node2D
             case InputEventKey k when k.Pressed && !k.Echo:
                 if (k.PhysicalKeycode is Godot.Key.E or Godot.Key.Space) _world.Act();
                 else if (k.PhysicalKeycode is Godot.Key.Quoteleft or Godot.Key.F3) _debug = !_debug;
+                else if (k.PhysicalKeycode is Godot.Key.Escape) _menu.Visible = !_menu.Visible;
                 break;
         }
     }
@@ -213,6 +268,8 @@ public partial class Main : Node2D
         var day = (float)_world.Daylight;
         _light.Color = new Color(0.35f, 0.42f, 0.75f).Lerp(Colors.White, (day - 0.25f) / 0.75f);
         UpdateUi(dt);
+        _audio.Tick(dt, _world.Daylight, _world.PlayerVel.Length);
+        _fpsSum += Engine.GetFramesPerSecond(); _fpsN++;
         QueueRedraw();
         _glow.QueueRedraw();
     }
@@ -224,6 +281,7 @@ public partial class Main : Node2D
         {
             var ev = _world.Events[0]; _world.Events.RemoveAt(0);
             _toast.Text = ev; _toastT = 1.5;
+            if (GameAudio.ForEvent(ev) is { } sfx) _audio.Play(sfx);
             if (ev.StartsWith("Objective") || ev.StartsWith("All objectives") || ev.Contains("restored") || ev.Contains("built")) WriteSave();
         }
         var action = _world.AvailableAction();

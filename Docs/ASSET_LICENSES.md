@@ -15,3 +15,6 @@
 | Crystalshade companion: sheet `assets_source/reference/companion/`, model `assets_source/models/crystalshade.glb`, sprite `assets_export/sprites/crystalshade_top.png` | User design; Rodin Gen-2.5 generation c99657be (1 paid, user-requested); sprite via render_sprite.py | User-owned / Hyper3D terms | In game as Crythyn (follow + find wildlife) |
 | `assets_source/models/crystalshade_rigged.glb` | Rodin rigging (quadruped), generation 8a2dccc2, user-requested (1 paid) | Per user's Hyper3D terms | NOT used: base model is sitting, canine clips assume standing → body stays seated while legs shuffle |
 | `assets_source/models/crythyn.glb` (standing) + `crythyn_rigged.glb`, sprite `crythyn_top.png` | Rodin generation 1305fc27 from Crythyn sheet 3D views + rigging f8a4691a (2 paid, user-approved) | Per user's Hyper3D terms | IN GAME (replaces sitting crystalshade model). Clips: idle, walk, run, sit, lie |
+
+## Audio
+- `assets_export/audio/*.wav`: original, procedurally synthesized by `tools/gen_audio.py` (numpy). No third-party samples. User files in `assets_source/audio/custom/` override by name.
