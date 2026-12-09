@@ -139,6 +139,21 @@
         "shelter": 0.05,
         "vegetation": 0.1,
         "safety": 0.5
+      },
+      "restoration": {
+        "item": "seeds",
+        "steps": 4,
+        "spacing": 2.0,
+        "onComplete": {
+          "addFlowers": 4
+        },
+        "restoredHabitat": {
+          "food": 0.9,
+          "water": 0.3,
+          "shelter": 0.5,
+          "vegetation": 0.95,
+          "safety": 0.65
+        }
       }
     }
   ],
@@ -726,6 +741,86 @@
       "x": -16,
       "y": -14,
       "amount": 4
+    },
+    {
+      "id": "seed_patch_2",
+      "kind": "seeds",
+      "x": 10,
+      "y": -1,
+      "amount": 3
+    },
+    {
+      "id": "sticks_1",
+      "kind": "sticks",
+      "x": -21,
+      "y": -6,
+      "amount": 3
+    },
+    {
+      "id": "sticks_2",
+      "kind": "sticks",
+      "x": 20,
+      "y": 12,
+      "amount": 3
+    }
+  ],
+  "buildSites": [
+    {
+      "id": "hide_site",
+      "structure": "observation_hide",
+      "x": 4,
+      "y": -17,
+      "cost": {
+        "sticks": 4
+      },
+      "hideRadius": 1.6,
+      "hideStealth": 0.85
+    }
+  ],
+  "objectives": [
+    {
+      "id": "explore",
+      "type": "discover",
+      "text": "Explore: find the pond, the old oak and the damaged ground",
+      "targets": [
+        "pond",
+        "landmark_oak",
+        "degraded_patch"
+      ]
+    },
+    {
+      "id": "seeds",
+      "type": "collect",
+      "text": "Gather seeds",
+      "item": "seeds",
+      "count": 4
+    },
+    {
+      "id": "restore",
+      "type": "restore",
+      "text": "Plant seeds on the damaged ground",
+      "zone": "degraded_patch"
+    },
+    {
+      "id": "sticks",
+      "type": "collect",
+      "text": "Gather sticks",
+      "item": "sticks",
+      "count": 4
+    },
+    {
+      "id": "hide",
+      "type": "build",
+      "text": "Build the observation hide",
+      "site": "hide_site"
+    },
+    {
+      "id": "watch",
+      "type": "observe",
+      "text": "Watch wildlife from the hide",
+      "site": "hide_site",
+      "range": 12,
+      "seconds": 5
     }
   ],
   "spawns": [

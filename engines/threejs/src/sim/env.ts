@@ -58,7 +58,12 @@ function clampBounds(p: Vec2, r: number, b: Bounds) {
   p.y = Math.min(b.maxY - r, Math.max(b.minY + r, p.y));
 }
 
-export function envFromWorld(def: WorldDef): Env {
+/** Restoration progress 0–1 per zone id (supplied by world state). */
+export type ProgressOf = (zoneId: string) => number;
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export function envFromWorld(def: WorldDef, progressOf: ProgressOf = () => 0): Env {
   const blockers = def.objects.filter(o => o.blocks);
   // Blocking zones: circles only for now (pond). Rect blockers would need box push-out.
   const blockZones = def.zones.filter(z => z.blocksPlayer && z.shape.kind === 'circle');
@@ -72,6 +77,10 @@ export function envFromWorld(def: WorldDef): Env {
       const z = zonesTopFirst.find(z => inShape(p, z.shape));
       const type = z?.type ?? def.baseZone;
       const h = { ...NEUTRAL, ...def.zoneDefaults[type], ...z?.habitat };
+      if (z?.restoration) {
+        const t = progressOf(z.id), to = { ...def.zoneDefaults.meadow, ...z.restoration.restoredHabitat };
+        for (const k of ['food', 'water', 'shelter', 'vegetation', 'safety'] as const) h[k] = lerp(h[k], to[k] ?? h[k], t);
+      }
       for (const w of waters) {
         const d = Math.max(0, Math.hypot(p.x - w.shape.x, p.y - w.shape.y) - (w.shape.r ?? 0));
         h.water = Math.max(h.water, 1 - d / WATER_REACH);
@@ -110,7 +119,8 @@ export function envFromWorld(def: WorldDef): Env {
           const p = { x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r };
           if (p.x < def.bounds.minX + 1 || p.x > def.bounds.maxX - 1 || p.y < def.bounds.minY + 1 || p.y > def.bounds.maxY - 1) continue;
           const z = this.zoneAt(p);
-          if ((!z || !GRASS_FREE_ZONES.has(z.type)) && !this.blocked(p, 0.4)) return p;
+          const grassy = !z || !GRASS_FREE_ZONES.has(z.type) || (!!z.restoration && progressOf(z.id) >= 1);
+          if (grassy && !this.blocked(p, 0.4)) return p;
         }
       }
       return null;

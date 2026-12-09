@@ -22,5 +22,9 @@
 - Threat sources: player + every predator creature (kind = species id, with stealth while stalking).
 - Flying species (`movement.flies`) ignore ground obstacles; clamped to bounds.
 - Habitat: `env.habitatAt` = zone habitat ?? world `zoneDefaults[type]`, water raised within 25 m of water; `suitability` = preference-weighted mean. Roam target = best of 6 samples by suitability (+ small noise) → animals avoid the degraded patch.
+- Player purpose (M4): `availableAction` picks one context action (gather > build > plant) with label + enabled; `act` performs it and pushes `events` (UI drains into a toast queue).
+- Restoration: zone `restoration` {item, steps, spacing, restoredHabitat, onComplete.addFlowers}. Progress = plantings/steps; `env.habitatAt` lerps zone habitat → restoredHabitat; fully restored zone counts as grass food; completion adds flower objects (to a per-world clone of the WorldDef — shared data never mutated).
+- Observation hide: build site with cost; standing within `hideRadius` sets `world.hidden` and gives the player threat `hideStealth` (0.85).
+- Objectives: ordered data chain in world JSON (discover / collect (lifetime gathered) / restore / build / observe (hidden + non-flying creature within range for N s)). `objectiveStatus` returns UI-agnostic text.
 - Debug overlay (DBG button / ` / F3): per-creature state + needs, state rings, target lines.
 - HUD: objective chain (pond → oak → damaged ground → gather 3 berries), current zone, bag, contextual Gather button, pickup toast.

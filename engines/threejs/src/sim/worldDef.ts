@@ -2,10 +2,17 @@
 export interface Shape { kind: 'circle' | 'rect'; x: number; y: number; r?: number; w?: number; h?: number; rot?: number }
 export interface Habitat { food?: number; water?: number; shelter?: number; vegetation?: number; safety?: number }
 export type ZoneType = 'meadow' | 'forest' | 'water' | 'path' | 'degraded';
-export interface ZoneDef { id: string; type: ZoneType; shape: Shape; blocksPlayer?: boolean; habitat?: Habitat }
+export type ItemKind = 'berries' | 'seeds' | 'sticks';
+export interface RestorationDef { item: ItemKind; steps: number; spacing: number; restoredHabitat: Habitat; onComplete?: { addFlowers?: number } }
+export interface ZoneDef { id: string; type: ZoneType; shape: Shape; blocksPlayer?: boolean; habitat?: Habitat; restoration?: RestorationDef }
+export interface BuildSiteDef { id: string; structure: 'observation_hide'; x: number; y: number; cost: Partial<Record<ItemKind, number>>; hideRadius?: number; hideStealth?: number }
+export interface ObjectiveDef {
+  id: string; type: 'discover' | 'collect' | 'restore' | 'build' | 'observe'; text: string;
+  targets?: string[]; item?: string; count?: number; zone?: string; site?: string; range?: number; seconds?: number;
+}
 export type ObjectType = 'tree' | 'bush' | 'rock' | 'flowers' | 'log' | 'landmark_oak';
 export interface ObjectDef { type: ObjectType; x: number; y: number; r: number; blocks?: boolean }
-export interface ResourceDef { id: string; kind: 'berries' | 'seeds'; x: number; y: number; amount: number }
+export interface ResourceDef { id: string; kind: ItemKind; x: number; y: number; amount: number }
 export interface WorldDef {
   schemaVersion: number; id: string; displayName: string;
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
@@ -13,4 +20,6 @@ export interface WorldDef {
   zoneDefaults: Partial<Record<ZoneType, Habitat>>;
   zones: ZoneDef[]; objects: ObjectDef[]; resources: ResourceDef[];
   spawns: { kind: string; x: number; y: number }[];
+  buildSites: BuildSiteDef[];
+  objectives: ObjectiveDef[];
 }

@@ -14,7 +14,9 @@ zones = [
   dict(id="path_main", type="path", shape=dict(kind="rect", x=0, y=-2, w=44, h=2.2, rot=0.12)),
   dict(id="path_branch", type="path", shape=dict(kind="rect", x=-6, y=7, w=2.2, h=16)),
   dict(id="degraded_patch", type="degraded", shape=dict(kind="circle", x=-4, y=-12, r=5),
-       habitat=dict(food=0.1, water=0.1, shelter=0.05, vegetation=0.1, safety=0.5)),
+       habitat=dict(food=0.1, water=0.1, shelter=0.05, vegetation=0.1, safety=0.5),
+       restoration=dict(item="seeds", steps=4, spacing=2.0, onComplete=dict(addFlowers=4),
+                        restoredHabitat=dict(food=0.9, water=0.3, shelter=0.5, vegetation=0.95, safety=0.65))),
 ]
 def in_zone(x, y, t):
   for z in zones:
@@ -54,7 +56,18 @@ world = dict(schemaVersion=1, id="meadow_01", displayName="Forest Meadow", bound
   zones=zones, objects=objs,
   resources=[dict(id="berry_bush_1", kind="berries", x=-10, y=-4, amount=3),
              dict(id="berry_bush_2", kind="berries", x=8, y=6, amount=3),
-             dict(id="seed_patch_1", kind="seeds", x=-16, y=-14, amount=4)],
+             dict(id="seed_patch_1", kind="seeds", x=-16, y=-14, amount=4),
+             dict(id="seed_patch_2", kind="seeds", x=10, y=-1, amount=3),
+             dict(id="sticks_1", kind="sticks", x=-21, y=-6, amount=3),
+             dict(id="sticks_2", kind="sticks", x=20, y=12, amount=3)],
+  buildSites=[dict(id="hide_site", structure="observation_hide", x=4, y=-17, cost=dict(sticks=4), hideRadius=1.6, hideStealth=0.85)],
+  objectives=[
+    dict(id="explore", type="discover", text="Explore: find the pond, the old oak and the damaged ground", targets=["pond", "landmark_oak", "degraded_patch"]),
+    dict(id="seeds", type="collect", text="Gather seeds", item="seeds", count=4),
+    dict(id="restore", type="restore", text="Plant seeds on the damaged ground", zone="degraded_patch"),
+    dict(id="sticks", type="collect", text="Gather sticks", item="sticks", count=4),
+    dict(id="hide", type="build", text="Build the observation hide", site="hide_site"),
+    dict(id="watch", type="observe", text="Watch wildlife from the hide", site="hide_site", range=12, seconds=5)],
   spawns=[dict(kind="player", x=0, y=-16), dict(kind="rabbit", x=6, y=-12), dict(kind="rabbit", x=-12, y=8),
           dict(kind="rabbit", x=18, y=1), dict(kind="deer", x=-13, y=9), dict(kind="deer", x=-11, y=4), dict(kind="deer", x=-15, y=2),
           dict(kind="fox", x=16, y=8), dict(kind="butterfly", x=-2, y=-6), dict(kind="butterfly", x=6, y=-2),

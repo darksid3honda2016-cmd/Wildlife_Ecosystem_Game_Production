@@ -13,7 +13,9 @@
     "objects",
     "resources",
     "spawns",
-    "zoneDefaults"
+    "zoneDefaults",
+    "buildSites",
+    "objectives"
   ],
   "properties": {
     "schemaVersion": {
@@ -91,6 +93,48 @@
           },
           "habitat": {
             "$ref": "#/$defs/habitat"
+          },
+          "restoration": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "item",
+              "steps",
+              "restoredHabitat",
+              "spacing"
+            ],
+            "description": "Degraded zone the player can restore: each step consumes 1 item at a spot >= spacing m from earlier steps.",
+            "properties": {
+              "item": {
+                "type": "string",
+                "enum": [
+                  "berries",
+                  "seeds",
+                  "sticks"
+                ]
+              },
+              "steps": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "spacing": {
+                "type": "number",
+                "minimum": 0
+              },
+              "restoredHabitat": {
+                "$ref": "#/$defs/habitat"
+              },
+              "onComplete": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "addFlowers": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -155,7 +199,8 @@
             "type": "string",
             "enum": [
               "berries",
-              "seeds"
+              "seeds",
+              "sticks"
             ]
           },
           "x": {
@@ -214,6 +259,124 @@
         },
         "degraded": {
           "$ref": "#/$defs/habitat"
+        }
+      }
+    },
+    "buildSites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "structure",
+          "x",
+          "y",
+          "cost"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "structure": {
+            "type": "string",
+            "enum": [
+              "observation_hide"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "cost": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "berries": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seeds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sticks": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "hideRadius": {
+            "type": "number",
+            "minimum": 0
+          },
+          "hideStealth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "objectives": {
+      "type": "array",
+      "description": "Ordered objective chain (engine-agnostic).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "discover",
+              "collect",
+              "restore",
+              "build",
+              "observe"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "item": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "zone": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string"
+          },
+          "range": {
+            "type": "number",
+            "minimum": 0
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          }
         }
       }
     }

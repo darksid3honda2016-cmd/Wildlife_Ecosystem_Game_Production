@@ -16,6 +16,7 @@ Species fields added (M2): `recovery` {feed, drink, rest} (need reduction/s, req
 
 Species fields added (M3): `prey`, `hunting` {stalkSpeedFactor, stalkStealth, pounceRange, chaseSeconds, giveUpDistance, cooldownSeconds}, `movement.flies`; diet `fruit`; shelter `flowers`.
 World field added (M3): `zoneDefaults` (habitat values per zone type, required).
+World fields added (M4): zone `restoration`, `buildSites` (structure, cost, hideRadius, hideStealth), `objectives` (ordered chain); resource kind `sticks`.
 Scenario fixtures carry `kind` (`creature_vs_player`, `predator_prey`) so each engine's runner picks the right ones.
 
 World coordinates: x right, y up (north), meters. Zones listed later draw/query on top. `blocksPlayer` zones and `blocks` objects are solid for player and creatures.

@@ -8,3 +8,5 @@
 - M1 gate passed (user phone test).
 - M2: needs-driven creature framework (feed/drink/rest), deer species (3, herd alarm), 3 rabbits, food/water/shelter queries, flee tracking, pinch-safe collision, debug overlay, 27 tests incl. oscillation + alarm ping-pong regression.
 - M3: fox (stalk/pounce/chase, always ends safely, cooldown, investigate, flees player), rabbit reacts to fox, 4 butterflies (flying, nectar), habitat values + suitability driving roam choice, zoneDefaults, hunt rings/lines + habitat-here readout in debug, 37 tests, fox_hunts_rabbit fixture.
+- M3 gate passed (user phone test).
+- M4: context action button (gather/plant/build), sticks + 2nd seed patch, seed planting restores the damaged patch (visible regrowth, habitat values, 4 new flower patches, rabbits/butterflies use it), observation hide (4 sticks; hidden player stealth 0.85), data-driven 6-step objective chain, toast queue, 45 tests.

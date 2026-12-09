@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { World } from '../sim/world';
+import { restorationProgress, type World } from '../sim/world';
+import type { ObjectDef } from '../sim/worldDef';
 import type { Shape } from '../sim/worldDef';
 
 const VIEW_SHORT = 16; // world meters visible along the shorter screen side
@@ -33,21 +34,31 @@ export function createView(world: World) {
 
   const def = world.def, b = def.bounds;
   add(new THREE.PlaneGeometry(b.maxX - b.minX, b.maxY - b.minY), C[def.baseZone], (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, 0);
+  // Restorable zones get their own material so the color can shift as they recover.
+  const restorable: { id: string; mat: THREE.MeshBasicMaterial; stubs: THREE.Mesh[] }[] = [];
   def.zones.forEach((zn, i) => {
     const z = 0.01 + i * 0.001;
     if (zn.type === 'water') { const rim = { ...zn.shape, r: (zn.shape.r ?? 0) + 0.4 }; shape(rim, C.waterRim, z); shape(zn.shape, C.water, z + 0.0005); }
+    else if (zn.restoration) {
+      const m = shape(zn.shape, C[zn.type], z);
+      const own = new THREE.MeshBasicMaterial({ color: C[zn.type] }); m.material = own;
+      restorable.push({ id: zn.id, mat: own, stubs: [] });
+    }
     else shape(zn.shape, C[zn.type], z);
   });
+  const DEGRADED = new THREE.Color(C.degraded), RESTORED = new THREE.Color(0x7cbf5a);
 
   // Deterministic decoration so the layout looks the same every load.
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (const zn of def.zones) if (zn.type === 'degraded') {
+    const entry = restorable.find(e => e.id === zn.id);
     for (let i = 0; i < 14; i++) {
       const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (zn.shape.r ?? 0) * 0.9;
-      add(new THREE.PlaneGeometry(0.08, 0.5), 0x5a4a30, zn.shape.x + Math.cos(a) * r, zn.shape.y + Math.sin(a) * r, 0.05, rnd() * Math.PI);
+      const stub = add(new THREE.PlaneGeometry(0.08, 0.5), 0x5a4a30, zn.shape.x + Math.cos(a) * r, zn.shape.y + Math.sin(a) * r, 0.05, rnd() * Math.PI);
+      entry?.stubs.push(stub);
     }
   }
-  for (const o of def.objects) {
+  const drawObject = (o: ObjectDef) => {
     switch (o.type) {
       case 'tree': circle(o.r * 0.35, C.trunk, o.x, o.y, 0.1); circle(o.r, C.tree, o.x, o.y, 0.4); circle(o.r * 0.6, 0x2e6334, o.x - o.r * 0.15, o.y + o.r * 0.15, 0.41); break;
       case 'landmark_oak': circle(o.r + 0.25, C.oakRing, o.x, o.y, 0.39, 48); circle(o.r, C.oak, o.x, o.y, 0.4, 48); circle(o.r * 0.6, 0x2a7448, o.x - 0.3, o.y + 0.3, 0.41); break;
@@ -58,18 +69,46 @@ export function createView(world: World) {
         for (let i = 0; i < 9; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * o.r; circle(0.12, FLOWER_COLORS[i % 4], o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 0.06, 8); }
         break;
     }
-  }
+  };
+  def.objects.forEach(drawObject);
+  let drawnObjects = def.objects.length;
+  const sprouts = new Map<string, number>(); // zone id → plantings drawn
 
+  // Build sites: dashed outline + stake before building; hide structure after.
+  const sites = def.buildSites.map(s => {
+    const marker = new THREE.Group();
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const d = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.1), mat(0xf5e6b8)); d.position.set(s.x + Math.cos(a) * 1.3, s.y + Math.sin(a) * 1.3, 0.07); d.rotation.z = a + Math.PI / 2; marker.add(d); }
+    const stake = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.6), mat(0x7a5a30)); stake.position.set(s.x, s.y, 0.08); marker.add(stake);
+    scene.add(marker);
+    const hide = new THREE.Group();
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), mat(0x6b4a2b)); floor.position.set(s.x, s.y, 0.07);
+    const roofL = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.35), mat(0x4e6b2e)); roofL.position.set(s.x, s.y + 0.7, 0.45);
+    const roofR = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.35), mat(0x5d7d36)); roofR.position.set(s.x, s.y - 0.7, 0.45);
+    const slit = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.18), mat(0x1f1a12)); slit.position.set(s.x, s.y + 1.3, 0.46);
+    hide.add(floor, roofL, roofR, slit); hide.visible = false; scene.add(hide);
+    return { s, marker, hide, roof: [roofL, roofR] };
+  });
+  const roofSeeThrough = new THREE.MeshBasicMaterial({ color: 0x4e6b2e, transparent: true, opacity: 0.35 });
+
+  const RES_LOOK: Record<string, { base: number; baseR: number; dot: number; empty: number }> = {
+    berries: { base: C.bush, baseR: 0.7, dot: C.berry, empty: C.depleted },
+    seeds: { base: 0x9fb84a, baseR: 0.6, dot: C.seed, empty: 0x8a8a5a },
+    sticks: { base: 0x5a4024, baseR: 0.55, dot: 0xa0784a, empty: 0x4a3a2a },
+  };
   const resources = world.resources.map(r => {
-    const base = circle(0.7, C.bush, r.pos.x, r.pos.y, 0.09, 14);
-    const dots = [0, 1, 2, 3, 4].map(i => circle(0.13, r.kind === 'berries' ? C.berry : C.seed, r.pos.x + Math.cos(i * 1.26) * 0.38, r.pos.y + Math.sin(i * 1.26) * 0.38, 0.1, 10));
+    const look = RES_LOOK[r.kind] ?? RES_LOOK.berries;
+    const base = circle(look.baseR, look.base, r.pos.x, r.pos.y, 0.09, 14);
+    const dots = [0, 1, 2, 3, 4].map(i => r.kind === 'sticks'
+      ? add(new THREE.PlaneGeometry(0.7, 0.09), look.dot, r.pos.x + Math.cos(i * 1.26) * 0.15, r.pos.y + Math.sin(i * 1.26) * 0.15, 0.1, i * 0.7)
+      : circle(0.13, look.dot, r.pos.x + Math.cos(i * 1.26) * 0.38, r.pos.y + Math.sin(i * 1.26) * 0.38, 0.1, 10));
+    (base as any).look = look;
     const ring = add(new THREE.RingGeometry(0.85, 0.97, 32), C.highlight, r.pos.x, r.pos.y, 0.12);
     ring.visible = false;
     return { r, base, dots, ring, initial: r.amount };
   });
 
-  const player = circle(PLAYER_R, C.player, 0, 0, 0.3);
-  const playerDir = add(new THREE.CircleGeometry(0.14, 10), 0xffffff, 0, 0, 0.31);
+  const player = add(new THREE.CircleGeometry(PLAYER_R, 24), 0, 0, 0, 0.5, 0, new THREE.MeshBasicMaterial({ color: C.player }));
+  const playerDir = add(new THREE.CircleGeometry(0.14, 10), 0xffffff, 0, 0, 0.51);
   // Presentation only (engine-specific): body size/color per species.
   const LOOK: Record<string, { r: number; body: number; head: number }> = {
     rabbit: { r: 0.3, body: C.rabbit, head: 0xeee2cc },
@@ -122,10 +161,10 @@ export function createView(world: World) {
     render(dt: number, nearId: string | null) {
       // Catch size changes that fire no resize event (mobile toolbars, tab shown).
       if (innerWidth !== lastW || innerHeight !== lastH) resize();
-      player.position.set(world.player.x, world.player.y, 0.3);
+      player.position.set(world.player.x, world.player.y, 0.5);
       const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
-      if (sp > 0.2) playerDir.position.set(world.player.x + world.playerVel.x / sp * 0.28, world.player.y + world.playerVel.y / sp * 0.28, 0.31);
-      else playerDir.position.set(world.player.x, world.player.y + 0.28, 0.31);
+      if (sp > 0.2) playerDir.position.set(world.player.x + world.playerVel.x / sp * 0.28, world.player.y + world.playerVel.y / sp * 0.28, 0.51);
+      else playerDir.position.set(world.player.x, world.player.y + 0.28, 0.51);
       const k = 1 - Math.exp(-6 * dt);
       cam.position.x += (clampCam(world.player.x, b.minX, b.maxX, halfW) - cam.position.x) * k;
       cam.position.y += (clampCam(world.player.y, b.minY, b.maxY, halfH) - cam.position.y) * k;
@@ -164,9 +203,30 @@ export function createView(world: World) {
       }
       for (const { r, base, dots, ring, initial } of resources) {
         dots.forEach((d, i) => (d.visible = i < Math.ceil(5 * r.amount / Math.max(1, initial))));
-        base.material = mat(r.amount > 0 ? C.bush : C.depleted);
+        const look = (base as any).look;
+        base.material = mat(r.amount > 0 ? look.base : look.empty);
         ring.visible = r.id === nearId;
       }
+      // Restoration: patch color shifts toward meadow, dead stubs disappear, sprouts mark plantings.
+      for (const e of restorable) {
+        const p = restorationProgress(world, e.id);
+        e.mat.color.copy(DEGRADED).lerp(RESTORED, p);
+        e.stubs.forEach((s, i) => (s.visible = i / e.stubs.length >= p));
+        const spots = world.plantings[e.id] ?? [];
+        for (let i = sprouts.get(e.id) ?? 0; i < spots.length; i++) {
+          const sp = spots[i];
+          for (let k = 0; k < 5; k++) circle(0.16, 0x3f9a3a, sp.x + Math.cos(k * 1.26) * 0.3, sp.y + Math.sin(k * 1.26) * 0.3, 0.06, 8);
+          circle(0.12, 0x9be36b, sp.x, sp.y, 0.065, 8);
+        }
+        sprouts.set(e.id, spots.length);
+      }
+      while (drawnObjects < def.objects.length) drawObject(def.objects[drawnObjects++]);
+      for (const st of sites) {
+        const built = world.built.includes(st.s.id);
+        st.marker.visible = !built; st.hide.visible = built;
+        st.roof.forEach((r, i) => (r.material = world.hidden ? roofSeeThrough : mat(i ? 0x5d7d36 : 0x4e6b2e)));
+      }
+      (player.material as THREE.MeshBasicMaterial).color.setHex(world.hidden ? 0x7fa0d8 : C.player);
       renderer.render(scene, cam);
     },
   };

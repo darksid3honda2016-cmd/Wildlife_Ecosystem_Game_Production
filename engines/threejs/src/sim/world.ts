@@ -2,7 +2,8 @@ import type { SpeciesDef, Vec2 } from './types';
 import { dist } from './types';
 import { createCreature, updateCreature, alarm, type Creature, type ThreatSource } from './creature';
 import { envFromWorld, type Env } from './env';
-import type { WorldDef } from './worldDef';
+import type { WorldDef, ZoneDef, BuildSiteDef, ItemKind } from './worldDef';
+import { inShape } from './geometry';
 import { makeRng } from './rng';
 
 export interface Resource { id: string; kind: string; pos: Vec2; amount: number }
@@ -25,9 +26,30 @@ export interface World {
   time: number;
   /** Discovered zone ids / landmarks (in discovery order). */
   discovered: string[];
+  /** Lifetime gathered counts (collect objectives). */
+  gathered: Record<string, number>;
+  /** Planting spots per restorable zone id. */
+  plantings: Record<string, Vec2[]>;
+  built: string[];
+  /** Index into def.objectives; === length when all complete. */
+  objective: number;
+  observeTime: number;
+  /** Player is inside a built hide (reduced detectability). */
+  hidden: boolean;
+  /** Player-facing messages produced by the sim; UI drains them. */
+  events: string[];
 }
 
-export function createWorld(species: SpeciesDef[], def: WorldDef, seed = 1): World {
+export const BUILD_RANGE = 2;
+
+export type Action =
+  | { type: 'gather'; label: string; enabled: true; resource: Resource }
+  | { type: 'build'; label: string; enabled: boolean; site: BuildSiteDef }
+  | { type: 'plant'; label: string; enabled: boolean; zone: ZoneDef };
+
+export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1): World {
+  // Clone: restoration adds objects at runtime; never mutate shared imported data.
+  const def: WorldDef = structuredClone(sourceDef);
   const byId = new Map(species.map(s => [s.id, s]));
   const playerSpawn = def.spawns.find(s => s.kind === 'player');
   if (!playerSpawn) throw new Error(`world ${def.id}: no player spawn`);
@@ -40,12 +62,18 @@ export function createWorld(species: SpeciesDef[], def: WorldDef, seed = 1): Wor
     const n = creatures.filter(c => c.species.id === s.kind).length + 1;
     creatures.push(createCreature(`${s.kind}_${n}`, sp, s, { hunger: 0.1 + rng() * 0.45, thirst: 0.1 + rng() * 0.45, fatigue: 0.1 + rng() * 0.45 }));
   }
+  const plantings: Record<string, Vec2[]> = {};
+  const progressOf = (id: string) => {
+    const z = def.zones.find(z => z.id === id);
+    return z?.restoration ? Math.min(1, (plantings[id]?.length ?? 0) / z.restoration.steps) : 0;
+  };
   return {
-    def, env: envFromWorld(def),
+    def, env: envFromWorld(def, progressOf),
     player: { x: playerSpawn.x, y: playerSpawn.y }, playerVel: { x: 0, y: 0 },
     creatures,
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
     inventory: {}, rand: makeRng(seed), time: 0, discovered: [],
+    gathered: {}, plantings, built: [], objective: 0, observeTime: 0, hidden: false, events: [],
   };
 }
 
@@ -63,10 +91,12 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   w.player.y += w.playerVel.y * dt;
   w.env.resolve(w.player, PLAYER_RADIUS, prev);
   discover(w);
+  w.hidden = hideAt(w) !== null;
   // Every creature is a potential threat to others by species id; stalking predators are stealthy.
-  const threats: ThreatSource[] = [{ kind: 'player', pos: w.player }];
+  const threats: ThreatSource[] = [{ kind: 'player', pos: w.player, stealth: hideAt(w)?.hideStealth ?? 0 }];
   for (const c of w.creatures) if (c.species.prey?.length) threats.push({ kind: c.species.id, pos: c.pos, stealth: c.state === 'stalk' ? c.species.hunting?.stalkStealth ?? 0 : 0 });
   for (const c of w.creatures) updateCreature(c, dt, threats, w.env, w.rand, w.creatures);
+  updateObjectives(w, dt);
   // Same-species alarm propagation (one hop per tick).
   for (const c of w.creatures) {
     if (!c.startedFleeing || !c.threatPos || !c.species.social) continue;
@@ -85,7 +115,108 @@ export function interact(w: World): Resource | null {
   if (!r) return null;
   r.amount--;
   w.inventory[r.kind] = (w.inventory[r.kind] ?? 0) + 1;
+  w.gathered[r.kind] = (w.gathered[r.kind] ?? 0) + 1;
   return r;
+}
+
+export function restorationProgress(w: World, zoneId: string): number {
+  const z = w.def.zones.find(z => z.id === zoneId);
+  return z?.restoration ? Math.min(1, (w.plantings[zoneId]?.length ?? 0) / z.restoration.steps) : 0;
+}
+
+const costText = (c: Partial<Record<ItemKind, number>>) => Object.entries(c).map(([k, v]) => `${v} ${k}`).join(', ');
+const canAfford = (w: World, c: Partial<Record<ItemKind, number>>) => Object.entries(c).every(([k, v]) => (w.inventory[k] ?? 0) >= (v ?? 0));
+
+/** The single context action available to the player right now (priority: gather > build > plant). */
+export function availableAction(w: World): Action | null {
+  const r = nearbyResource(w);
+  if (r) return { type: 'gather', label: `Gather ${r.kind}`, enabled: true, resource: r };
+  for (const s of w.def.buildSites) {
+    if (w.built.includes(s.id) || dist(s, w.player) > BUILD_RANGE) continue;
+    const ok = canAfford(w, s.cost);
+    return { type: 'build', label: ok ? 'Build hide' : `Need ${costText(s.cost)}`, enabled: ok, site: s };
+  }
+  for (const z of w.def.zones) {
+    const rs = z.restoration;
+    if (!rs || !inShape(w.player, z.shape) || restorationProgress(w, z.id) >= 1) continue;
+    if ((w.inventory[rs.item] ?? 0) < 1) return { type: 'plant', label: `Need ${rs.item}`, enabled: false, zone: z };
+    const tooClose = (w.plantings[z.id] ?? []).some(p => dist(p, w.player) < rs.spacing);
+    return { type: 'plant', label: tooClose ? 'Move to bare ground' : `Plant ${rs.item}`, enabled: !tooClose, zone: z };
+  }
+  return null;
+}
+
+/** Perform the current context action. Returns the action performed, or null. */
+export function act(w: World): Action | null {
+  const a = availableAction(w);
+  if (!a || !a.enabled) return null;
+  if (a.type === 'gather') { interact(w); w.events.push(`+1 ${a.resource.kind}`); }
+  if (a.type === 'build') {
+    for (const [k, v] of Object.entries(a.site.cost)) w.inventory[k] -= v ?? 0;
+    w.built.push(a.site.id);
+    w.events.push('Observation hide built!');
+  }
+  if (a.type === 'plant') {
+    const rs = a.zone.restoration!;
+    w.inventory[rs.item]--;
+    (w.plantings[a.zone.id] ??= []).push({ x: w.player.x, y: w.player.y });
+    const n = w.plantings[a.zone.id].length;
+    w.events.push(`Planted ${rs.item} (${Math.min(n, rs.steps)}/${rs.steps})`);
+    if (n === rs.steps) completeRestoration(w, a.zone);
+  }
+  return a;
+}
+
+/** On full restoration: wildflowers appear (new food for butterflies and rabbits). */
+function completeRestoration(w: World, z: ZoneDef) {
+  const n = z.restoration?.onComplete?.addFlowers ?? 0, s = z.shape, r = (s.r ?? Math.min(s.w ?? 0, s.h ?? 0) / 2) * 0.55;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.4;
+    w.def.objects.push({ type: 'flowers', x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, r: 1.1 });
+  }
+  w.events.push('Damaged ground restored!');
+}
+
+/** Built hide the player is standing in, if any. */
+function hideAt(w: World): BuildSiteDef | null {
+  for (const s of w.def.buildSites) if (w.built.includes(s.id) && dist(s, w.player) <= (s.hideRadius ?? 1.5)) return s;
+  return null;
+}
+
+/** Advance the data-driven objective chain. */
+function updateObjectives(w: World, dt: number) {
+  const o = w.def.objectives[w.objective];
+  if (!o) return;
+  let done = false;
+  switch (o.type) {
+    case 'discover': done = (o.targets ?? []).every(t => w.discovered.includes(t)); break;
+    case 'collect': done = (w.gathered[o.item ?? ''] ?? 0) >= (o.count ?? 1); break;
+    case 'restore': done = restorationProgress(w, o.zone ?? '') >= 1; break;
+    case 'build': done = w.built.includes(o.site ?? ''); break;
+    case 'observe': {
+      const site = w.def.buildSites.find(s => s.id === o.site);
+      const watching = !!site && hideAt(w) === site && w.creatures.some(c => !c.species.movement.flies && dist(c.pos, site) <= (o.range ?? 10));
+      w.observeTime = watching ? w.observeTime + dt : w.observeTime;
+      done = w.observeTime >= (o.seconds ?? 3);
+      break;
+    }
+  }
+  if (done) {
+    w.objective++;
+    w.events.push(w.objective >= w.def.objectives.length ? 'All objectives complete!' : 'Objective complete');
+  }
+}
+
+/** Progress text for the current objective (UI-agnostic). */
+export function objectiveStatus(w: World): { text: string; index: number; total: number } | null {
+  const o = w.def.objectives[w.objective], total = w.def.objectives.length;
+  if (!o) return null;
+  let p = '';
+  if (o.type === 'discover') p = `${(o.targets ?? []).filter(t => w.discovered.includes(t)).length}/${o.targets?.length ?? 0}`;
+  if (o.type === 'collect') p = `${Math.min(w.gathered[o.item ?? ''] ?? 0, o.count ?? 1)}/${o.count ?? 1}`;
+  if (o.type === 'restore') { const z = w.def.zones.find(z => z.id === o.zone); p = `${w.plantings[o.zone ?? '']?.length ?? 0}/${z?.restoration?.steps ?? 0}`; }
+  if (o.type === 'observe') p = `${Math.min(o.seconds ?? 3, Math.floor(w.observeTime))}/${o.seconds ?? 3}s`;
+  return { text: p ? `${o.text} (${p})` : o.text, index: w.objective, total };
 }
 
 export const LANDMARK_SIGHT = 4;
