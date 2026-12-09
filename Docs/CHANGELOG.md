@@ -57,3 +57,4 @@
 - 3D props: resources by amount, growing plantings, open hides, restoration flowers; views follow population changes; ground margin past bounds.
 - Dev: `-- --screenshot=x.png --3d` captures the 3D view.
 - PC visuals: Forward+ renderer (mobile kept for Android), MSAA 4x + FXAA; outline only on creatures (thinner), none on trees/props; calmer player idle (0.45x) with idle/walk hysteresis; HUD species count uses total species; lava ore removed from map (model kept).
+- 3D: tree fade when between camera and player; outline off by default (--outline to enable); heron/owl/squirrel/frog re-decimated from Rodin originals at 120-150k (clean legs/feet). Originals kept locally in assets_source/models/originals (gitignored).

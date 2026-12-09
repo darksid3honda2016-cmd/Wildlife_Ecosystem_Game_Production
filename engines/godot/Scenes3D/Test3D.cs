@@ -17,6 +17,8 @@ public partial class Test3D : Node3D
     World _world = null!;
     /// <summary>Set by the main game: render this world (main scene steps it, owns input/UI/save).</summary>
     public static World? Shared;
+    // Inverted-hull outline off: on fur/feather meshes its back faces speckle through. Toon shading alone reads cleaner.
+    static readonly bool UseOutline = OS.GetCmdlineUserArgs().Contains("--outline");
     const string TreeModel = "res://game_data/models/props/tree_1.glb", HutModel = "res://game_data/models/props/hut_1.glb",
         RockModel = "res://game_data/models/props/rock_1.glb", ChestModel = "res://game_data/models/props/chest.glb", OreModel = "res://game_data/models/props/lava_ore.glb";
     // Orbit camera: right-drag to rotate/tilt, wheel to zoom. Yaw 0 = behind the player looking north.
@@ -46,6 +48,23 @@ public partial class Test3D : Node3D
     string _propSig = "";
     int _baseObjects;
     int _butterflyN;
+    // Trees that may block the view: faded when between camera and player.
+    readonly List<(Node3D Node, List<GeometryInstance3D> Geo, float R)> _trees = new();
+
+    void FadeOccluders()
+    {
+        var cam = new Vector2(_cam.GlobalPosition.X, _cam.GlobalPosition.Z);
+        var pl = new Vector2((float)_world.Player.X, -(float)_world.Player.Y);
+        var seg = pl - cam; var len2 = Mathf.Max(seg.LengthSquared(), 1e-4f);
+        foreach (var (node, geo, r) in _trees)
+        {
+            var p = new Vector2(node.Position.X, node.Position.Z);
+            var t = Mathf.Clamp((p - cam).Dot(seg) / len2, 0, 1);
+            var block = t < 0.97f && (cam + seg * t).DistanceTo(p) < r && p.DistanceTo(pl) > 0.8f;
+            var target = block ? 0.75f : 0f;
+            foreach (var g in geo) g.Transparency = Mathf.MoveToward(g.Transparency, target, 0.08f);
+        }
+    }
     Camera3D _cam = null!;
     DirectionalLight3D _sun = null!;
     Godot.Environment _env = null!;
@@ -140,6 +159,7 @@ public partial class Test3D : Node3D
                     if (LoadModel(TreeModel, o.Type == "tree" ? 4.5f + (float)o.R * 1.5f : 8f, false) is { } tm)
                     {
                         tm.Position = W(o.Pos); tm.RotationDegrees = new Vector3(0, (float)((o.Pos.X * 37 + o.Pos.Y * 91) % 360), 0);
+                        _trees.Add((tm, tm.FindChildren("*", "GeometryInstance3D", true, false).Cast<GeometryInstance3D>().ToList(), o.Type == "tree" ? 2.6f : 4f));
                         break;
                     }
                     AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.25f, Height = h * 0.5f }, MaterialOverride = Mat("4a3520"), Position = W(o.Pos, h * 0.25f) });
@@ -191,7 +211,7 @@ public partial class Test3D : Node3D
                 m.SpecularMode = BaseMaterial3D.SpecularModeEnum.Toon;
                 m.Roughness = Mathf.Max(m.Roughness, 0.7f);
                 // Inverted-hull outline only on creatures: on foliage/props its back faces poke through thin geometry (black speckles).
-                if (outline3d) m.NextPass = outline;
+                if (outline3d && UseOutline) m.NextPass = outline;
                 mi.SetSurfaceOverrideMaterial(i, m);
             }
     }
@@ -258,6 +278,7 @@ public partial class Test3D : Node3D
         if (Shared == null) while (_acc >= Fixed) { _world.Step(Fixed, new V2(k, f)); _acc -= Fixed; }
         UpdateViews();
         UpdateProps();
+        FadeOccluders();
     }
 
     /// <summary>Resources (by amount), plantings (growing), built hides, flowers added by restoration. Rebuilt only on change.</summary>
@@ -395,6 +416,7 @@ public partial class Test3D : Node3D
         var sim = double.Parse(args.GetValueOrDefault("sim", "2"), System.Globalization.CultureInfo.InvariantCulture);
         var mv = args.ContainsKey("walk") ? new V2(0.6, 0) : V2.Zero;
         for (int i = 0; i < sim / Fixed; i++) { _world.Step(Fixed, mv); UpdateViews(); }
+        for (int i = 0; i < 20; i++) FadeOccluders();
         if (args.ContainsKey("dbg")) foreach (var c in _world.Creatures) GD.Print($"DBG {c.Id} {c.Pos.X:F1},{c.Pos.Y:F1} {c.State} {(_anims.TryGetValue(c, out var ap) ? ap.CurrentAnimation : "-")}");
         for (int f = 0; f < 6; f++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
