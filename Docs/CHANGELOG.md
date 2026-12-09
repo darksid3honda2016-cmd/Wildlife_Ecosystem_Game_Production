@@ -27,3 +27,4 @@
 - S2-M3 started (0.5.5): fox model via Rodin (1 paid generation, user-approved), Blender top-down sprite pipeline, fox sprite in Godot + web (rotates to heading).
 - 0.5.6: rabbit + deer sprites (2 Rodin generations, user-approved) and 5 butterfly variants (free cut-outs) in both engines.
 - 0.5.7: regenerated rabbit (no whisker fins) and deer (4 legs) — 2 Rodin generations, user-approved; new sprites; render_sprite.py side_ortho option.
+- S2-M4: Godot 3D transition test scene (sim-driven Rodin models, third-person camera, day/night sun). Stage 2 milestones M0–M4 complete.
