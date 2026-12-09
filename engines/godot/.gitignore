@@ -1,0 +1,4 @@
+.godot/
+game_data/
+export/
+*.tmp

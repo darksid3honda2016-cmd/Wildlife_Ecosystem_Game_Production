@@ -14,3 +14,5 @@
 - M5: versioned save/load + autosave + corrupted/blocked storage fallback, sim LOD tiers, NaN guard, error overlay, How-to-play card, menu (resume/help/report/new game), species discovery + HUD count, local tester report, perf timings, TESTER_GUIDE + TESTER_FEEDBACK_FORM, 57 tests.
 - Local Wi-Fi tester server: `npm run testers` (production build, LAN port 4173).
 - netlify.toml: GitHub-linked Netlify deploys (tests gate deploy, Node 22, noindex header).
+- Stage 2 approved. Godot 4.7.2 installed to %LOCALAPPDATA%\Programs\Godot\4.7.2 (+ user PATH via godot.cmd, Start Menu shortcut).
+- S2-M0: Godot project, data sync, GDScript sim port (rng parity, env, creature FSM, world), headless test runner (9/9 incl. both fixtures), top-down scene with touch/keyboard/debug, dev screenshot mode.

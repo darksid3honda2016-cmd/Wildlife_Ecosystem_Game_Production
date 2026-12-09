@@ -14,7 +14,7 @@
 Goal: deeper simulation, better animation/world interaction, first 3D transition test. Built against the same `/data` and `/tests/scenarios`.
 | Milestone | Scope | Status |
 |---|---|---|
-| S2-M0 Smoke test | `engines/godot` project; load `/data` JSON; headless GDScript test runner; port enough sim to pass both scenario fixtures; top-down scene with player + rabbit; touch + keyboard; Windows + web (or Android) export test | Awaiting approval |
+| S2-M0 Smoke test | `engines/godot` project; load `/data` JSON; headless GDScript test runner; port enough sim to pass both scenario fixtures; top-down scene with player + rabbit; touch + keyboard; Windows + web (or Android) export test | Built + verified: 9/9 Godot tests (both fixtures, RNG parity, collision, 5-seed stability), scene renders; **export pending (templates not installed)**; interactive play not yet checked by user |
 | S2-M1 Parity | Full Stage 1 loop in Godot (all species, restoration, hide, objectives, save) passing all fixtures | Not started |
 | S2-M2 Deeper simulation | Scope TBD with user (candidates: food depletion + regrowth, day/night activity, population dynamics) | Not started |
 | S2-M3 Animation + interaction | Sprite animation (Blender-rendered), richer world interactions | Not started |
