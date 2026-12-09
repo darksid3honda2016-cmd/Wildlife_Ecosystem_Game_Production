@@ -62,3 +62,4 @@
 - 3D: reeds (sansevieria) ringing ponds, ~70 woodland undergrowth plants, watering can + shovel by the damaged ground.
 - 3D ground: Poly Haven textures (grass tinted, forest floor, rocky paths, muddy damaged ground; world-triplanar); fallen log, ~38 ferns + stumps in woods.
 - 3D water: procedural toon shader (Shaders/toon_water.gdshader) - depth bands, drifting ripple lines, sparkles, shore foam, dims at night. Poly Haven has no water textures.
+- 3D ponds: sandy shore ring (Poly Haven damp beach sand); water shader blends a CC0 water texture (two scrolling, posterized samples) under the toon bands/foam.

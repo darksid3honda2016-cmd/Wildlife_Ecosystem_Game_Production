@@ -7,6 +7,7 @@ uniform vec4 shallow : source_color = vec4(0.05, 0.33, 0.60, 1.0);
 uniform vec4 foam : source_color = vec4(0.92, 0.98, 1.0, 1.0);
 uniform float radius = 5.0;          // pond radius (m), for the shore foam
 uniform float daylight = 1.0;        // 0.25 night .. 1 day (set from the sim)
+uniform sampler2D water_tex : source_color, filter_linear_mipmap, repeat_enable; // CC0 'Y2K water texture' (OpenGameArt)
 
 varying vec3 wpos;
 
@@ -27,6 +28,10 @@ void fragment() {
 	// Depth bands: deeper in the middle, stepped for the toon look.
 	float depth = floor((1.0 - r) * 2.5 + n * 0.6 + 0.6) / 2.5;
 	vec3 col = mix(shallow.rgb, deep.rgb, clamp(depth, 0.0, 1.0));
+	// Texture detail: two scrolling samples, posterized to keep the toon look, tinted by depth.
+	vec3 tx = (texture(water_tex, wpos.xz * 0.12 + vec2(t * 0.15, t * 0.08)).rgb + texture(water_tex, wpos.xz * 0.09 - vec2(t * 0.1, -t * 0.12)).rgb) * 0.5;
+	float lum = floor(dot(tx, vec3(0.3, 0.5, 0.2)) * 4.0) / 4.0;
+	col *= mix(0.75, 1.35, lum);
 	// Ripple lines: thin bright contours of the moving noise.
 	float d = 0.5 - abs(fract(n * 4.0) - 0.5);           // distance to nearest contour
 	float rip = 1.0 - smoothstep(0.0, 0.035, d);

@@ -175,6 +175,9 @@ public partial class Test3D : Node3D
             {
                 var wm = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/toon_water.gdshader") };
                 wm.SetShaderParameter("radius", (float)z.Shape.R);
+                if (ResourceLoader.Exists("res://Shaders/tex/water.png")) wm.SetShaderParameter("water_tex", GD.Load<Texture2D>("res://Shaders/tex/water.png"));
+                // Sandy shore ring (Poly Haven damp beach sand) under the water edge.
+                AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = (float)z.Shape.R + 1.3f, BottomRadius = (float)z.Shape.R + 1.3f, Height = 0.02f, RadialSegments = 64 }, MaterialOverride = TexMat("damp_beach_sand", 3f), Position = W(z.Shape.Center, 0.006f) });
                 _water.Add(wm);
                 AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = (float)z.Shape.R, BottomRadius = (float)z.Shape.R, Height = 0.02f, RadialSegments = 64 }, MaterialOverride = wm, Position = W(z.Shape.Center, 0.012f) });
             }
