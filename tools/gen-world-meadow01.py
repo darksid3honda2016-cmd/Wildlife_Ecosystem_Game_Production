@@ -61,6 +61,14 @@ scatter("flowers", 5, (32, -18, 61, 6), (0.8, 1.2), False)
 scatter("bush", 14, (-20, -18, 28, 10), (0.6, 1.0), False)
 scatter("flowers", 12, (-18, -18, 28, 9), (0.8, 1.4), False)
 objs.append(dict(type="log", x=-12, y=3, r=0.9))
+def place(t, x, y, r):
+  for k in range(40):  # nudge outward until free
+    a = k * 2.4; d = 0.6 * k ** 0.5
+    px, py = round(x + d * math.cos(a), 2), round(y + d * math.sin(a), 2)
+    if free(px, py, r): objs.append(dict(type=t, x=px, y=py, r=r, blocks=True)); return
+place("chest", 4.5, 6.5, 0.6)
+place("ore", 45, 16, 0.9)
+place("ore", 59, -15, 0.9)
 defaults = dict(
   meadow=dict(food=0.7, water=0.3, shelter=0.3, vegetation=0.7, safety=0.6),
   forest=dict(food=0.4, water=0.1, shelter=0.9, vegetation=0.9, safety=0.8),

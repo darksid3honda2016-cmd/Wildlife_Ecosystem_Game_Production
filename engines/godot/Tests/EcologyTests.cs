@@ -100,6 +100,7 @@ public class EcologyTests
     public void Five_minutes_of_grazing_leaves_visible_depletion_but_nothing_starves()
     {
         var w = new World(Species, Meadow, 11);
+        w.PopT = double.MinValue; // fixed cast: grazing test, not population
         w.Player = new V2(-28, 18); // undisturbed: pure ecology
         for (int i = 0; i < 300 / Dt; i++) w.Step(Dt, V2.Zero);
         Assert.True(w.Food.Grass.Count + w.Food.Objects.Count > 0);

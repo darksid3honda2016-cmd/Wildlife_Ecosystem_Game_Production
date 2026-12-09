@@ -11,7 +11,7 @@ export interface ObjectiveDef {
   id: string; type: 'discover' | 'discover_species' | 'collect' | 'restore' | 'build' | 'observe'; text: string;
   targets?: string[]; item?: string; count?: number; zone?: string; site?: string; range?: number; seconds?: number;
 }
-export type ObjectType = 'tree' | 'bush' | 'rock' | 'flowers' | 'log' | 'landmark_oak';
+export type ObjectType = 'tree' | 'bush' | 'rock' | 'flowers' | 'log' | 'landmark_oak' | 'chest' | 'ore';
 export interface ObjectDef { type: ObjectType; x: number; y: number; r: number; blocks?: boolean }
 export interface ResourceDef { id: string; kind: ItemKind; x: number; y: number; amount: number }
 export interface WorldDef {

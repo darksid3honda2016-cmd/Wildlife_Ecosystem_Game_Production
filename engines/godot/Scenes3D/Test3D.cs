@@ -17,7 +17,8 @@ public partial class Test3D : Node3D
     World _world = null!;
     /// <summary>Set by the main game: render this world (main scene steps it, owns input/UI/save).</summary>
     public static World? Shared;
-    const string TreeModel = "res://game_data/models/props/tree_1.glb", HutModel = "res://game_data/models/props/hut_1.glb";
+    const string TreeModel = "res://game_data/models/props/tree_1.glb", HutModel = "res://game_data/models/props/hut_1.glb",
+        RockModel = "res://game_data/models/props/rock_1.glb", ChestModel = "res://game_data/models/props/chest.glb", OreModel = "res://game_data/models/props/lava_ore.glb";
     // Orbit camera: right-drag to rotate/tilt, wheel to zoom. Yaw 0 = behind the player looking north.
     public static float CamYaw;
     float _camPitch = 0.59f, _camDist = 10.8f;
@@ -142,6 +143,12 @@ public partial class Test3D : Node3D
                     }
                     AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.25f, Height = h * 0.5f }, MaterialOverride = Mat("4a3520"), Position = W(o.Pos, h * 0.25f) });
                     AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = (float)o.R * 1.6f, Height = (float)o.R * 2.6f }, MaterialOverride = Mat(o.Type == "tree" ? "2e6334" : "1f5e3a"), Position = W(o.Pos, h * 0.65f) });
+                    break;
+                case "rock" when ResourceLoader.Exists(RockModel):
+                case "chest": case "ore":
+                    var pm = o.Type switch { "chest" => ChestModel, "ore" => OreModel, _ => RockModel };
+                    if (LoadModel(pm, o.Type == "chest" ? 0.8f : (float)o.R * (o.Type == "ore" ? 1.6f : 1.3f)) is { } rm)
+                    { rm.Position = W(o.Pos); rm.RotationDegrees = new Vector3(0, (float)((o.Pos.X * 53 + o.Pos.Y * 29) % 360), 0); }
                     break;
                 case "rock":
                     AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = (float)o.R, Height = (float)o.R * 1.2f }, MaterialOverride = Mat("8a8a84"), Position = W(o.Pos, (float)o.R * 0.3f) });

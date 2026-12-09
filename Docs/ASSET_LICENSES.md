@@ -24,3 +24,4 @@
 - `assets_source/models/{squirrel,owl,frog}.glb`: Rodin Gen-2.5 from user green sheets (generations 42a6ba55, 7faf8018, 669fb0b7).
 - `assets_source/models/{heron,owl,squirrel,frog}_rigged.glb`: Rodin rigging (bird / quadruped) with stock clips.
 - `assets_source/models/props/{hut_1,tree_1}.glb`: user-supplied (Hyper3D library), decimated (hut 2M->30k, tree 1M->8k tris).
+- `assets_source/models/props/{rock_1,lava_ore,chest}.glb`: user-supplied (Hyper3D).

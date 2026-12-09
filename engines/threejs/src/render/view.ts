@@ -85,6 +85,8 @@ export function createView(world: World) {
       case 'landmark_oak': circle(o.r + 0.25, C.oakRing, o.x, o.y, 0.39, 48); circle(o.r, C.oak, o.x, o.y, 0.4, 48); circle(o.r * 0.6, 0x2a7448, o.x - 0.3, o.y + 0.3, 0.41); break;
       case 'rock': circle(o.r, C.rock, o.x, o.y, 0.1, 7); circle(o.r * 0.55, 0xa3a39c, o.x - o.r * 0.2, o.y + o.r * 0.2, 0.11, 7); break;
       case 'bush': { const m = add(new THREE.CircleGeometry(o.r, 12), 0, o.x, o.y, 0.08, 0, new THREE.MeshBasicMaterial({ color: C.bush })); bushMeshes.set(idx, m); break; }
+      case 'chest': add(new THREE.PlaneGeometry(o.r * 1.6, o.r * 1.1), 0x8a5a2b, o.x, o.y, 0.1, 0); add(new THREE.PlaneGeometry(o.r * 1.6, o.r * 0.2), 0xd9b440, o.x, o.y, 0.11, 0); break;
+      case 'ore': circle(o.r, 0x4a3030, o.x, o.y, 0.1, 6); circle(o.r * 0.45, 0xff5a1f, o.x, o.y, 0.11, 6); break;
       case 'log': add(new THREE.PlaneGeometry(o.r * 2.4, o.r * 0.6), C.log, o.x, o.y, 0.08, 0.5); break;
       case 'flowers':
         { const dots: THREE.Mesh[] = []; for (let i = 0; i < 9; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * o.r; dots.push(circle(0.12, FLOWER_COLORS[i % 4], o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 0.06, 8)); } flowerDots.set(idx, dots); }

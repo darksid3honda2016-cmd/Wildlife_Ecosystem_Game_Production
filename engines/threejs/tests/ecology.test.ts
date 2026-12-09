@@ -58,6 +58,7 @@ describe('ecology: food depletion + regrowth', () => {
 
   it('five undisturbed minutes: visible grazing, nobody starving', () => {
     const w = createWorld(SPECIES, meadow, 11);
+    w.def.population = undefined; // fixed cast: grazing test, not population
     w.player = { x: -28, y: 18 };
     run(w, 300);
     expect(w.food.grass.size + w.food.objects.size).toBeGreaterThan(0);

@@ -165,7 +165,9 @@
               "rock",
               "flowers",
               "log",
-              "landmark_oak"
+              "landmark_oak",
+              "chest",
+              "ore"
             ]
           },
           "x": {

@@ -415,6 +415,8 @@ public partial class Main : Node2D
                 case "tree": DrawCircle(p, r, Col["tree"]); break;
                 case "landmark_oak": DrawCircle(p, r + 0.25f * Ppm, Col["oak_ring"]); DrawCircle(p, r, Col["oak"]); break;
                 case "rock": DrawCircle(p, r, Col["rock"]); break;
+                case "chest": DrawRect(new Rect2(p - new Vector2(r * 0.8f, r * 0.55f), new Vector2(r * 1.6f, r * 1.1f)), new Color("8a5a2b")); DrawRect(new Rect2(p - new Vector2(r * 0.8f, r * 0.1f), new Vector2(r * 1.6f, r * 0.2f)), new Color("d9b440")); break;
+                case "ore": DrawCircle(p, r, new Color("4a3030")); DrawCircle(p, r * 0.45f, new Color("ff5a1f")); break;
                 case "bush": DrawCircle(p, r, Col["bush"].Lerp(new Color("8a7a40"), 1 - stock)); break;
                 case "log": DrawLine(p - new Vector2(r, -r * 0.5f), p + new Vector2(r, -r * 0.5f), Col["log"], r * 0.6f); break;
                 case "flowers":
