@@ -208,7 +208,8 @@
             "enum": [
               "berries",
               "seeds",
-              "sticks"
+              "sticks",
+              "stone"
             ]
           },
           "x": {
@@ -463,6 +464,14 @@
         "checkSeconds": { "type": "number", "minimum": 1 },
         "species": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["min", "max", "birthChance"],
           "properties": { "min": { "type": "integer", "minimum": 0 }, "max": { "type": "integer", "minimum": 1 }, "birthChance": { "type": "number", "minimum": 0, "maximum": 1 } } } }
+      }
+    },
+    "camp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "workbench": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "anvil": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
       }
     },
     "companion": {

@@ -23,6 +23,7 @@ public static class Save
             ["player"] = Pt(w.Player.X, w.Player.Y),
             ["inventory"] = Counts(w.Inventory),
             ["vitals"] = new JsonObject { ["health"] = w.Vitals.Health, ["hunger"] = w.Vitals.Hunger, ["thirst"] = w.Vitals.Thirst, ["energy"] = w.Vitals.Energy, ["temp"] = w.Vitals.Temp },
+            ["tools"] = new JsonObject(w.Tools.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["campfires"] = new JsonArray(w.Campfires.Select(f => (JsonNode?)new JsonObject { ["x"] = f.X, ["y"] = f.Y, ["t"] = f.LitAt }).ToArray()),
             ["gathered"] = Counts(w.Gathered),
             ["resources"] = new JsonObject(w.Resources.Select(r => KeyValuePair.Create(r.Id, (JsonNode?)r.Amount))),
@@ -146,6 +147,9 @@ public static class Save
             w.Vitals = new Vitals { Health = V("health", 100), Hunger = V("hunger", 100), Thirst = V("thirst", 100), Energy = V("energy", 100), Temp = V("temp", 60) };
             if (w.Vitals.Health <= 0) w.Vitals.Health = 60;
         }
+        var tl = Get(d, "tools");
+        if (tl.ValueKind == JsonValueKind.Object)
+            foreach (var tp in tl.EnumerateObject()) if (Crafting.Recipes.Any(r => r.Tool == tp.Name) && tp.Value.ValueKind == JsonValueKind.Number) w.Tools[tp.Name] = Math.Clamp(tp.Value.GetDouble(), 1, 100);
         var cf = Get(d, "campfires");
         if (cf.ValueKind == JsonValueKind.Array)
             foreach (var e in cf.EnumerateArray()) if (PtOf(e) is V2 fp) w.Campfires.Add(new Campfire(fp.X, fp.Y, Num(e, "t", -1e9)));

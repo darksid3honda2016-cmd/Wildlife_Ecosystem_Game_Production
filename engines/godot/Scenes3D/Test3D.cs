@@ -437,7 +437,7 @@ public partial class Test3D : Node3D
         foreach (var r in _world.Resources)
         {
             if (r.Amount <= 0) { Add(new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.35f, Height = 0.05f }, "6b5a2a", r.Pos, 0.03f); continue; }
-            var col = r.Kind switch { "berries" => "c22b4a", "seeds" => "d9b440", _ => "a0784a" };
+            var col = r.Kind switch { "berries" => "c22b4a", "seeds" => "d9b440", "stone" => "9a9a94", _ => "a0784a" };
             if (r.Kind == "berries")
             {
                 if (LoadModel(Q + "Bushes.glb", 1.0f, false, "Bush") is { } bb) { RemoveChild(bb); _props.AddChild(bb); bb.Position = W(r.Pos); }

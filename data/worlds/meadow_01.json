@@ -91,6 +91,16 @@
       }
     }
   },
+  "camp": {
+    "workbench": [
+      -8,
+      -18
+    ],
+    "anvil": [
+      -5.6,
+      -17.8
+    ]
+  },
   "companion": {
     "id": "crythyn",
     "name": "Crythyn",
@@ -1197,6 +1207,27 @@
       "kind": "berries",
       "x": 58,
       "y": 8,
+      "amount": 3
+    },
+    {
+      "id": "stones_1",
+      "kind": "stone",
+      "x": -12,
+      "y": -17,
+      "amount": 4
+    },
+    {
+      "id": "stones_2",
+      "kind": "stone",
+      "x": 19,
+      "y": -6,
+      "amount": 3
+    },
+    {
+      "id": "stones_3",
+      "kind": "stone",
+      "x": 36,
+      "y": -12,
       "amount": 3
     }
   ],

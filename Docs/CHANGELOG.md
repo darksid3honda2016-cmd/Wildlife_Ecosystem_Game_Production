@@ -68,3 +68,6 @@
 - Survival: health, hunger, thirst, energy (sprint with Shift, exhaustion slows you), body warmth (night cold, campfire heat, hide shelter). Damage from starving/thirst/cold/heat; regen when comfortable; collapse respawns at start. E drinks at ponds / eats berries; C lights a campfire (3 sticks, burns 5 min). HUD bars top right. Saved. 6 new tests.
 - Camp near start: workbench, repair bench (anvil), grinder, tent, bedroll, axe, pickaxe, shovel, hammer, hoe (Kenney CC0) + spear, bow and arrows, fishing rod (built from shapes). Campfire model + flickering light.
 - Web build not yet updated with survival.
+
+## Godot 3.2-tools (PC)
+- Tools: craft at the camp workbench (axe, pickaxe, shovel, fishing spear, rod, bow) from sticks/stone/wood/seeds. Axe chops trees (wood), pickaxe mines rocks (stone); each tree/rock holds 3, regrows 1/min. Shovel digs roots. Rod (70%) / spear (45%) fish at ponds; cook fish at a lit campfire; eat best food first (cooked fish 40, berries 22, roots 15, raw fish 10). Tools wear 8%/use and break at 0; repair all at the anvil (1 stone + 1 wood). Stone piles added. Saved. 5 new tests (67 total). Bow crafted but no use yet.

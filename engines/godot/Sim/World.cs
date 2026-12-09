@@ -47,6 +47,11 @@ public sealed class World
     public bool Hidden;
     public Metrics Metrics = new();
     public Vitals Vitals = new();
+    /// <summary>Owned tools → durability 0..100.</summary>
+    public readonly Dictionary<string, double> Tools = new();
+    /// <summary>Wood/stone left per tree/rock object index (absent = full).</summary>
+    public readonly Dictionary<int, double> ObjectStock = new();
+    public double FishReadyAt, DigReadyAt;
     public readonly List<Campfire> Campfires = new();
     public readonly HashSet<string> Warned = new();
     /// <summary>Set by input: sprint (faster, drains energy; unavailable when exhausted).</summary>
@@ -124,6 +129,7 @@ public sealed class World
         var hide = HideAt();
         Hidden = hide != null;
         Survival.Step(this, dt);
+        Crafting.Regrow(this, dt);
 
         var threats = new List<Threat> { new("player", Player, hide?.HideStealth ?? 0) };
         // Predators that are resting/eating/drinking are not hunting; prey tolerate them.
@@ -205,9 +211,10 @@ public sealed class World
             var tooClose = planted.Any(p => p.Pos.DistanceTo(Player) < rs.Spacing);
             return new("plant", tooClose ? "Move to bare ground" : $"Plant {rs.Item}", !tooClose, Zone: z);
         }
+        if (Crafting.Available(this) is { } ta) return ta;
         if (Vitals.Thirst < 95 && Survival.NearWater(this)) return new("drink", "Drink", true);
-        if (Vitals.Hunger < 85 && Inventory.GetValueOrDefault("berries") > 0) return new("eat", "Eat berries", true);
-        return null;
+        if (Vitals.Hunger < 85 && Crafting.BestFood(this) is { } food) return new("eat", $"Eat {food.Replace('_', ' ')}", true);
+        return Crafting.Dig(this);
     }
 
     /// <summary>Perform the current context action. Returns it, or null if nothing was done.</summary>
@@ -224,7 +231,13 @@ public sealed class World
                 Events.Add("Observation hide built!");
                 break;
             case "drink": Vitals.Thirst = Math.Min(100, Vitals.Thirst + Survival.DrinkWater); Events.Add("Refreshing"); break;
-            case "eat": Inventory["berries"]--; Vitals.Hunger = Math.Min(100, Vitals.Hunger + Survival.BerryFood); Events.Add("Ate berries"); break;
+            case "eat":
+            {
+                var f = Crafting.BestFood(this)!; Inventory[f]--;
+                Vitals.Hunger = Math.Min(100, Vitals.Hunger + Crafting.FoodValue[f]); Events.Add($"Ate {f.Replace('_', ' ')}"); break;
+            }
+            case "craft_menu": break; // UI opens the crafting panel
+            case "repair": case "cook": case "chop": case "mine": case "fish": case "dig": Crafting.Do(this, a); break;
             case "plant":
                 var rs = a.Zone!.Restoration!;
                 Inventory[rs.Item]--;

@@ -44,7 +44,7 @@ public partial class Main : Node2D
     }
     static readonly Dictionary<string, Color> StateCol = new() { ["alert"] = new("ffdd33"), ["flee"] = new("ff3333"), ["stalk"] = new("ff7a00"), ["hunt_attempt"] = new("ff0055") };
     static readonly Color[] FlowerCols = { new("f2e15b"), new("e86fb0"), new("ffffff"), new("a87be0") };
-    static readonly Dictionary<string, Color> ResCol = new() { ["berries"] = new("c22b4a"), ["seeds"] = new("d9b440"), ["sticks"] = new("a0784a") };
+    static readonly Dictionary<string, Color> ResCol = new() { ["berries"] = new("c22b4a"), ["seeds"] = new("d9b440"), ["sticks"] = new("a0784a"), ["stone"] = new("9a9a94") };
 
     World _world = null!;
     Camera2D _cam = null!;
@@ -61,6 +61,44 @@ public partial class Main : Node2D
     Node2D _glow = null!;
     GameAudio _audio = null!;
     readonly List<(ProgressBar Bar, System.Func<double> Get)> _vitalBars = new();
+    PanelContainer _craft = null!;
+    VBoxContainer _craftList = null!;
+    Label _tools = null!;
+
+    void DoAct()
+    {
+        if (_craft.Visible) { _craft.Visible = false; return; }
+        if (_world.Act() is { Type: "craft_menu" }) { RefreshCraft(); _craft.Visible = true; }
+    }
+
+    void BuildCraft(CanvasLayer layer)
+    {
+        _craft = new PanelContainer { Visible = false };
+        _craft.SetAnchorsPreset(Control.LayoutPreset.Center); _craft.GrowHorizontal = _craft.GrowVertical = Control.GrowDirection.Both;
+        _craftList = new VBoxContainer { CustomMinimumSize = new Vector2(320, 0) };
+        _craft.AddChild(_craftList); layer.AddChild(_craft);
+        _tools = MakeLabel(15, Colors.White, 5);
+        _tools.SetAnchorsPreset(Control.LayoutPreset.TopRight); _tools.Position = new Vector2(-226, 150); _tools.HorizontalAlignment = HorizontalAlignment.Left;
+        layer.AddChild(_tools);
+    }
+
+    void RefreshCraft()
+    {
+        foreach (var c in _craftList.GetChildren()) c.QueueFree();
+        _craftList.AddChild(new Label { Text = "Workbench — craft a tool", HorizontalAlignment = HorizontalAlignment.Center });
+        foreach (var r in Crafting.Recipes)
+        {
+            var owned = Crafting.Has(_world, r.Tool);
+            var cost = string.Join(", ", r.Cost.Select(kv => $"{kv.Value} {kv.Key} ({_world.Inventory.GetValueOrDefault(kv.Key)})"));
+            var b = new Button { Text = owned ? $"{r.Label} — owned" : $"{r.Label}: {cost}", Disabled = !Crafting.CanCraft(_world, r), CustomMinimumSize = new Vector2(0, 40) };
+            var tool = r.Tool;
+            b.Pressed += () => { Crafting.Craft(_world, tool); RefreshCraft(); };
+            _craftList.AddChild(b);
+        }
+        var close = new Button { Text = "Close (E)", CustomMinimumSize = new Vector2(0, 36) };
+        close.Pressed += () => _craft.Visible = false;
+        _craftList.AddChild(close);
+    }
 
     void BuildVitals(CanvasLayer layer)
     {
@@ -111,7 +149,7 @@ public partial class Main : Node2D
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "3.1-survival";
+    const string Build = "3.2-tools";
     // Crythyn story beats (mirror of web ui/story.ts).
     static readonly (System.Func<string, bool> F, string Line)[] StoryOnce = {
         (e => e.StartsWith("Discovered"), "Crythyn: Every creature here has a story. Let's find them all."),
@@ -237,7 +275,7 @@ public partial class Main : Node2D
         layer.AddChild(_toast);
         _act = new Button { CustomMinimumSize = new Vector2(110, 110) };
         _act.SetAnchorsPreset(Control.LayoutPreset.BottomRight); _act.Position = new Vector2(-140, -140);
-        _act.Pressed += () => _world.Act();
+        _act.Pressed += DoAct;
         layer.AddChild(_act);
         var dbgBtn = new Button { Text = "DBG" };
         dbgBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); dbgBtn.Position = new Vector2(-70, 10);
@@ -249,7 +287,7 @@ public partial class Main : Node2D
         _help = new AcceptDialog { Title = "How to play", OkButtonText = "Start exploring", DialogText =
             "Move: WASD / arrow keys, or touch-drag.\nAction button (bottom right) or E / Space: gather, plant, build when it lights up.\n" +
             "Get close to animals to discover them. Move slowly near them; they react to you.\nFollow the objective top left. Progress saves automatically.\n" +
-            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera.\nSurvive: Shift sprints (tires you), E drinks at the pond or eats berries, C lights a campfire (3 sticks) to stay warm at night." };
+            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera.\nSurvive: Shift sprints (tires you), E drinks at the pond or eats berries, C lights a campfire (3 sticks) to stay warm at night.\nTools: craft at the camp workbench (west of start). Axe chops trees for wood, pickaxe mines rocks for stone, shovel digs roots, rod/spear fish at ponds, cook fish at a fire, repair at the anvil." };
         _help.Confirmed += () => { var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("ui", "seen_help", true); c.Save(CfgPath); };
         layer.AddChild(_help);
         _menu = new PanelContainer { Visible = false };
@@ -270,6 +308,7 @@ public partial class Main : Node2D
         box.AddChild(new Label { Text = $"Build {Build}", HorizontalAlignment = HorizontalAlignment.Center });
         layer.AddChild(_menu);
         BuildVitals(layer);
+        BuildCraft(layer);
         var menuBtn = new Button { Text = "Menu" };
         menuBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); menuBtn.Position = new Vector2(-150, 10);
         menuBtn.Pressed += () => _menu.Visible = !_menu.Visible;
@@ -312,7 +351,7 @@ public partial class Main : Node2D
                 var v = (d.Position - _stickOrigin).LimitLength(StickR);
                 _stickVec = new V2(v.X / StickR, -v.Y / StickR); break;
             case InputEventKey k when k.Pressed && !k.Echo:
-                if (k.PhysicalKeycode is Godot.Key.E or Godot.Key.Space) _world.Act();
+                if (k.PhysicalKeycode is Godot.Key.E or Godot.Key.Space) DoAct();
                 else if (k.PhysicalKeycode is Godot.Key.Quoteleft or Godot.Key.F3) _debug = !_debug;
                 else if (k.PhysicalKeycode is Godot.Key.Escape) _menu.Visible = !_menu.Visible;
                 else if (k.PhysicalKeycode is Godot.Key.C) Survival.BuildCampfire(_world);
@@ -338,6 +377,8 @@ public partial class Main : Node2D
         _light.Color = new Color(0.35f, 0.42f, 0.75f).Lerp(Colors.White, (day - 0.25f) / 0.75f);
         UpdateUi(dt);
         UpdateVitals();
+        if (_craft.Visible && !Crafting.AtWorkbench(_world)) _craft.Visible = false;
+        _tools.Text = _world.Tools.Count == 0 ? "" : "Tools\n" + string.Join("\n", _world.Tools.Select(kv => $"{kv.Key} {(int)kv.Value}%"));
         _audio.Tick(dt, _world.Daylight, _world.PlayerVel.Length);
         _fpsSum += Engine.GetFramesPerSecond(); _fpsN++;
         QueueRedraw();
