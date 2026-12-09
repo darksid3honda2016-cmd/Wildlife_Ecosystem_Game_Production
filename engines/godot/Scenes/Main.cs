@@ -349,7 +349,7 @@ public partial class Main : Node2D
         var glow = (float)_world.CompanionGlow;
         var pulse = 0.5f + 0.5f * Mathf.Sin((float)Time.GetTicksMsec() / 1000f * (2f + glow * 6f));
         DrawCircle(cp, (0.55f + 0.5f * glow) * Ppm, new Color(0.4f, 0.85f, 1f, 0.12f + glow * (0.25f + 0.25f * pulse)));
-        var ctex = Sprite("crystalshade");
+        var ctex = Sprite("crythyn");
         if (ctex != null)
         {
             var (csc, csw) = Step(cmv.Length * 30, 2.1f);

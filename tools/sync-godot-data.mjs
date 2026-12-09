@@ -12,5 +12,5 @@ cpSync(join(root, 'tests/scenarios'), join(out, 'scenarios'), { recursive: true 
 cpSync(join(root, 'assets_export/sprites'), join(out, 'sprites'), { recursive: true });
 // 3D test (S2-M4): in-game models only (fox, rabbit v2, deer).
 mkdirSync(join(out, 'models'), { recursive: true });
-for (const m of ['fox', 'rabbit', 'deer', 'player', 'player_rigged', 'fox_rigged', 'deer_rigged', 'rabbit_rigged', 'crystalshade']) cpSync(join(root, `assets_source/models/${m}.glb`), join(out, `models/${m}.glb`));
+for (const m of ['fox', 'rabbit', 'deer', 'player', 'player_rigged', 'fox_rigged', 'deer_rigged', 'rabbit_rigged', 'crythyn_rigged']) cpSync(join(root, `assets_source/models/${m}.glb`), join(out, `models/${m}.glb`));
 console.log('synced /data + /tests/scenarios + sprites -> engines/godot/game_data');

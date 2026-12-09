@@ -33,3 +33,4 @@
 - Fox, deer, rabbit rigged via Rodin (3 paid); 3D test plays state-driven animal animations.
 - Crystalshade Companion model + sprite created (Rodin, 1 paid). Not yet in gameplay.
 - 0.6.0: Crythyn companion (follow + sense undiscovered wildlife) in Godot 2D/3D and web; 52 C# / 80 web tests.
+- 0.6.1: standing Crythyn model + rig (2 paid); 3D clips by speed (sit when still, walk, run to catch up); new 2D sprite.

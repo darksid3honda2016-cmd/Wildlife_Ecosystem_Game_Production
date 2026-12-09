@@ -21,3 +21,4 @@
 | 2026-12-09 | Rabbit: keep v2 sprite in game; v3 model parked for later (3D) | v2 reads better top-down; v3 has edge artifacts | Confirmed by user |
 | 2026-12-09 | Companion: keep current Rodin model (c99657be); extra sheets kept as references only | Model already matches design | Confirmed by user |
 | 2026-12-09 | Companion name: Crythyn (assets keep file prefix 'crystalshade') | User choice | Confirmed by user |
+| 2026-12-09 | Crythyn: standing model from Crythyn sheet replaces sitting model (rigging needs neutral pose) | First rig unusable | Confirmed by user (2 paid runs) |

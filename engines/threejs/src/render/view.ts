@@ -5,7 +5,7 @@ import foxSprite from '../../../../assets_export/sprites/fox_top.png';
 import rabbitSprite from '../../../../assets_export/sprites/rabbit_top.png';
 import deerSprite from '../../../../assets_export/sprites/deer_top.png';
 import playerSprite from '../../../../assets_export/sprites/player_top.png';
-import crythynSprite from '../../../../assets_export/sprites/crystalshade_top.png';
+import crythynSprite from '../../../../assets_export/sprites/crythyn_top.png';
 import bfMonarch from '../../../../assets_export/sprites/butterfly_monarch_top.png';
 import bfMorpho from '../../../../assets_export/sprites/butterfly_morpho_top.png';
 import bfSwallowtail from '../../../../assets_export/sprites/butterfly_swallowtail_top.png';
