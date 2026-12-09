@@ -2,3 +2,8 @@
 game_data/
 export/
 *.tmp
+bin/
+obj/
+Tests/bin/
+Tests/obj/
+*.sln

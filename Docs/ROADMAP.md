@@ -10,11 +10,11 @@
 | M5 Save, stability, private test | Built + verified (57 tests, browser); hosted at https://precious-flan-bf3b90.netlify.app (public, verified 200 without login); tester round pending |
 **Stage 1 exit (2026-12-08):** M0–M4 passed on user's phone; M5 built and hosted. External tester round NOT run (no testers available) — user approved advancing anyway. Stage 1 build stays live for later testers.
 
-## Stage 2 — Godot 4.7.2 stable, GDScript (current)
+## Stage 2 — Godot 4.7.2 stable, C# (.NET) (current)
 Goal: deeper simulation, better animation/world interaction, first 3D transition test. Built against the same `/data` and `/tests/scenarios`.
 | Milestone | Scope | Status |
 |---|---|---|
-| S2-M0 Smoke test | `engines/godot` project; load `/data` JSON; headless GDScript test runner; port enough sim to pass both scenario fixtures; top-down scene with player + rabbit; touch + keyboard; Windows + web (or Android) export test | Built + verified: 9/9 Godot tests (both fixtures, RNG parity, collision, 5-seed stability), scene renders; **export pending (templates not installed)**; interactive play not yet checked by user |
+| S2-M0 Smoke test | C# sim library + xUnit (14 tests incl. both fixtures, RNG parity, collision, 5-seed stability); Godot C# scene renders; touch + keyboard | Built + verified; **export pending** (needs .NET export templates; web unsupported for C# → Android); interactive play not yet checked by user |
 | S2-M1 Parity | Full Stage 1 loop in Godot (all species, restoration, hide, objectives, save) passing all fixtures | Not started |
 | S2-M2 Deeper simulation | Scope TBD with user (candidates: food depletion + regrowth, day/night activity, population dynamics) | Not started |
 | S2-M3 Animation + interaction | Sprite animation (Blender-rendered), richer world interactions | Not started |

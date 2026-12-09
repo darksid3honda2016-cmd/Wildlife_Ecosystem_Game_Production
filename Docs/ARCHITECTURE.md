@@ -3,12 +3,14 @@
 - `/data` — engine-agnostic source of truth (species, habitats, items, worlds). Engines read only.
 - `/tests/scenarios` — engine-agnostic behavior fixtures (state → expected outcome).
 - `/engines/<engine>` — engine-specific runtime. Never shared across engines.
-## Stage 2 — Godot (`engines/godot`, GDScript)
-- `sim/` = 1:1 port of the Three.js sim rules (rng bit-identical mulberry32, geometry, env, creature FSM, world). Data via `sim/data.gd` from `res://game_data` (copied from `/data` + `/tests/scenarios` by `tools/sync-godot-data.mjs`; gitignored).
-- Sim coords meters, +y north; render `(x, -y) * 32 px`, Camera2D zoom keeps 16 m on the shorter side.
-- `scenes/main.gd`: placeholder `_draw` art, floating touch joystick (`_unhandled_input`, mouse emulates touch), WASD/arrows, E/Space, DBG/` /F3 debug.
-- Tests: `node tools/test-godot.mjs` → headless `tests/run_tests.gd` (fixtures by `kind`, parity + stability). Dev capture: `godot --path engines/godot -- --screenshot=out.png [--at=x,y] [--debug] [--sim=s]`.
-- S2-M0 scope excludes restoration, hide, objectives, save (S2-M1).
+## Stage 2 — Godot 4.7.2 C# (`engines/godot`)
+- `Sim/` = engine-free C# library (namespace `Wildlife.Sim`, no Godot references): `Defs.cs` typed data model for `/data` (System.Text.Json, camelCase), `V2` double vector, `Rng` (mulberry32, bit-identical to Three.js), `Env`, `Creature`, `World`. Same rules as the Three.js sim.
+- `Tests/Wildlife.Sim.Tests.csproj` (xUnit) compiles `Sim/**` directly and reads `/data` + `/tests/scenarios` from the repo: `dotnet test engines/godot/Tests`.
+- `Wildlife.csproj` (Godot.NET.Sdk 4.7.2, net8.0, roll-forward) excludes `Tests/**`. `nuget.config` adds the editor's local GodotSharp packages.
+- Game runtime reads `res://game_data` (synced from `/data` by `tools/sync-godot-data.mjs`; gitignored) and passes JSON text to `DataJson`.
+- `Scenes/Main.cs`: placeholder `_Draw` art, floating touch joystick (`_UnhandledInput`), WASD/arrows, E/Space, DBG/`/F3. Sim coords meters +y north → screen `(x, −y) × 32 px`, zoom keeps 16 m on the shorter side. Dev capture: `godot --path engines/godot -- --screenshot=out.png [--at=x,y] [--debug] [--sim=s]`.
+- S2-M0 excludes restoration (incl. 25 s growth), build sites, objectives, save → S2-M1.
+- **Platform note:** Godot 4.7 C# cannot export to Web (official 4.7 docs). Mobile track for Stage 2 = Android export (needs Android SDK + JDK + .NET export templates).
 
 ## Stage 1 (smoke test implemented)
 - `engines/threejs/src/sim/` — pure TS simulation (no Three.js imports), unit tested.

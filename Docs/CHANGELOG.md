@@ -17,3 +17,4 @@
 - Stage 2 approved. Godot 4.7.2 installed to %LOCALAPPDATA%\Programs\Godot\4.7.2 (+ user PATH via godot.cmd, Start Menu shortcut).
 - S2-M0: Godot project, data sync, GDScript sim port (rng parity, env, creature FSM, world), headless test runner (9/9 incl. both fixtures), top-down scene with touch/keyboard/debug, dev screenshot mode.
 - Playtest 1 fixes (0.5.1): find-every-species objective, 25 s planting growth with visible sprouts, resources moved near deer/fox, save support for growth; 60 tests.
+- Godot 4.7.2 .NET (C#) installed (SHA-512 verified), PATH switched to it. S2-M0 converted GDScript → C#: engine-free Sim library + 14 xUnit tests (both fixtures pass), Godot C# scene. GDScript port removed.

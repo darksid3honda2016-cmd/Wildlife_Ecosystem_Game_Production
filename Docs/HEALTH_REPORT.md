@@ -8,8 +8,8 @@
 | Git | 2.56.0.windows.4 |
 | Python | 3.15.2 |
 | Blender | 5.2.3 LTS — CLI verified (`blender --background --version`) |
-| Godot | 4.7.2 stable (standard, GDScript) — installed `%LOCALAPPDATA%\Programs\Godot\4.7.2` (`godot` on user PATH via godot.cmd); export templates NOT installed |
-| .NET SDK | 10.0.403 (not needed for GDScript) |
+| Godot | 4.7.2 stable **.NET (C#)** — `%LOCALAPPDATA%\Programs\Godot\4.7.2-mono` (`godot` on user PATH via godot.cmd; SHA-512 verified). Standard build kept at `…\4.7.2` (not on PATH). Export templates NOT installed |
+| .NET | SDK 10.0.403 builds Godot's net8.0 target (roll-forward) |
 | OS | Windows 11 Home |
 
 ## State

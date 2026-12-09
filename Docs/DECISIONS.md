@@ -13,3 +13,6 @@
 | 2026-12-08 | Netlify project precious-flan-bf3b90 production visibility set Public by user | Remote testers without Netlify login | Done; verified |
 | 2026-12-08 | Advance to Stage 2 (Godot) without an external tester round | No testers available; user is sole tester and approved | Confirmed by user — risk: fun/clarity unvalidated by outside players |
 | 2026-12-08 | Stage 2 uses Godot 4.7.2 stable (standard build) + GDScript | Installed build is non-.NET; GDScript avoids .NET toolchain, headless-testable | Recommendation — change only with user approval |
+| 2026-12-09 | Stage 2 language GDScript → C# (Godot 4.7.2 .NET) | User choice | Confirmed by user; GDScript port removed |
+| 2026-12-09 | C# sim as engine-free library tested with `dotnet test` (xUnit) | Fast tests without Godot; reusable logic | Implemented |
+| 2026-12-09 | Stage 2 mobile track = Android export (not web) | Godot 4.7 C# has no web export (official docs) | Recommendation — needs Android SDK + JDK + templates |
