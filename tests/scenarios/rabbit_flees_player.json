@@ -1,0 +1,16 @@
+{
+  "id": "rabbit_flees_player",
+  "description": "Rabbit at rest detects an approaching player, flees past fleeDistance, then calms and returns to idle.",
+  "species": "rabbit",
+  "seed": 1,
+  "creatureStart": { "x": 0, "y": 0 },
+  "playerStart": { "x": 0, "y": -10 },
+  "playerVelocity": { "x": 0, "y": 1 },
+  "playerMoveSeconds": 7,
+  "simulateSeconds": 20,
+  "expect": {
+    "statesVisited": ["flee", "return", "idle"],
+    "distanceFromPlayerWhenFleeEnds": ">= fleeDistance",
+    "finalState": ["idle", "roam"]
+  }
+}
