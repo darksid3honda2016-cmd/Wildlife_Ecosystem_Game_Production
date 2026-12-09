@@ -17,3 +17,4 @@
 | 2026-12-09 | C# sim as engine-free library tested with `dotnet test` (xUnit) | Fast tests without Godot; reusable logic | Implemented |
 | 2026-12-09 | Stage 2 mobile track = Android export (not web) | Godot 4.7 C# has no web export (official docs) | Recommendation — needs Android SDK + JDK + templates |
 | 2026-12-09 | Android toolchain: portable OpenJDK 17 + Android SDK in user folders; Godot .NET export templates; user accepted Android SDK license | Stage 2 mobile track | Done |
+| 2026-12-09 | Platform tracks (option A): keep Godot C#. PC track = Godot Windows build; iPhone track = Stage 1 web build (Netlify), kept in sync via shared /data. Re-check Godot C# web export each Godot release; native iOS deferred (needs Mac + Apple Developer) | User has iPhone only (no Android, no Mac) | Confirmed by user |

@@ -20,5 +20,13 @@ Goal: deeper simulation, better animation/world interaction, first 3D transition
 | S2-M3 Animation + interaction | Sprite animation (Blender-rendered), richer world interactions | Not started |
 | S2-M4 3D transition test | One Blender glTF creature in a Godot 3D test scene; pipeline validated | Not started |
 
+### Stage 2 platform tracks (decision 2026-12-09)
+| Track | Build | Device |
+|---|---|---|
+| PC | Godot C# Windows export (`node tools/export-godot.mjs Windows`) | Dev PC |
+| iPhone | Stage 1 Three.js web build (Netlify), updated from the same `/data` | User's iPhone |
+| Android | Debug APK builds and is verified offline; no device to test | — |
+Watch item: Godot C# web export (re-check each release). Native iOS needs a Mac + Apple Developer account (applies to all later stages).
+
 ## Stage 3 Unity / Stage 4 Unreal
 Not started. Entry requires previous stage exit checklist + user approval.
