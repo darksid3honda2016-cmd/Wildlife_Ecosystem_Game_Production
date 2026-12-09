@@ -19,4 +19,4 @@ Lessons (Rodin): thin strokes outside the silhouette (whiskers) become solid fin
 - Rodin rigging (paid per character): `rodin_generate_rigging` with bone_template (human / quadruped) + stock clips (`in_place: true`). Catalog categories: human, canine, leanhooved, rodentia, bird… (free to browse).
 - 3D (Godot): clips play via the model's AnimationPlayer (looped); Test3D picks idle / walk / jog / sneak from player speed and hide state.
 - 2D: top-down walk frames are hidden under the body/hair (verified with `tools/render_anim_frames.py`), so 2D uses a procedural step (bob scale + sway, speed-scaled) for player and ground animals. `render_anim_frames.py` renders N frames of any clip (top/side) for future angled views.
-Status: player rigged. Fox/deer/rabbit rigging pending user approval (3 paid).
+Status: player + fox + deer + rabbit rigged (4 paid runs total). Test3D maps sim state → clip per species (walk for roam/seek, run for flee/hunt, eat, rest, stalk, alert where available; else idle).

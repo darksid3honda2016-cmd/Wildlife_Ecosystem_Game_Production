@@ -25,6 +25,22 @@ public partial class Test3D : Node3D
     const string AnimIdle = "human_000025", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSneak = "human_000073";
     V2 _playerLast;
     readonly Dictionary<Creature, (Node3D Node, V2 Last, float Yaw)> _views = new();
+    readonly Dictionary<Creature, AnimationPlayer> _anims = new();
+
+    /// <summary>Sim state → Rodin clip per species (rigged models). Missing states fall back to idle.</summary>
+    static readonly Dictionary<string, Dictionary<string, string>> Clips = new()
+    {
+        ["fox"] = new() { ["idle"] = "canine_000001", ["walk"] = "canine_000007", ["run"] = "canine_000002", ["feed"] = "canine_000017", ["rest"] = "canine_000026", ["stalk"] = "canine_000021" },
+        ["deer"] = new() { ["idle"] = "leanhooved_000014", ["walk"] = "leanhooved_000013", ["run"] = "leanhooved_000005", ["return"] = "leanhooved_000010", ["alert"] = "leanhooved_000007" },
+        ["rabbit"] = new() { ["idle"] = "rodentia_000008", ["walk"] = "rodentia_000019", ["run"] = "rodentia_000002", ["feed"] = "rodentia_000004" },
+    };
+    static string ClipKey(string state) => state switch
+    {
+        "roam" or "seek_food" or "seek_water" or "seek_rest" or "investigate" => "walk",
+        "flee" or "hunt_attempt" => "run",
+        "feed" or "drink" => "feed",
+        _ => state,
+    };
     double _acc;
 
     static Vector3 W(V2 p, float y = 0) => new((float)p.X, y, -(float)p.Y);
@@ -103,7 +119,8 @@ public partial class Test3D : Node3D
     void SpawnView(Creature c)
     {
         Node3D node;
-        var path = $"res://game_data/models/{c.Species.Id}.glb";
+        var rigged = $"res://game_data/models/{c.Species.Id}_rigged.glb";
+        var path = ResourceLoader.Exists(rigged) ? rigged : $"res://game_data/models/{c.Species.Id}.glb";
         if (ResourceLoader.Exists(path) && Length.TryGetValue(c.Species.Id, out var len))
         {
             var model = GD.Load<PackedScene>(path).Instantiate<Node3D>();
@@ -121,6 +138,11 @@ public partial class Test3D : Node3D
         }
         if (node.GetParent() == null) AddChild(node);
         _views[c] = (node, c.Pos, 0);
+        if (node.FindChildren("*", "AnimationPlayer", true, false).FirstOrDefault() is AnimationPlayer ap)
+        {
+            foreach (var n in ap.GetAnimationList()) ap.GetAnimation(n).LoopMode = Animation.LoopModeEnum.Linear;
+            _anims[c] = ap;
+        }
     }
 
     static Aabb Bounds(Node3D root)
@@ -154,6 +176,11 @@ public partial class Test3D : Node3D
             if (mv.Length > 1e-3) v.Yaw = Mathf.Atan2((float)mv.X, -(float)mv.Y);
             v.Node.Position = W(c.Pos, c.Flies ? 0.8f : 0);
             v.Node.Rotation = new Vector3(0, v.Yaw + YawOffset, 0);
+            if (_anims.TryGetValue(c, out var ap) && Clips.TryGetValue(c.Species.Id, out var map))
+            {
+                var clip = map.GetValueOrDefault(ClipKey(c.State)) ?? map["idle"];
+                if (ap.CurrentAnimation != clip && ap.HasAnimation(clip)) ap.Play(clip, 0.25);
+            }
             _views[c] = (v.Node, c.Pos, v.Yaw);
         }
         var pm = _world.Player - _playerLast;
