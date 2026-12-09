@@ -12,7 +12,7 @@ public partial class Test3D : Node3D
 {
     const double Fixed = 1.0 / 30;
     /// <summary>Real-world-ish body length (m) per model; models are normalized to this.</summary>
-    static readonly Dictionary<string, float> Length = new() { ["fox"] = 1.0f, ["rabbit"] = 0.45f, ["deer"] = 1.9f, ["heron"] = 1.0f, ["owl"] = 0.5f, ["squirrel"] = 0.45f, ["frog"] = 0.25f };
+    static readonly Dictionary<string, float> Length = new() { ["fox"] = 1.0f, ["rabbit"] = 0.45f, ["deer"] = 1.9f, ["heron"] = 1.2f, ["owl"] = 0.6f, ["squirrel"] = 0.55f, ["frog"] = 0.4f };
 
     World _world = null!;
     Camera3D _cam = null!;
@@ -39,7 +39,7 @@ public partial class Test3D : Node3D
         ["rabbit"] = new() { ["idle"] = "rodentia_000008", ["walk"] = "rodentia_000019", ["run"] = "rodentia_000002", ["feed"] = "rodentia_000004" },
         ["squirrel"] = new() { ["idle"] = "rodentia_000008", ["walk"] = "rodentia_000007", ["run"] = "rodentia_000002", ["feed"] = "rodentia_000004", ["alert"] = "rodentia_000014" },
         ["frog"] = new() { ["idle"] = "rodentia_000008", ["walk"] = "rodentia_000019", ["run"] = "rodentia_000002", ["alert"] = "rodentia_000014" },
-        ["heron"] = new() { ["idle"] = "bird_000004", ["walk"] = "bird_000006", ["run"] = "bird_000005", ["stalk"] = "bird_000006", ["flee"] = "bird_000001" },
+        ["heron"] = new() { ["idle"] = "bird_000004", ["walk"] = "bird_000006", ["run"] = "bird_000006", ["stalk"] = "bird_000006", ["flee"] = "bird_000001" },
         ["owl"] = new() { ["idle"] = "bird_000004", ["walk"] = "bird_000006", ["run"] = "bird_000001", ["stalk"] = "bird_000006", ["flee"] = "bird_000001" },
     };
     static string ClipKey(string state) => state switch
@@ -287,6 +287,7 @@ public partial class Test3D : Node3D
         var sim = double.Parse(args.GetValueOrDefault("sim", "2"), System.Globalization.CultureInfo.InvariantCulture);
         var mv = args.ContainsKey("walk") ? new V2(0.6, 0) : V2.Zero;
         for (int i = 0; i < sim / Fixed; i++) { _world.Step(Fixed, mv); UpdateViews(); }
+        if (args.ContainsKey("dbg")) foreach (var c in _world.Creatures) GD.Print($"DBG {c.Id} {c.Pos.X:F1},{c.Pos.Y:F1} {c.State} {(_anims.TryGetValue(c, out var ap) ? ap.CurrentAnimation : "-")}");
         for (int f = 0; f < 6; f++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(outPath);
