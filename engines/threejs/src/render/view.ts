@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { restorationProgress, growthOf, daylight, companionVisualGlow, type World } from '../sim/world';
 import type { ObjectDef } from '../sim/worldDef';
 import foxSprite from '../../../../assets_export/sprites/fox_top.png';
+import heronSprite from '../../../../assets_export/sprites/heron_top.png';
+import owlSprite from '../../../../assets_export/sprites/owl_top.png';
+import frogSprite from '../../../../assets_export/sprites/frog_top.png';
+import squirrelSprite from '../../../../assets_export/sprites/squirrel_top.png';
 import rabbitSprite from '../../../../assets_export/sprites/rabbit_top.png';
 import deerSprite from '../../../../assets_export/sprites/deer_top.png';
 import playerSprite from '../../../../assets_export/sprites/player_top.png';
@@ -157,7 +161,7 @@ export function createView(world: World) {
   const WING_COLORS = [0xf5a623, 0x7fc8ff, 0xffe066, 0xe87de8];
   // Top-down sprites rendered from Blender/Rodin models (nose = +Y). Side length in meters.
   const SPRITES: Record<string, { url: string; size: number }> = {
-    fox: { url: foxSprite, size: 1.8 }, rabbit: { url: rabbitSprite, size: 1.1 }, deer: { url: deerSprite, size: 2.2 },
+    fox: { url: foxSprite, size: 1.8 }, heron: { url: heronSprite, size: 1.8 }, owl: { url: owlSprite, size: 1.3 }, frog: { url: frogSprite, size: 0.7 }, squirrel: { url: squirrelSprite, size: 0.9 }, rabbit: { url: rabbitSprite, size: 1.1 }, deer: { url: deerSprite, size: 2.2 },
   };
   BUTTERFLY_VARIANTS.forEach((url, i) => (SPRITES[`butterfly_${i}`] = { url, size: 0.8 }));
   const texLoader = new THREE.TextureLoader();

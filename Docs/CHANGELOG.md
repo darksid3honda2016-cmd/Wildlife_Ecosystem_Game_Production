@@ -49,3 +49,4 @@
 - East area: reed pond, east woods, reed bed restoration, pond hide. New species (placeholder art): frog, heron (hunts frogs), squirrel, owl (night). 4 new objectives.
 - Crythyn story lines at milestones (first discovery, first birth, food shortage, restoration, hide built, all done) and at nightfall.
 - Save: creature position check relaxed (animals at water edge kept position).
+- Sprites for heron, owl, frog, squirrel: cut from user-supplied character sheets (`assets_source/refs/*_sheet.png`, back view) via `tools/sheet_to_sprite.py`, then toonified.

@@ -25,7 +25,7 @@ public partial class Main : Node2D
         ["rabbit"] = (0.3f, new("d8c8a8")), ["deer"] = (0.55f, new("9a6a3c")), ["fox"] = (0.4f, new("d8641e")), ["butterfly"] = (0.18f, new("e87de8")), ["frog"] = (0.22f, new("4f9a3a")), ["heron"] = (0.45f, new("8a96a8")), ["squirrel"] = (0.25f, new("a0522d")), ["owl"] = (0.38f, new("6b5236")),
     };
     /// <summary>Top-down sprites rendered from Blender/Rodin models (nose = up). Side length in meters.</summary>
-    static readonly Dictionary<string, float> SpriteSize = new() { ["fox"] = 1.8f, ["rabbit"] = 1.1f, ["deer"] = 2.2f, ["butterfly"] = 0.8f };
+    static readonly Dictionary<string, float> SpriteSize = new() { ["fox"] = 1.8f, ["rabbit"] = 1.1f, ["deer"] = 2.2f, ["butterfly"] = 0.8f, ["heron"] = 1.8f, ["owl"] = 1.3f, ["frog"] = 0.7f, ["squirrel"] = 0.9f };
     static readonly string[] ButterflyVariants = { "monarch", "morpho", "swallowtail", "peacock", "tiger" };
     readonly Dictionary<string, Texture2D?> _sprites = new();
     readonly Dictionary<string, (V2 Last, V2 Face)> _facing = new();
@@ -64,7 +64,7 @@ public partial class Main : Node2D
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "2.3-east";
+    const string Build = "2.4-sprites";
     // Crythyn story beats (mirror of web ui/story.ts).
     static readonly (System.Func<string, bool> F, string Line)[] StoryOnce = {
         (e => e.StartsWith("Discovered"), "Crythyn: Every creature here has a story. Let's find them all."),
