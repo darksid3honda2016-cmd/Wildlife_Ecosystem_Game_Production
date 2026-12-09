@@ -25,4 +25,5 @@ export interface WorldDef {
   objectives: ObjectiveDef[];
   ecology?: EcologyDef;
   dayNight?: { dayLengthSeconds: number; startHour: number };
+  companion?: { id: string; name: string; followDistance: number; maxSpeed: number; senseRange: number };
 }

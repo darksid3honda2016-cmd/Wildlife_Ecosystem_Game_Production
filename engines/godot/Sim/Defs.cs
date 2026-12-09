@@ -58,6 +58,7 @@ public sealed class WorldDef
     public List<ObjectiveDef> Objectives { get; set; } = new();
     public EcologyDef? Ecology { get; set; }
     public DayNightDef? DayNight { get; set; }
+    public CompanionDef? Companion { get; set; }
 }
 public sealed class BoundsDef { public double MinX { get; set; } public double MinY { get; set; } public double MaxX { get; set; } public double MaxY { get; set; } }
 public sealed class ShapeDef
@@ -76,6 +77,7 @@ public sealed class ZoneDef
     public Dictionary<string, double>? Habitat { get; set; }
     public RestorationDef? Restoration { get; set; }
 }
+public sealed class CompanionDef { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public double FollowDistance { get; set; } = 1.6; public double MaxSpeed { get; set; } = 6; public double SenseRange { get; set; } = 14; }
 public sealed class DayNightDef { public double DayLengthSeconds { get; set; } = 480; public double StartHour { get; set; } = 8; }
 public sealed class EcologyDef
 {

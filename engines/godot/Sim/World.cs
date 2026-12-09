@@ -47,6 +47,12 @@ public sealed class World
     public bool Hidden;
     public Metrics Metrics = new();
     public readonly Ecology Food;
+
+    // ---------- companion (follows player; wildlife ignores it) ----------
+    public V2 CompanionPos;
+    /// <summary>0–1: how close the nearest undiscovered species is (1 = right here, 0 = none in sense range).</summary>
+    public double CompanionGlow;
+    readonly HashSet<string> _hinted = new();
     DayNightDef Clock => Def.DayNight ?? new DayNightDef();
     /// <summary>Hour of day 0–24 from sim time.</summary>
     public double Hour => ((Clock.StartHour + Time / Clock.DayLengthSeconds * 24) % 24 + 24) % 24;
@@ -85,6 +91,7 @@ public sealed class World
             var needs = new Needs { Hunger = 0.1 + spawnRng.Next() * 0.45, Thirst = 0.1 + spawnRng.Next() * 0.45, Fatigue = 0.1 + spawnRng.Next() * 0.45 };
             Creatures.Add(new Creature($"{s.Kind}_{counts[s.Kind]}", sp, new V2(s.X, s.Y), needs));
         }
+        CompanionPos = Player + new V2(-1, -1);
         foreach (var r in Def.Resources) Resources.Add(new Resource { Id = r.Id, Kind = r.Kind, Pos = new V2(r.X, r.Y), Amount = r.Amount, Max = r.Amount });
     }
 
@@ -100,6 +107,7 @@ public sealed class World
         var prev = Player;
         Player = Env.Resolve(Player + PlayerVel * dt, PlayerRadius, prev);
         Discover();
+        StepCompanion(dt);
         var hide = HideAt();
         Hidden = hide != null;
 
@@ -265,6 +273,30 @@ public sealed class World
         var planted = Plantings.GetValueOrDefault(o.Zone ?? "")?.Count ?? 0;
         var steps = Def.Zones.FirstOrDefault(z => z.Id == o.Zone)?.Restoration?.Steps ?? 0;
         return planted < steps ? $"planted {planted}/{steps}" : $"growing {Math.Round(RestorationProgress(o.Zone ?? "") * 100)}%";
+    }
+
+    void StepCompanion(double dt)
+    {
+        var cd = Def.Companion;
+        if (cd == null) return;
+        // Trail the player at followDistance, behind their motion; catch up faster when far.
+        var away = CompanionPos - Player;
+        var d = away.Length;
+        if (d > cd.FollowDistance)
+        {
+            var target = Player + away / d * cd.FollowDistance;
+            var gap = CompanionPos.DistanceTo(target);
+            var step = Math.Min(gap, Math.Min(cd.MaxSpeed, 1.5 + gap * 2.5) * dt);
+            var prev = CompanionPos;
+            CompanionPos = Env.Resolve(CompanionPos + (target - CompanionPos) / gap * step, 0.3, prev);
+        }
+        if (CompanionPos.DistanceTo(Player) > 12) CompanionPos = Player + new V2(-1, -1); // re-join if stuck far away
+        // Sense undiscovered species.
+        double best = double.MaxValue; Creature? nearest = null;
+        foreach (var c in Creatures)
+            if (!SeenSpecies.Contains(c.Species.Id)) { var cdist = c.Pos.DistanceTo(CompanionPos); if (cdist < best) { best = cdist; nearest = c; } }
+        CompanionGlow = nearest == null || best > cd.SenseRange ? 0 : 1 - best / cd.SenseRange;
+        if (nearest != null && CompanionGlow > 0.4 && _hinted.Add(nearest.Species.Id)) Events.Add($"{cd.Name} senses something nearby…");
     }
 
     void Guard(Creature c)

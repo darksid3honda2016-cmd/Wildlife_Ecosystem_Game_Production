@@ -71,7 +71,7 @@ export function applySave(w: World, raw: unknown): LoadResult {
 
   w.time = num(d.time, 0);
   const p = pt(d.player);
-  if (p && !w.env.blocked(p, 0.45)) w.player = p;
+  if (p && !w.env.blocked(p, 0.45)) { w.player = p; w.companionPos = { x: p.x - 1, y: p.y - 1 }; }
   w.inventory = counts(d.inventory);
   w.gathered = counts(d.gathered);
   const res = counts(d.resources);

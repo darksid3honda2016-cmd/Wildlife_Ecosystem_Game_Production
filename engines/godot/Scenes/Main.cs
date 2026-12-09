@@ -340,6 +340,24 @@ public partial class Main : Node2D
             }
             else DrawCircle(p, r * Ppm, col);
         }
+        // Crythyn: cyan halo that pulses brighter/larger when an undiscovered species is near.
+        var cp = Px(_world.CompanionPos);
+        var cf = _facing.TryGetValue("__crythyn", out var cfv) ? cfv : (_world.CompanionPos, new V2(0, 1));
+        var cmv = _world.CompanionPos - cf.Item1;
+        if (cmv.Length > 1e-3) cf.Item2 = cmv / cmv.Length;
+        _facing["__crythyn"] = (_world.CompanionPos, cf.Item2);
+        var glow = (float)_world.CompanionGlow;
+        var pulse = 0.5f + 0.5f * Mathf.Sin((float)Time.GetTicksMsec() / 1000f * (2f + glow * 6f));
+        DrawCircle(cp, (0.55f + 0.5f * glow) * Ppm, new Color(0.4f, 0.85f, 1f, 0.12f + glow * (0.25f + 0.25f * pulse)));
+        var ctex = Sprite("crystalshade");
+        if (ctex != null)
+        {
+            var (csc, csw) = Step(cmv.Length * 30, 2.1f);
+            DrawSetTransform(cp, Mathf.Atan2((float)cf.Item2.X, (float)cf.Item2.Y) + csw, new Vector2(csc, csc));
+            var cs = 0.9f * Ppm;
+            DrawTextureRect(ctex, new Rect2(-cs / 2, -cs / 2, cs, cs), false);
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
         // Player: blue ring (always readable) + character sprite turned to heading.
         var pp = Px(_world.Player);
         var pf = _facing.TryGetValue("__player", out var pfv) ? pfv : (_world.Player, new V2(0, 1));

@@ -47,6 +47,11 @@ export interface World {
   metrics: { firstSeen: Record<string, number>; objectiveAt: Record<string, number>; recoveries: number };
   tick: number;
   food: Ecology;
+  /** Companion (Crythyn): follows the player; wildlife ignores it. */
+  companionPos: Vec2;
+  /** 0–1: closeness of the nearest undiscovered species within senseRange. */
+  companionGlow: number;
+  companionHinted: string[];
 }
 
 /** Distance within which the player "discovers" a species. */
@@ -127,6 +132,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [],
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
     food: new Ecology(def),
+    companionPos: { x: playerSpawn.x - 1, y: playerSpawn.y - 1 }, companionGlow: 0, companionHinted: [],
   };
   w.env.food = w.food;
   return w;
@@ -148,6 +154,7 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   w.player.y += w.playerVel.y * dt;
   w.env.resolve(w.player, PLAYER_RADIUS, prev);
   discover(w);
+  stepCompanion(w, dt);
   w.hidden = hideAt(w) !== null;
   // Every creature is a potential threat to others by species id; stalking predators are stealthy.
   const threats: ThreatSource[] = [{ kind: 'player', pos: w.player, stealth: hideAt(w)?.hideStealth ?? 0 }];
@@ -303,6 +310,27 @@ export function objectiveStatus(w: World): { text: string; index: number; total:
 export const LANDMARK_SIGHT = 4;
 
 /** Mark zones the player enters and landmarks they come near. */
+function stepCompanion(w: World, dt: number) {
+  const cd = w.def.companion;
+  if (!cd) return;
+  const dx = w.companionPos.x - w.player.x, dy = w.companionPos.y - w.player.y, d = Math.hypot(dx, dy);
+  if (d > cd.followDistance) {
+    const t = { x: w.player.x + (dx / d) * cd.followDistance, y: w.player.y + (dy / d) * cd.followDistance };
+    const gap = dist(w.companionPos, t), step = Math.min(gap, Math.min(cd.maxSpeed, 1.5 + gap * 2.5) * dt);
+    const prev = { ...w.companionPos };
+    w.companionPos = { x: w.companionPos.x + ((t.x - w.companionPos.x) / gap) * step, y: w.companionPos.y + ((t.y - w.companionPos.y) / gap) * step };
+    w.env.resolve(w.companionPos, 0.3, prev);
+  }
+  if (dist(w.companionPos, w.player) > 12) w.companionPos = { x: w.player.x - 1, y: w.player.y - 1 };
+  let best = Infinity, nearest: Creature | null = null;
+  for (const c of w.creatures) if (!w.seenSpecies.includes(c.species.id)) { const k = dist(c.pos, w.companionPos); if (k < best) { best = k; nearest = c; } }
+  w.companionGlow = !nearest || best > cd.senseRange ? 0 : 1 - best / cd.senseRange;
+  if (nearest && w.companionGlow > 0.4 && !w.companionHinted.includes(nearest.species.id)) {
+    w.companionHinted.push(nearest.species.id);
+    w.events.push(`${cd.name} senses something nearby…`);
+  }
+}
+
 /** Recover a creature from invalid numeric state instead of crashing the session. */
 function guard(w: World, c: Creature) {
   const n = c.needs;

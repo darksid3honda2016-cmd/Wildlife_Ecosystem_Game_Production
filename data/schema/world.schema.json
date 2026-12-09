@@ -452,6 +452,39 @@
           "maximum": 24
         }
       }
+    },
+    "companion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "followDistance",
+        "maxSpeed",
+        "senseRange"
+      ],
+      "description": "Player companion: follows the player; glows toward undiscovered species. Wildlife ignores it.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "followDistance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxSpeed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "senseRange": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
     }
   },
   "$defs": {

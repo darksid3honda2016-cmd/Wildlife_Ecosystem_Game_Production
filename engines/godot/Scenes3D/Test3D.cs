@@ -21,6 +21,9 @@ public partial class Test3D : Node3D
     Node3D _player = null!;
     float _playerYaw;
     AnimationPlayer? _anim;
+    Node3D? _crythyn;
+    OmniLight3D _crythynLight = null!;
+    V2 _crLast; float _crYaw;
     /// <summary>Rodin human clips: happy idle, walking, jogging, crouched walking.</summary>
     const string AnimIdle = "human_000025", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSneak = "human_000073";
     V2 _playerLast;
@@ -67,6 +70,9 @@ public partial class Test3D : Node3D
         AddChild(_cam);
         _cam.MakeCurrent();
         foreach (var c in _world.Creatures) SpawnView(c);
+        _crythyn = LoadModel("res://game_data/models/crystalshade.glb", height: 0.75f);
+        _crythynLight = new OmniLight3D { LightColor = new Color("66d9ff"), OmniRange = 3f, LightEnergy = 0.3f };
+        AddChild(_crythynLight);
         DevCapture();
     }
 
@@ -182,6 +188,16 @@ public partial class Test3D : Node3D
                 if (ap.CurrentAnimation != clip && ap.HasAnimation(clip)) ap.Play(clip, 0.25);
             }
             _views[c] = (v.Node, c.Pos, v.Yaw);
+        }
+        if (_crythyn != null)
+        {
+            var cm = _world.CompanionPos - _crLast;
+            if (cm.Length > 1e-3) _crYaw = Mathf.Atan2((float)cm.X, -(float)cm.Y);
+            _crLast = _world.CompanionPos;
+            _crythyn.Position = W(_world.CompanionPos);
+            _crythyn.Rotation = new Vector3(0, _crYaw + YawOffset, 0);
+            _crythynLight.Position = W(_world.CompanionPos, 0.6f);
+            _crythynLight.LightEnergy = 0.3f + 2.5f * (float)_world.CompanionGlow;
         }
         var pm = _world.Player - _playerLast;
         if (pm.Length > 1e-3) _playerYaw = Mathf.Atan2((float)pm.X, -(float)pm.Y);

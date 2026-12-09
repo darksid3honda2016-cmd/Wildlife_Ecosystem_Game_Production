@@ -32,3 +32,4 @@
 - 0.5.9: player rigged via Rodin (1 paid): idle/walk/jog/sneak clips in 3D test; procedural step bob/sway for 2D sprites (Godot + web); tools/render_anim_frames.py.
 - Fox, deer, rabbit rigged via Rodin (3 paid); 3D test plays state-driven animal animations.
 - Crystalshade Companion model + sprite created (Rodin, 1 paid). Not yet in gameplay.
+- 0.6.0: Crythyn companion (follow + sense undiscovered wildlife) in Godot 2D/3D and web; 52 C# / 80 web tests.

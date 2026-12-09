@@ -79,7 +79,7 @@ public static class Save
         if (Get(d, "worldId").ValueKind != JsonValueKind.String || Get(d, "worldId").GetString() != w.Def.Id) return "save is for a different world";
 
         w.Time = Num(d, "time", 0);
-        if (PtOf(Get(d, "player")) is V2 p && !w.Env.Blocked(p, World.PlayerRadius)) w.Player = p;
+        if (PtOf(Get(d, "player")) is V2 p && !w.Env.Blocked(p, World.PlayerRadius)) { w.Player = p; w.CompanionPos = p + new V2(-1, -1); }
         w.Inventory.Clear(); foreach (var kv in CountsOf(Get(d, "inventory"))) w.Inventory[kv.Key] = kv.Value;
         w.Gathered.Clear(); foreach (var kv in CountsOf(Get(d, "gathered"))) w.Gathered[kv.Key] = kv.Value;
         var res = CountsOf(Get(d, "resources"));

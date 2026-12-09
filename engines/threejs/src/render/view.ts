@@ -5,6 +5,7 @@ import foxSprite from '../../../../assets_export/sprites/fox_top.png';
 import rabbitSprite from '../../../../assets_export/sprites/rabbit_top.png';
 import deerSprite from '../../../../assets_export/sprites/deer_top.png';
 import playerSprite from '../../../../assets_export/sprites/player_top.png';
+import crythynSprite from '../../../../assets_export/sprites/crystalshade_top.png';
 import bfMonarch from '../../../../assets_export/sprites/butterfly_monarch_top.png';
 import bfMorpho from '../../../../assets_export/sprites/butterfly_morpho_top.png';
 import bfSwallowtail from '../../../../assets_export/sprites/butterfly_swallowtail_top.png';
@@ -131,6 +132,11 @@ export function createView(world: World) {
   const playerTex = new THREE.TextureLoader().load(playerSprite); playerTex.colorSpace = THREE.SRGBColorSpace;
   const playerDir = add(new THREE.PlaneGeometry(1.0, 1.0), 0, 0, 0, 0.51, 0, new THREE.MeshBasicMaterial({ map: playerTex, transparent: true }));
   let playerFace = { x: 0, y: 1 };
+  // Crythyn companion: cyan halo (glows toward undiscovered species) + sprite.
+  const crHalo = add(new THREE.CircleGeometry(1, 32), 0, 0, 0, 0.48, 0, new THREE.MeshBasicMaterial({ color: 0x66d9ff, transparent: true, opacity: 0.12 }));
+  const crTex = new THREE.TextureLoader().load(crythynSprite); crTex.colorSpace = THREE.SRGBColorSpace;
+  const crBody = add(new THREE.PlaneGeometry(0.9, 0.9), 0, 0, 0, 0.49, 0, new THREE.MeshBasicMaterial({ map: crTex, transparent: true }));
+  let crLast = { ...world.companionPos }, crFace = { x: 0, y: 1 };
   /** Procedural step for top-down sprites (walk cycles are hidden from above): bob scale + sway. */
   const step = (speed: number, phase: number) => {
     if (speed < 0.2) return { scale: 1, sway: 0 };
@@ -211,6 +217,16 @@ export function createView(world: World) {
       const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
       if (sp > 0.2) playerFace = { x: world.playerVel.x / sp, y: world.playerVel.y / sp };
       playerDir.position.set(world.player.x, world.player.y, 0.51);
+      {
+        const cp = world.companionPos, mx = cp.x - crLast.x, my = cp.y - crLast.y, md = Math.hypot(mx, my);
+        if (md > 1e-3) crFace = { x: mx / md, y: my / md };
+        crLast = { ...cp };
+        const g = world.companionGlow, pulse = 0.5 + 0.5 * Math.sin((performance.now() / 1000) * (2 + g * 6));
+        crHalo.position.set(cp.x, cp.y, 0.48); const hr = 0.55 + 0.5 * g; crHalo.scale.set(hr, hr, 1);
+        (crHalo.material as THREE.MeshBasicMaterial).opacity = 0.12 + g * (0.25 + 0.25 * pulse);
+        const cst = step(md * 60, 2.1);
+        crBody.position.set(cp.x, cp.y, 0.49); crBody.rotation.z = Math.atan2(-crFace.x, crFace.y) + cst.sway; crBody.scale.set(cst.scale, cst.scale, 1);
+      }
       const pst = step(sp, 0);
       playerDir.rotation.z = Math.atan2(-playerFace.x, playerFace.y) + pst.sway;
       playerDir.scale.set(pst.scale, pst.scale, 1);
