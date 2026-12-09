@@ -204,7 +204,19 @@ export function createView3D(world: World) {
   // Player + companion.
   const player = new THREE.Group(); scene.add(player);
   let pMixer: THREE.AnimationMixer | undefined; const pActs = new Map<string, THREE.AnimationAction>(); let pCur = '';
-  model('models/player.glb', 1.6, undefined, true).then(m => { if (!m) return; player.add(m.obj); pMixer = new THREE.AnimationMixer(m.obj); for (const a of m.gltf.animations) pActs.set(a.name, pMixer.clipAction(a)); });
+  let torchHand: THREE.Object3D | null = null;
+  let torch: THREE.Object3D | null = null, torchLight: THREE.PointLight | null = null, flame: THREE.Mesh | null = null;
+  model('models/player.glb', 1.6, undefined, true).then(async m => {
+    if (!m) return; player.add(m.obj); pMixer = new THREE.AnimationMixer(m.obj); for (const a of m.gltf.animations) pActs.set(a.name, pMixer.clipAction(a));
+    // Hand torch (CC0 Fantasy Torch Pack) on the right hand bone; flame + light flicker when lit.
+    const hand = m.obj.getObjectByName('RightHand'), t = await model('props/torch.glb', 0.75);
+    if (!hand || !t) return;
+    torchHand = hand;
+    flame = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa030 })); flame.scale.y = 1.4; flame.position.y = 0.78;
+    torchLight = new THREE.PointLight(0xffb060, 2.5, 9); torchLight.position.y = 0.7;
+    t.obj.add(flame, torchLight);
+    scene.add(t.obj); torch = t.obj; t.obj.rotation.z = 0.15;
+  });
   const crythyn = new THREE.Group(); scene.add(crythyn);
   let cMixer: THREE.AnimationMixer | undefined; const cActs = new Map<string, THREE.AnimationAction>(); let cCur = '';
   model('models/crythyn.glb', 0.75, undefined, true).then(m => { if (!m) return; crythyn.add(m.obj); cMixer = new THREE.AnimationMixer(m.obj); for (const a of m.gltf.animations) cActs.set(a.name, cMixer.clipAction(a)); });
@@ -308,6 +320,11 @@ export function createView3D(world: World) {
       const idle = sp < (pCur === 'human_000025' ? 0.6 : 0.25);
       pCur = play(pActs, pCur, idle ? 'human_000025' : world.hidden ? 'human_000073' : sp > 4.6 ? 'human_000029' : 'human_000089', idle ? 0.45 : Math.max(0.6, sp / 2.2));
       pMixer?.update(dt);
+      if (torch) {
+        torch.visible = world.torchOn;
+        if (torchHand) { player.updateMatrixWorld(true); torchHand.getWorldPosition(torch.position); torch.position.y -= 0.3; }
+        if (torchLight && flame) { torchLight.intensity = 2.3 + 0.6 * Math.sin(clock * 17) * Math.sin(clock * 11); flame.scale.y = 1.3 + 0.3 * Math.sin(clock * 23); }
+      }
       // Companion.
       const cp = world.companionPos, cmv = Math.hypot(cp.x - crLast.x, cp.y - crLast.y);
       crythyn.position.copy(W(cp)); cYaw = face(crythyn, cp.x - crLast.x, cp.y - crLast.y, cYaw);

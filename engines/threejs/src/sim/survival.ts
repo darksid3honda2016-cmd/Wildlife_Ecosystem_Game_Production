@@ -17,6 +17,7 @@ export const fireLit = (w: World, f: Campfire) => w.time - f.t < S.fireBurn;
 export function ambientTemp(w: World): number {
   let t = 30 + 40 * (daylight(w) - 0.25) / 0.75;
   if (w.hidden) t += 12;
+  if (w.torchOn) t += 6;
   for (const f of w.campfires) if (fireLit(w, f)) { const d = dist(f, w.player); if (d < S.fireRange) t += 45 * (1 - d / S.fireRange); }
   return t;
 }
@@ -30,6 +31,7 @@ function warn(w: World, key: string, on: boolean, text: string) {
 }
 
 export function stepSurvival(w: World, dt: number) {
+  if (!w.torchManual) w.torchOn = daylight(w) < 0.5;
   const v = w.vitals, speed = Math.hypot(w.playerVel.x, w.playerVel.y);
   v.hunger = Math.max(0, v.hunger - S.hungerRate * dt);
   v.thirst = Math.max(0, v.thirst - S.thirstRate * dt * (v.temp > S.hotAbove ? 2 : 1));
@@ -147,3 +149,5 @@ export function doAction(w: World, type: string) {
     case 'dig': w.digReadyAt = w.time + T.digCooldown; add(w, 'roots'); wear(w, 'shovel'); w.events.push('Dug up edible roots'); break;
   }
 }
+
+export function toggleTorch(w: World) { w.torchManual = true; w.torchOn = !w.torchOn; w.events.push(w.torchOn ? 'Torch lit' : 'Torch out'); }

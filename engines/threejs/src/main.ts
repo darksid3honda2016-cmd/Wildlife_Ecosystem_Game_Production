@@ -6,11 +6,11 @@ import { createView3D, cameraRelative } from './render/view3d';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 import { createAudio, sfxForEvent } from './ui/audio';
-import { RECIPES, craft, canCraft, atWorkbench, buildCampfire, S } from './sim/survival';
+import { RECIPES, craft, canCraft, atWorkbench, buildCampfire, toggleTorch, S } from './sim/survival';
 import { createStory } from './ui/story';
 const story = createStory();
 
-const BUILD = '0.9.1-smooth';
+const BUILD = '0.9.2-torch';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------
@@ -159,9 +159,10 @@ tap('craftclose', () => overlay('craft', false));
 $('m_view').textContent = `View: ${use3d ? '3D' : '2D'}`;
 tap('m_view', () => { try { localStorage.setItem(VIEW_KEY, use3d ? '2d' : '3d'); } catch { /* ignore */ } save(); location.reload(); });
 tap('firebtn', () => buildCampfire(world));
+tap('torchbtn', () => toggleTorch(world));
 let sprintTouch = false, sprintKey = false;
 $('sprintbtn').addEventListener('pointerdown', e => { e.stopPropagation(); sprintTouch = !sprintTouch; $('sprintbtn').classList.toggle('on', sprintTouch); });
-addEventListener('keydown', e => { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') sprintKey = true; if (e.code === 'KeyC' && !e.repeat) buildCampfire(world); });
+addEventListener('keydown', e => { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') sprintKey = true; if (e.code === 'KeyC' && !e.repeat) buildCampfire(world); if (e.code === 'KeyT' && !e.repeat) toggleTorch(world); });
 addEventListener('keyup', e => { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') sprintKey = false; });
 setInterval(() => { world.sprint = sprintKey || sprintTouch; }, 50);
 const soundBtn = $('m_sound');

@@ -49,6 +49,9 @@ export interface World {
   warned: Set<string>;
   /** Input: sprint held. */
   sprint: boolean;
+  /** Hand torch: auto at dusk unless toggled. */
+  torchOn: boolean;
+  torchManual: boolean;
   /** Owned tools → durability 0..100. */
   tools: Record<string, number>;
   /** Wood/stone left per tree/rock object index (absent = full). */
@@ -152,7 +155,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     creatures,
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
     inventory: {}, rand: makeRng(seed), speciesDefs: species, popT: 0, time: 0, discovered: [],
-    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [], vitals: newVitals(), campfires: [], warned: new Set(), sprint: false, tools: {}, objectStock: {}, fishReadyAt: 0, digReadyAt: 0,
+    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [], vitals: newVitals(), campfires: [], warned: new Set(), sprint: false, torchOn: false, torchManual: false, tools: {}, objectStock: {}, fishReadyAt: 0, digReadyAt: 0,
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
     food: new Ecology(def),
     companionPos: { x: playerSpawn.x - 1, y: playerSpawn.y - 1 }, companionGlow: 0, companionHinted: [],

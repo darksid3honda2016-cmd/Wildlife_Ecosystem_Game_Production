@@ -1,0 +1,1 @@
+Torch: "3D Torch" (low-poly), OpenGameArt, CC0 - https://opengameart.org/content/3d-torch . Materials set to wood/coal colours on export.

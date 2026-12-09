@@ -27,6 +27,7 @@ public static class Survival
     {
         var t = 30 + 40 * (w.Daylight - 0.25) / 0.75;
         if (w.Hidden) t += 12;
+        if (w.TorchOn) t += 6;
         foreach (var f in w.Campfires.Where(f => FireLit(w, f)))
         {
             var d = f.Pos.DistanceTo(w.Player);
@@ -39,6 +40,7 @@ public static class Survival
 
     public static void Step(World w, double dt)
     {
+        if (!w.TorchManual) w.TorchOn = w.Daylight < 0.5;
         var v = w.Vitals;
         var speed = w.PlayerVel.Length;
         v.Hunger = Math.Max(0, v.Hunger - HungerRate * dt);

@@ -81,3 +81,6 @@
 - Removed wind noise from day/night ambience (sounded like a jet/torch).
 - Bushes/flowers sunk slightly so they sit on the ground; heron/owl feet sink offset (rest-pose bounds reached below feet).
 - Web: higher-detail animal models (heron 40k tris, others 25k, 1k textures) so thin legs hold up; adaptive resolution (up to 2x, steps down if slow); smoothed follow camera.
+
+## 0.9.2-torch (web) / 3.3-torch (PC)
+- Hand torch (CC0 low-poly "3D Torch", OpenGameArt): lights itself at dusk, flickering flame + warm light (range 9 m), +6 warmth. T key / Torch button toggles.

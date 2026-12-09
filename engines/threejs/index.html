@@ -18,7 +18,7 @@
   #vitals .r{display:flex;align-items:center;gap:4px;margin:2px 0} #vitals .r span{width:46px} #vitals .b{flex:1;height:8px;background:#0007;border-radius:4px;overflow:hidden} #vitals .f{height:100%;border-radius:4px}
   #tools{position:fixed;top:calc(150px + env(safe-area-inset-top,0));right:10px;color:#fff;font-size:11px;text-shadow:0 1px 2px #000;pointer-events:none;white-space:pre;text-align:right}
   .sbtn{position:fixed;bottom:calc(40px + env(safe-area-inset-bottom,0));width:56px;height:56px;border-radius:50%;border:2px solid #fff;background:#0006;color:#fff;font-size:12px;font-weight:600}
-  #firebtn{right:122px} #sprintbtn{right:186px} #sprintbtn.on{background:#3a9be8aa}
+  #firebtn{right:122px} #sprintbtn{right:186px} #torchbtn{right:250px} #sprintbtn.on{background:#3a9be8aa}
   #craftlist button{display:block;width:100%;margin:6px 0;padding:10px;font-size:14px}
   #act{position:fixed;right:24px;bottom:calc(32px + env(safe-area-inset-bottom,0));width:88px;height:88px;border-radius:50%;border:3px solid #fff;background:#0006;color:#fff;font-size:13px;font-weight:600;opacity:.35;padding:4px;line-height:1.15}
   #act.on{opacity:1;background:#c58a1fcc}
@@ -45,6 +45,7 @@
 <button id="act"></button>
 <button id="firebtn" class="sbtn">Fire</button>
 <button id="sprintbtn" class="sbtn">Run</button>
+<button id="torchbtn" class="sbtn">Torch</button>
 <div id="vitals"></div>
 <div id="tools"></div>
 <button id="dbgbtn">DBG</button>

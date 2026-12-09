@@ -50,6 +50,21 @@ public partial class Test3D : Node3D
     string _propSig = "";
     int _baseObjects;
     int _butterflyN;
+    Node3D? _torch; OmniLight3D? _torchLight; MeshInstance3D? _torchFlame; BoneAttachment3D? _torchHand;
+
+    /// <summary>Hand torch (CC0 Fantasy Torch Pack) on the player's right hand, with flickering flame + light. Lit when World.TorchOn.</summary>
+    void AttachTorch()
+    {
+        var sk = _player.FindChildren("*", "Skeleton3D", true, false).FirstOrDefault() as Skeleton3D;
+        if (sk == null || sk.FindBone("RightHand") < 0 || LoadModel("res://game_data/models/props/torch/torch.glb", 0.75f, false) is not { } t) return;
+        _torchHand = new BoneAttachment3D { BoneName = "RightHand" };
+        sk.AddChild(_torchHand);
+        // Torch stays upright in world space at the hand (bone axes vary per rig); follows in _Process.
+        _torchFlame = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.06f, Height = 0.16f }, Position = new Vector3(0, 0.78f, 0),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(1f, 0.6f, 0.15f), EmissionEnabled = true, Emission = new Color(1f, 0.55f, 0.1f), EmissionEnergyMultiplier = 4f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded } };
+        _torchLight = new OmniLight3D { LightColor = new Color(1f, 0.68f, 0.35f), OmniRange = 9f, LightEnergy = 2.4f, ShadowEnabled = false, Position = new Vector3(0, 0.7f, 0) };
+        t.AddChild(_torchFlame); t.AddChild(_torchLight); _torch = t;
+    }
     readonly List<ShaderMaterial> _water = new();
     const string Q = "res://game_data/models/props/quaternius/";
     static readonly string[] TreeVariants = { "NormalTree_1", "NormalTree_2", "NormalTree_3", "NormalTree_4", "NormalTree_5", "MapleTree_1", "MapleTree_2", "MapleTree_3", "MapleTree_4", "MapleTree_5" };
@@ -147,6 +162,7 @@ public partial class Test3D : Node3D
             ?? LoadModel("res://game_data/models/player.glb", height: 1.6f)
             ?? new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("2b6cd6") } };
         if (_player.GetParent() == null) AddChild(_player);
+        AttachTorch();
         _anim = _player.FindChildren("*", "AnimationPlayer", true, false).FirstOrDefault() as AnimationPlayer;
         if (_anim != null)
             foreach (var n in _anim.GetAnimationList()) _anim.GetAnimation(n).LoopMode = Animation.LoopModeEnum.Linear;
@@ -542,6 +558,14 @@ public partial class Test3D : Node3D
             var clip = idle ? AnimIdle : _world.Hidden ? AnimSneak : speed > 3.2f ? AnimRun : AnimWalk;
             if (_anim.CurrentAnimation != clip && _anim.HasAnimation(clip)) _anim.Play(clip, 0.2);
             _anim.SpeedScale = clip == AnimIdle ? 0.45f : Mathf.Max(0.6f, speed / 2.2f);
+        }
+        if (_torch != null)
+        {
+            _torch.Visible = _world.TorchOn;
+            _torch.GlobalPosition = _torchHand!.GlobalPosition + new Vector3(0, -0.3f, 0); _torch.Rotation = new Vector3(0, 0, 0.15f);
+            var ms = (float)Time.GetTicksMsec();
+            _torchLight!.LightEnergy = 2.2f + 0.5f * Mathf.Sin(ms * 0.017f) * Mathf.Sin(ms * 0.011f);
+            _torchFlame!.Scale = new Vector3(1, 1f + 0.25f * Mathf.Sin(ms * 0.023f), 1);
         }
         // Third-person follow camera behind/above the player (looking north).
         var horiz = _camDist * Mathf.Cos(_camPitch);

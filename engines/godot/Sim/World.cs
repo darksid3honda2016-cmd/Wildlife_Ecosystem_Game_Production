@@ -56,6 +56,9 @@ public sealed class World
     public readonly HashSet<string> Warned = new();
     /// <summary>Set by input: sprint (faster, drains energy; unavailable when exhausted).</summary>
     public bool Sprint;
+    /// <summary>Hand torch: lights automatically at dusk unless the player toggled it.</summary>
+    public bool TorchOn, TorchManual;
+    public void ToggleTorch() { TorchManual = true; TorchOn = !TorchOn; Events.Add(TorchOn ? "Torch lit" : "Torch out"); }
     public readonly List<SpeciesDef> SpeciesDefs;
     public double PopT;
     public readonly Ecology Food;
