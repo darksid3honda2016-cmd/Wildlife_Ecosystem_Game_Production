@@ -48,6 +48,25 @@ public partial class Test3D : Node3D
     string _propSig = "";
     int _baseObjects;
     int _butterflyN;
+    const string Q = "res://game_data/models/props/quaternius/";
+    static readonly string[] TreeVariants = { "NormalTree_1", "NormalTree_2", "NormalTree_3", "NormalTree_4", "NormalTree_5", "MapleTree_1", "MapleTree_2", "MapleTree_3", "MapleTree_4", "MapleTree_5" };
+    static int Hash(V2 p) => (int)System.Math.Abs(p.X * 73.0 + p.Y * 151.0);
+    Node3D? Nature(string kind, V2 pos, float height)
+    {
+        var h = Hash(pos);
+        var (file, v) = kind switch
+        {
+            "tree" => (TreeVariants[h % TreeVariants.Length].StartsWith("Maple") ? "Maple Trees.glb" : "Trees.glb", TreeVariants[h % TreeVariants.Length]),
+            "oak" => ("Maple Trees.glb", "MapleTree_1"),
+            "bush" => ("Bushes.glb", h % 3 == 0 ? "Bush_Flowers" : "Bush"),
+            "rock" => ("Rocks.glb", $"Rock_{h % 5 + 1}"),
+            "flowers" => ("Flowers.glb", $"Flower_{h % 5 + 1}_Clump"),
+            _ => ("Grass.glb", h % 3 == 0 ? "Grass_Large_Extruded" : "Grass_Small"),
+        };
+        if (LoadModel(Q + file, height, false, v) is not { } n) return null;
+        n.Position = W(pos); n.RotationDegrees = new Vector3(0, h % 360, 0);
+        return n;
+    }
     // Trees that may block the view: faded when between camera and player.
     readonly List<(Node3D Node, List<GeometryInstance3D> Geo, float R)> _trees = new();
 
@@ -117,6 +136,7 @@ public partial class Test3D : Node3D
         AddChild(_sun);
         BuildTerrain();
         _props = new Node3D(); AddChild(_props);
+        ScatterGrass();
         _player = LoadModel("res://game_data/models/player_rigged.glb", height: 1.6f)
             ?? LoadModel("res://game_data/models/player.glb", height: 1.6f)
             ?? new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("2b6cd6") } };
@@ -155,37 +175,49 @@ public partial class Test3D : Node3D
             switch (o.Type)
             {
                 case "tree": case "landmark_oak":
-                    var h = o.Type == "tree" ? 4f : 7f;
-                    if (LoadModel(TreeModel, o.Type == "tree" ? 4.5f + (float)o.R * 1.5f : 8f, false) is { } tm)
+                    var tn = Nature(o.Type == "tree" ? "tree" : "oak", o.Pos, o.Type == "tree" ? 4.5f + (float)o.R * 1.5f : 8f)
+                        ?? LoadModel(TreeModel, o.Type == "tree" ? 4.5f + (float)o.R * 1.5f : 8f, false);
+                    if (tn != null)
                     {
-                        tm.Position = W(o.Pos); tm.RotationDegrees = new Vector3(0, (float)((o.Pos.X * 37 + o.Pos.Y * 91) % 360), 0);
-                        _trees.Add((tm, tm.FindChildren("*", "GeometryInstance3D", true, false).Cast<GeometryInstance3D>().ToList(), o.Type == "tree" ? 2.6f : 4f));
-                        break;
+                        if (tn.Position == Vector3.Zero) { tn.Position = W(o.Pos); tn.RotationDegrees = new Vector3(0, Hash(o.Pos) % 360, 0); }
+                        _trees.Add((tn, tn.FindChildren("*", "GeometryInstance3D", true, false).Cast<GeometryInstance3D>().Concat(tn is GeometryInstance3D gi ? new[] { gi } : System.Array.Empty<GeometryInstance3D>()).ToList(), o.Type == "tree" ? 2.6f : 4f));
                     }
-                    AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.25f, Height = h * 0.5f }, MaterialOverride = Mat("4a3520"), Position = W(o.Pos, h * 0.25f) });
-                    AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = (float)o.R * 1.6f, Height = (float)o.R * 2.6f }, MaterialOverride = Mat(o.Type == "tree" ? "2e6334" : "1f5e3a"), Position = W(o.Pos, h * 0.65f) });
                     break;
-                case "rock" when ResourceLoader.Exists(RockModel):
-                case "chest": case "ore":
-                    var pm = o.Type switch { "chest" => ChestModel, "ore" => OreModel, _ => RockModel };
-                    if (LoadModel(pm, o.Type == "chest" ? 0.8f : (float)o.R * (o.Type == "ore" ? 1.6f : 1.3f), false) is { } rm)
-                    { rm.Position = W(o.Pos); rm.RotationDegrees = new Vector3(0, (float)((o.Pos.X * 53 + o.Pos.Y * 29) % 360), 0); }
+                case "chest":
+                    if (LoadModel(ChestModel, 0.8f, false) is { } cm) { cm.Position = W(o.Pos); cm.RotationDegrees = new Vector3(0, Hash(o.Pos) % 360, 0); }
                     break;
-                case "rock":
-                    AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = (float)o.R, Height = (float)o.R * 1.2f }, MaterialOverride = Mat("8a8a84"), Position = W(o.Pos, (float)o.R * 0.3f) });
-                    break;
-                case "bush":
-                    AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = (float)o.R, Height = (float)o.R * 1.3f }, MaterialOverride = Mat("2f6a2c"), Position = W(o.Pos, (float)o.R * 0.5f) });
-                    break;
+                case "rock": Nature("rock", o.Pos, (float)o.R * 1.2f); break;
+                case "bush": Nature("bush", o.Pos, (float)o.R * 1.4f); break;
+                case "flowers": Nature("flowers", o.Pos, 0.5f); break;
             }
         }
     }
 
+    /// <summary>Decorative grass tufts on open meadow (deterministic; skips water, paths, damaged ground, objects).</summary>
+    void ScatterGrass()
+    {
+        var rng = new Rng(7); var b = _world.Def.Bounds;
+        for (int i = 0, placed = 0; i < 2000 && placed < 220; i++)
+        {
+            var p = new V2(b.MinX + rng.Next() * (b.MaxX - b.MinX), b.MinY + rng.Next() * (b.MaxY - b.MinY));
+            if (_world.Env.Blocked(p, 0.6) || _world.Def.Zones.Any(z => z.Type is "water" or "path" or "degraded" && Geometry.InShape(p, z.Shape, 0.5))) continue;
+            Nature("grass", p, 0.35f + (float)rng.Next() * 0.25f); placed++;
+        }
+    }
+
     /// <summary>Load a glTF model, normalized to a height (m) with feet on the ground; null if missing.</summary>
-    Node3D? LoadModel(string path, float height, bool outline = true)
+    Node3D? LoadModel(string path, float height, bool outline = true, string? variant = null)
     {
         if (!ResourceLoader.Exists(path)) return null;
         var model = GD.Load<PackedScene>(path).Instantiate<Node3D>();
+        if (variant != null && model.FindChild(variant, true, false) is Node3D v)
+        {
+            // Pack files hold several variants side by side: keep one, with its accumulated transform, at the origin.
+            var xf = v.Transform; for (var p = v.GetParent() as Node3D; p != null; p = p.GetParent() as Node3D) xf = p.Transform * xf;
+            v.GetParent().RemoveChild(v); model.Free();
+            v.Transform = new Transform3D(xf.Basis, Vector3.Zero);
+            model = new Node3D(); model.AddChild(v); // wrapper keeps the variant's own scale/rotation when we rescale
+        }
         var node = new Node3D(); node.AddChild(model); AddChild(node);
         var aabb = Bounds(model);
         var s = height / aabb.Size.Y;
@@ -295,7 +327,11 @@ public partial class Test3D : Node3D
         {
             if (r.Amount <= 0) { Add(new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.35f, Height = 0.05f }, "6b5a2a", r.Pos, 0.03f); continue; }
             var col = r.Kind switch { "berries" => "c22b4a", "seeds" => "d9b440", _ => "a0784a" };
-            if (r.Kind == "berries") Add(new SphereMesh { Radius = 0.55f, Height = 0.8f }, "2f6b2a", r.Pos, 0.35f);
+            if (r.Kind == "berries")
+            {
+                if (LoadModel(Q + "Bushes.glb", 1.0f, false, "Bush") is { } bb) { RemoveChild(bb); _props.AddChild(bb); bb.Position = W(r.Pos); }
+                else Add(new SphereMesh { Radius = 0.55f, Height = 0.8f }, "2f6b2a", r.Pos, 0.35f);
+            }
             for (int i = 0; i < r.Amount; i++)
             {
                 var o = new V2(System.Math.Cos(i * 2.1) * 0.35, System.Math.Sin(i * 2.1) * 0.35);
@@ -323,7 +359,8 @@ public partial class Test3D : Node3D
         }
         var cols = new[] { "f2e15b", "e86fb0", "ffffff", "a87be0" };
         for (int i = _baseObjects; i < _world.Def.Objects.Count; i++)
-            Add(new SphereMesh { Radius = 0.35f, Height = 0.25f }, cols[i % 4], _world.Def.Objects[i].Pos, 0.12f);
+            if (Nature("flowers", _world.Def.Objects[i].Pos, 0.5f) is { } fl) { RemoveChild(fl); _props.AddChild(fl); }
+            else Add(new SphereMesh { Radius = 0.35f, Height = 0.25f }, cols[i % 4], _world.Def.Objects[i].Pos, 0.12f);
         if (Toon) ApplyToon(_props, 1f);
         foreach (var s in _world.Def.BuildSites.Where(s => _world.Built.Contains(s.Id)))
             if (LoadModel(HutModel, 2.6f, false) is { } hut) { RemoveChild(hut); _props.AddChild(hut); hut.Position = W(s.Pos); }
