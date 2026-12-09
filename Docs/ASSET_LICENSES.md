@@ -21,3 +21,4 @@
 
 - `assets_export/sprites/{heron,owl,frog,squirrel}_top.png`: from user-supplied character sheets (user-owned).
 - `assets_source/models/heron.glb`: Rodin Gen-2.5 from user heron sheet (generation a3d9d4c4).
+- `assets_source/models/{squirrel,owl,frog}.glb`: Rodin Gen-2.5 from user green sheets (generations 42a6ba55, 7faf8018, 669fb0b7).
