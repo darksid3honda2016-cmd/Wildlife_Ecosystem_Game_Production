@@ -26,5 +26,10 @@
 - Restoration: zone `restoration` {item, steps, spacing, restoredHabitat, onComplete.addFlowers}. Progress = plantings/steps; `env.habitatAt` lerps zone habitat → restoredHabitat; fully restored zone counts as grass food; completion adds flower objects (to a per-world clone of the WorldDef — shared data never mutated).
 - Observation hide: build site with cost; standing within `hideRadius` sets `world.hidden` and gives the player threat `hideStealth` (0.85).
 - Objectives: ordered data chain in world JSON (discover / collect (lifetime gathered) / restore / build / observe (hidden + non-flying creature within range for N s)). `objectiveStatus` returns UI-agnostic text.
+- Save (M5): `sim/save.ts` versioned engine-agnostic format (SAVE_VERSION 1); `applySave` validates every field, clamps counts, ignores unknown ids / positions inside obstacles, re-derives restoration flowers. `ui/storage.ts` wraps localStorage (never throws; corrupted saves quarantined to `…save.bad.<ts>`). Autosave every 10 s, on objective/restore/build events, on pagehide/visibilitychange.
+- Simulation LOD: creatures > 22 m from player and not in an encounter → `reduced` tier (update every 3rd tick with accumulated dt). Debug shows tier. Measured: 109 creatures ≈ 0.12 ms/step (desktop Node).
+- Robustness: per-tick NaN guard resets a creature to home (counted in metrics); global error overlay saves progress and shows copyable details.
+- Discovery: first time within 9 m of a species → "Discovered: X" + HUD species count.
+- Tester metrics (local only): species first-seen times, objective completion times, avg fps, sim/render ms; ☰ → Copy test report.
 - Debug overlay (DBG button / ` / F3): per-creature state + needs, state rings, target lines.
 - HUD: objective chain (pond → oak → damaged ground → gather 3 berries), current zone, bag, contextual Gather button, pickup toast.

@@ -10,3 +10,5 @@
 - M3: fox (stalk/pounce/chase, always ends safely, cooldown, investigate, flees player), rabbit reacts to fox, 4 butterflies (flying, nectar), habitat values + suitability driving roam choice, zoneDefaults, hunt rings/lines + habitat-here readout in debug, 37 tests, fox_hunts_rabbit fixture.
 - M3 gate passed (user phone test).
 - M4: context action button (gather/plant/build), sticks + 2nd seed patch, seed planting restores the damaged patch (visible regrowth, habitat values, 4 new flower patches, rabbits/butterflies use it), observation hide (4 sticks; hidden player stealth 0.85), data-driven 6-step objective chain, toast queue, 45 tests.
+- M4 gate passed (user completed full chain on phone).
+- M5: versioned save/load + autosave + corrupted/blocked storage fallback, sim LOD tiers, NaN guard, error overlay, How-to-play card, menu (resume/help/report/new game), species discovery + HUD count, local tester report, perf timings, TESTER_GUIDE + TESTER_FEEDBACK_FORM, 57 tests.

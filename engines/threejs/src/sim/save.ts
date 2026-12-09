@@ -1,0 +1,102 @@
+import type { World } from './world';
+import { completeRestoration } from './world';
+import type { CreatureState } from './creature';
+
+/**
+ * Versioned, engine-agnostic save format (documented in Docs/DATA_SCHEMA.md).
+ * Stores only plain data keyed by stable ids — never object references.
+ */
+export const SAVE_VERSION = 1;
+
+export interface SaveData {
+  saveVersion: number;
+  worldId: string;
+  savedAt: string;
+  time: number;
+  player: { x: number; y: number };
+  inventory: Record<string, number>;
+  gathered: Record<string, number>;
+  resources: Record<string, number>;
+  plantings: Record<string, { x: number; y: number }[]>;
+  built: string[];
+  objective: number;
+  observeTime: number;
+  discovered: string[];
+  seenSpecies: string[];
+  metrics: World['metrics'];
+  creatures: { id: string; x: number; y: number; hunger: number; thirst: number; fatigue: number }[];
+}
+
+export function serialize(w: World): SaveData {
+  return {
+    saveVersion: SAVE_VERSION,
+    worldId: w.def.id,
+    savedAt: new Date().toISOString(),
+    time: w.time,
+    player: { x: w.player.x, y: w.player.y },
+    inventory: { ...w.inventory },
+    gathered: { ...w.gathered },
+    resources: Object.fromEntries(w.resources.map(r => [r.id, r.amount])),
+    plantings: structuredClone(w.plantings),
+    built: [...w.built],
+    objective: w.objective,
+    observeTime: w.observeTime,
+    discovered: [...w.discovered],
+    seenSpecies: [...w.seenSpecies],
+    metrics: structuredClone(w.metrics),
+    creatures: w.creatures.map(c => ({ id: c.id, x: c.pos.x, y: c.pos.y, ...c.needs })),
+  };
+}
+
+const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
+const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const counts = (v: unknown) => Object.fromEntries(Object.entries(obj(v)).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n >= 0)) as Record<string, number>;
+const pt = (v: unknown) => { const o = obj(v); return Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: o.x as number, y: o.y as number } : null; };
+
+export type LoadResult = { ok: true } | { ok: false; reason: string };
+
+/**
+ * Apply save data onto a freshly created world. Tolerates missing/extra fields;
+ * rejects wrong world or newer save versions. Unknown ids are ignored.
+ */
+export function applySave(w: World, raw: unknown): LoadResult {
+  const d = obj(raw);
+  if (typeof d.saveVersion !== 'number') return { ok: false, reason: 'not a save file' };
+  if (d.saveVersion > SAVE_VERSION) return { ok: false, reason: `save version ${d.saveVersion} is newer than supported ${SAVE_VERSION}` };
+  if (d.worldId !== w.def.id) return { ok: false, reason: `save is for world '${String(d.worldId)}'` };
+
+  w.time = num(d.time, 0);
+  const p = pt(d.player);
+  if (p && !w.env.blocked(p, 0.45)) w.player = p;
+  w.inventory = counts(d.inventory);
+  w.gathered = counts(d.gathered);
+  const res = counts(d.resources);
+  for (const r of w.resources) if (r.id in res) r.amount = Math.min(res[r.id], w.def.resources.find(x => x.id === r.id)?.amount ?? res[r.id]);
+
+  for (const [zoneId, list] of Object.entries(obj(d.plantings))) {
+    const z = w.def.zones.find(z => z.id === zoneId && z.restoration);
+    if (!z || !Array.isArray(list)) continue;
+    w.plantings[zoneId] = list.map(pt).filter((q): q is { x: number; y: number } => !!q).slice(0, z.restoration!.steps);
+    if (w.plantings[zoneId].length >= z.restoration!.steps) completeRestoration(w, z, true);
+  }
+  w.built = strs(d.built).filter(id => w.def.buildSites.some(s => s.id === id));
+  w.objective = Math.max(0, Math.min(w.def.objectives.length, Math.floor(num(d.objective, 0))));
+  w.observeTime = num(d.observeTime, 0);
+  w.discovered = strs(d.discovered);
+  w.seenSpecies = strs(d.seenSpecies);
+  const m = obj(d.metrics);
+  w.metrics = { firstSeen: counts(m.firstSeen), objectiveAt: counts(m.objectiveAt), recoveries: num(m.recoveries, 0) };
+
+  if (Array.isArray(d.creatures)) for (const raw of d.creatures) {
+    const s = obj(raw), c = w.creatures.find(c => c.id === s.id);
+    const q = pt(s);
+    if (!c || !q) continue;
+    if (c.species.movement.flies || !w.env.blocked(q, 0.3)) { c.pos = q; c.home = { ...q }; }
+    const clamp = (v: unknown, dflt: number) => Math.min(1, Math.max(0, num(v, dflt)));
+    c.needs = { hunger: clamp(s.hunger, c.needs.hunger), thirst: clamp(s.thirst, c.needs.thirst), fatigue: clamp(s.fatigue, c.needs.fatigue) };
+    c.state = 'idle' as CreatureState; c.target = null; c.timer = 1;
+  }
+  w.events.length = 0;
+  return { ok: true };
+}

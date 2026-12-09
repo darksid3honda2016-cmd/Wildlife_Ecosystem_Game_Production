@@ -38,7 +38,19 @@ export interface World {
   hidden: boolean;
   /** Player-facing messages produced by the sim; UI drains them. */
   events: string[];
+  /** Species ids the player has seen up close (discovery pillar). */
+  seenSpecies: string[];
+  /** Local-only session metrics for tester reports (sim seconds). */
+  metrics: { firstSeen: Record<string, number>; objectiveAt: Record<string, number>; recoveries: number };
+  tick: number;
 }
+
+/** Distance within which the player "discovers" a species. */
+export const SPECIES_SIGHT = 9;
+/** Creatures farther than this (and not in an active encounter) update at reduced rate. */
+export const LOD_FULL_RANGE = 22;
+export const LOD_REDUCED_EVERY = 3;
+const ACTIVE = new Set(['alert', 'flee', 'stalk', 'hunt_attempt', 'investigate']);
 
 export const BUILD_RANGE = 2;
 
@@ -74,6 +86,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
     inventory: {}, rand: makeRng(seed), time: 0, discovered: [],
     gathered: {}, plantings, built: [], objective: 0, observeTime: 0, hidden: false, events: [],
+    seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
   };
 }
 
@@ -95,7 +108,17 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   // Every creature is a potential threat to others by species id; stalking predators are stealthy.
   const threats: ThreatSource[] = [{ kind: 'player', pos: w.player, stealth: hideAt(w)?.hideStealth ?? 0 }];
   for (const c of w.creatures) if (c.species.prey?.length) threats.push({ kind: c.species.id, pos: c.pos, stealth: c.state === 'stalk' ? c.species.hunting?.stalkStealth ?? 0 : 0 });
-  for (const c of w.creatures) updateCreature(c, dt, threats, w.env, w.rand, w.creatures);
+  w.tick++;
+  for (const c of w.creatures) {
+    // Simulation LOD: distant, calm creatures update every Nth tick with a larger step.
+    c.tier = dist(c.pos, w.player) <= LOD_FULL_RANGE || ACTIVE.has(c.state) ? 'full' : 'reduced';
+    c.lodAcc += dt;
+    if (c.tier === 'full' || w.tick % LOD_REDUCED_EVERY === 0) {
+      updateCreature(c, c.lodAcc, threats, w.env, w.rand, w.creatures);
+      c.lodAcc = 0;
+    }
+    guard(w, c);
+  }
   updateObjectives(w, dt);
   // Same-species alarm propagation (one hop per tick).
   for (const c of w.creatures) {
@@ -168,13 +191,13 @@ export function act(w: World): Action | null {
 }
 
 /** On full restoration: wildflowers appear (new food for butterflies and rabbits). */
-function completeRestoration(w: World, z: ZoneDef) {
+export function completeRestoration(w: World, z: ZoneDef, silent = false) {
   const n = z.restoration?.onComplete?.addFlowers ?? 0, s = z.shape, r = (s.r ?? Math.min(s.w ?? 0, s.h ?? 0) / 2) * 0.55;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + 0.4;
     w.def.objects.push({ type: 'flowers', x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, r: 1.1 });
   }
-  w.events.push('Damaged ground restored!');
+  if (!silent) w.events.push('Damaged ground restored!');
 }
 
 /** Built hide the player is standing in, if any. */
@@ -202,6 +225,7 @@ function updateObjectives(w: World, dt: number) {
     }
   }
   if (done) {
+    w.metrics.objectiveAt[o.id] = w.time;
     w.objective++;
     w.events.push(w.objective >= w.def.objectives.length ? 'All objectives complete!' : 'Objective complete');
   }
@@ -222,7 +246,23 @@ export function objectiveStatus(w: World): { text: string; index: number; total:
 export const LANDMARK_SIGHT = 4;
 
 /** Mark zones the player enters and landmarks they come near. */
+/** Recover a creature from invalid numeric state instead of crashing the session. */
+function guard(w: World, c: Creature) {
+  const n = c.needs;
+  if ([c.pos.x, c.pos.y, n.hunger, n.thirst, n.fatigue].every(Number.isFinite)) return;
+  console.warn(`[sim] recovered ${c.id} from invalid state`, { ...c.pos }, { ...n });
+  c.pos = { ...c.home }; c.needs = { hunger: 0.3, thirst: 0.3, fatigue: 0.3 };
+  c.state = 'idle'; c.target = null; c.quarry = null; c.timer = 1;
+  w.metrics.recoveries++;
+}
+
 function discover(w: World) {
+  for (const c of w.creatures) {
+    if (w.seenSpecies.includes(c.species.id) || dist(c.pos, w.player) > SPECIES_SIGHT) continue;
+    w.seenSpecies.push(c.species.id);
+    w.metrics.firstSeen[c.species.id] = w.time;
+    w.events.push(`Discovered: ${c.species.displayName}`);
+  }
   const add = (id: string) => { if (!w.discovered.includes(id)) w.discovered.push(id); };
   const z = w.env.zoneAt(w.player);
   if (z) add(z.id);

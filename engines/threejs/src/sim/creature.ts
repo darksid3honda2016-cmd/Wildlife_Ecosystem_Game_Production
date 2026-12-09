@@ -34,6 +34,10 @@ export interface Creature {
   huntCooldown: number;
   /** Predator: completed hunts (all end safely; prey escapes). */
   hunts: number;
+  /** Simulation LOD tier (set by world). */
+  tier: 'full' | 'reduced';
+  /** Accumulated time for reduced-tier updates. */
+  lodAcc: number;
 }
 
 /** stealth 0–1 reduces the observer's effective detection range. */
@@ -59,7 +63,7 @@ export function createCreature(id: string, species: SpeciesDef, pos: Vec2, needs
     id, species, pos: { x: pos.x, y: pos.y }, home: { x: pos.x, y: pos.y }, state: 'idle', stateTime: 0, target: null, timer: 2,
     needs: { hunger: 0.2, thirst: 0.2, fatigue: 0.2, ...needs },
     threatPos: null, startedFleeing: false, stuck: 0, transitions: 0,
-    quarry: null, huntCooldown: 0, hunts: 0,
+    quarry: null, huntCooldown: 0, hunts: 0, tier: 'full', lodAcc: 0,
   };
 }
 

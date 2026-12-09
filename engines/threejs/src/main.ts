@@ -2,13 +2,42 @@ import { SPECIES, WORLDS } from './sim/data';
 import { createWorld, stepWorld, act, availableAction, objectiveStatus, restorationProgress } from './sim/world';
 import { createInput } from './input/input';
 import { createView } from './render/view';
+import { serialize, applySave } from './sim/save';
+import { storage } from './ui/storage';
 
+const BUILD = '0.5.0-stage1-m5';
 const $ = (id: string) => document.getElementById(id)!;
+
+// ---------- Error overlay (installed first so boot failures are visible) ----------
+const errors: string[] = [];
+function showError(msg: string) {
+  errors.push(msg);
+  try { save(); } catch { /* best effort */ }
+  $('errtext').textContent = `${BUILD}\n${navigator.userAgent}\n\n${errors.join('\n\n')}`;
+  $('err').classList.add('show');
+}
+addEventListener('error', e => showError(`${e.message}\n${e.error?.stack ?? `${e.filename}:${e.lineno}`}`));
+addEventListener('unhandledrejection', e => showError(`Unhandled: ${String(e.reason?.stack ?? e.reason)}`));
+
+// ---------- World + save ----------
 const world = createWorld(SPECIES, WORLDS.meadow_01, 42);
+let loadNote = 'New game';
+{
+  const s = storage.readSave();
+  if (s && 'error' in s) { storage.quarantine(); loadNote = 'Previous save was unreadable — started a new game'; world.events.push(loadNote); }
+  else if (s) {
+    const r = applySave(world, s.raw);
+    if (r.ok) loadNote = 'Progress loaded';
+    else { storage.quarantine(); loadNote = `Could not load save (${r.reason}) — started a new game`; world.events.push('Started a new game'); }
+  }
+}
+function save() { storage.writeSave(serialize(world)); }
 const input = createInput($('act'), $('stick'), $('knob'));
 const view = createView(world);
 const FIXED = 1 / 30; // fixed sim step; render runs per frame
 let acc = 0, last = performance.now(), fpsT = 0, frames = 0, fps = 0, toastT = 0;
+let paused = false, saveT = 0, simMs = 0, renderMs = 0, fpsSum = 0, fpsN = 0;
+const AUTOSAVE_SECONDS = 10;
 
 const ZONE_NAMES: Record<string, string> = { meadow: 'Meadow', forest: 'Forest', water: 'Pond', path: 'Path', degraded: 'Damaged ground' };
 
@@ -21,7 +50,9 @@ addEventListener('keydown', e => { if (e.code === 'Backquote' || e.code === 'F3'
 // Toast queue: sim events shown one after another.
 const toasts: string[] = [];
 function pumpToasts(dt: number) {
-  toasts.push(...world.events.splice(0));
+  const ev = world.events.splice(0);
+  if (ev.some(e => e.startsWith('Objective') || e.startsWith('All objectives') || e.includes('restored') || e.includes('built'))) save();
+  toasts.push(...ev);
   if (toastT > 0 && (toastT -= dt) > 0) return;
   const t = $('toast');
   if (toasts.length) { t.textContent = toasts.shift()!; t.classList.add('show'); toastT = 1.5; }
@@ -42,34 +73,89 @@ function hud() {
   $('zone').textContent = zoneName;
   const obj = objectiveStatus(world);
   $('obj').textContent = obj ? `${obj.index + 1}/${obj.total} · ${obj.text}` : 'Habitat restored — free play';
-  $('inv').textContent = Object.entries(world.inventory).filter(([, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'Bag empty';
+  const bag = Object.entries(world.inventory).filter(([, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'Bag empty';
+  $('inv').textContent = `${bag} | Species ${world.seenSpecies.length}/${SPECIES.length}`;
   $('debug').textContent = debugOn
-    ? `${fps} fps | tier: full\nhabitat here: ` + SPECIES.map(s => `${s.id.slice(0, 4)} ${world.env.suitability(s.habitatPreference, world.player).toFixed(2)}`).join(' ')
+    ? `${fps} fps | sim ${simMs.toFixed(2)} ms | render ${renderMs.toFixed(2)} ms | ${BUILD}\nhabitat here: ` + SPECIES.map(s => `${s.id.slice(0, 4)} ${world.env.suitability(s.habitatPreference, world.player).toFixed(2)}`).join(' ')
       + `\n` + world.creatures.map(c =>
-      `${c.id.padEnd(8)} ${c.state.padEnd(10)} H${pct(c.needs.hunger)} T${pct(c.needs.thirst)} F${pct(c.needs.fatigue)}`).join('\n')
+      `${c.id.padEnd(11)} ${c.state.padEnd(12)} H${pct(c.needs.hunger)} T${pct(c.needs.thirst)} F${pct(c.needs.fatigue)} ${c.tier}`).join('\n')
     : `${fps} fps`;
   return action?.type === 'gather' ? action.resource : null;
 }
 
+const ema = (prev: number, v: number) => prev * 0.9 + v * 0.1;
 function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  acc += dt;
-  const move = input.move();
-  while (acc >= FIXED) { stepWorld(world, FIXED, move); acc -= FIXED; }
-  if (input.consumeInteract()) doInteract();
+  if (!paused) {
+    acc += dt;
+    const move = input.move();
+    const t0 = performance.now();
+    let steps = 0;
+    while (acc >= FIXED) { stepWorld(world, FIXED, move); acc -= FIXED; steps++; }
+    if (steps) simMs = ema(simMs, (performance.now() - t0) / steps);
+    if (input.consumeInteract()) doInteract();
+    if ((saveT += dt) >= AUTOSAVE_SECONDS) { saveT = 0; save(); }
+  } else input.consumeInteract();
   pumpToasts(dt);
   frames++; fpsT += dt;
-  if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+  if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; if (!paused && !document.hidden) { fpsSum += fps; fpsN++; } }
   const near = hud();
+  const r0 = performance.now();
   view.render(dt, near?.id ?? null);
+  renderMs = ema(renderMs, performance.now() - r0);
   requestAnimationFrame(frame);
 }
+
+// ---------- Menu / help / report ----------
+function overlay(id: string, on: boolean) { $(id).classList.toggle('show', on); paused = ['menu', 'help', 'err'].some(o => $(o).classList.contains('show')); }
+for (const id of ['menu', 'help', 'err']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+const tap = (id: string, fn: () => void) => $(id).addEventListener('click', fn);
+$('menubtn').addEventListener('pointerdown', e => { e.stopPropagation(); $('menuinfo').textContent = `${loadNote}. Build ${BUILD}.`; overlay('menu', true); });
+tap('m_resume', () => overlay('menu', false));
+tap('m_help', () => { overlay('menu', false); overlay('help', true); });
+tap('helpclose', () => { storage.markHelpSeen(); overlay('help', false); });
+tap('m_new', () => {
+  if (!confirm('Erase all progress and start a new game?')) return;
+  storage.clearSave(); location.reload();
+});
+tap('m_report', async () => {
+  const text = report();
+  try { await navigator.clipboard.writeText(text); world.events.push('Test report copied'); }
+  catch { prompt('Copy this report:', text); }
+  overlay('menu', false);
+});
+tap('e_copy', async () => { try { await navigator.clipboard.writeText($('errtext').textContent ?? ''); } catch { /* ignore */ } });
+tap('e_reload', () => location.reload());
+addEventListener('keydown', e => { if (e.code === 'Escape') overlay('menu', !$('menu').classList.contains('show')); });
+
+/** Local-only tester report (never sent anywhere; the tester pastes it into the feedback form). */
+function report(): string {
+  const m = world.metrics, mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const seen = SPECIES.map(s => `${s.displayName}: ${s.id in m.firstSeen ? mmss(m.firstSeen[s.id]) : 'not found'}`).join(', ');
+  const objs = world.def.objectives.map(o => `${o.id}: ${o.id in m.objectiveAt ? mmss(m.objectiveAt[o.id]) : '—'}`).join(', ');
+  return [
+    `Wildlife Stage 1 test report — build ${BUILD} — ${new Date().toISOString()}`,
+    `Device: ${navigator.userAgent}`,
+    `Screen: ${screen.width}x${screen.height} @${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`,
+    `Play time: ${mmss(world.time)} | avg fps: ${fpsN ? Math.round(fpsSum / fpsN) : 'n/a'} | sim ${simMs.toFixed(2)} ms/step | render ${renderMs.toFixed(2)} ms`,
+    `Species first seen (play time): ${seen}`,
+    `Objectives completed at: ${objs}`,
+    `Objective now: ${objectiveStatus(world)?.text ?? 'all complete'}`,
+    `Restoration: ${Math.round(restorationProgress(world, 'degraded_patch') * 100)}% | hide built: ${world.built.length > 0}`,
+    `Sim recoveries: ${m.recoveries} | errors: ${errors.length}`,
+  ].join('\n');
+}
+
+// Save when the tab is hidden/closed (mobile browsers may kill it without warning).
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+if (!storage.seenHelp()) overlay('help', true);
 requestAnimationFrame(frame);
 
 // Dev-only debug hook: deterministic stepping for automated checks.
 if (import.meta.env.DEV) {
   (window as any).__game = {
-    world, view, toggleDebug,
+    world, view, toggleDebug, save, report, serialize: () => serialize(world),
     step(seconds: number, move = { x: 0, y: 0 }) {
       for (let t = 0; t < seconds; t += FIXED) stepWorld(world, FIXED, move);
       view.render(1, hud()?.id ?? null);

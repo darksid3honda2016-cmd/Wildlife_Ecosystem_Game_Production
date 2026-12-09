@@ -18,6 +18,18 @@
   #act.on{opacity:1;background:#c58a1fcc}
   #stick{position:fixed;width:110px;height:110px;border-radius:50%;border:2px solid #fff8;display:none;pointer-events:none}
   #knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#fff9;left:31px;top:31px}
+  #menubtn{position:fixed;top:calc(34px + env(safe-area-inset-top,0));right:52px;width:40px;height:26px;border-radius:6px;border:1px solid #fff8;background:#0005;color:#fff;font-size:16px;line-height:1}
+  #dbgbtn{right:8px}
+  .overlay{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .overlay.show{display:flex}
+  .panel{background:#1d2b1f;color:#eef3ea;border:1px solid #6a8f5c;border-radius:12px;max-width:420px;width:100%;max-height:85vh;overflow:auto;padding:18px 18px 14px;font-size:15px;line-height:1.45;box-sizing:border-box}
+  .panel h2{margin:0 0 10px;font-size:19px}
+  .panel ul{margin:6px 0 12px;padding-left:20px}
+  .panel button{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:8px;border:0;background:#c58a1f;color:#fff;font-size:15px;font-weight:600}
+  .panel button.sec{background:#3d5a3f}
+  .panel button.danger{background:#8a3b2e}
+  .panel .small{font-size:12px;opacity:.75}
+  #errtext{font:11px/1.3 monospace;white-space:pre-wrap;background:#0006;padding:8px;border-radius:6px;max-height:30vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -26,6 +38,33 @@
 <div id="debug"></div>
 <button id="act"></button>
 <button id="dbgbtn">DBG</button>
+<button id="menubtn" aria-label="Menu">&#9776;</button>
+<div id="help" class="overlay"><div class="panel">
+  <h2>How to play</h2>
+  <ul>
+    <li><b>Move:</b> touch and drag anywhere (phone) or WASD / arrow keys.</li>
+    <li><b>Action button</b> (bottom right): gather, plant or build when it lights up. Keyboard: E or Space.</li>
+    <li>Get close to animals to <b>discover</b> them. Move slowly near them; they react to you.</li>
+    <li>Follow the objective at the top left. Your progress <b>saves automatically</b>.</li>
+    <li><b>DBG</b> shows what each animal is doing and needs.</li>
+  </ul>
+  <button id="helpclose">Start exploring</button>
+</div></div>
+<div id="menu" class="overlay"><div class="panel">
+  <h2>Menu</h2>
+  <div id="menuinfo" class="small"></div>
+  <button id="m_resume">Resume</button>
+  <button id="m_help" class="sec">How to play</button>
+  <button id="m_report" class="sec">Copy test report</button>
+  <button id="m_new" class="danger">New game (erase progress)</button>
+</div></div>
+<div id="err" class="overlay"><div class="panel">
+  <h2>Something went wrong</h2>
+  <p>Your progress was saved. Please copy the details below into your feedback form, then reload.</p>
+  <div id="errtext"></div>
+  <button id="e_copy" class="sec">Copy details</button>
+  <button id="e_reload">Reload game</button>
+</div></div>
 <div id="stick"><div id="knob"></div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
