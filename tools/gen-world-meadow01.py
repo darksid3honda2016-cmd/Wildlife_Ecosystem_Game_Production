@@ -1,0 +1,55 @@
+"""One-time deterministic generator for data/worlds/meadow_01.json.
+The JSON is the source of truth; rerun only to regenerate the base layout.
+Usage: python -I tools/gen-world-meadow01.py"""
+import json, math, random, pathlib
+random.seed(1)
+B = dict(minX=-30, minY=-20, maxX=30, maxY=20)
+zones = [
+  dict(id="forest_north", type="forest", shape=dict(kind="rect", x=0, y=15, w=60, h=10),
+       habitat=dict(food=0.4, water=0.1, shelter=0.9, vegetation=0.9, safety=0.8)),
+  dict(id="forest_west", type="forest", shape=dict(kind="rect", x=-25, y=0, w=10, h=40),
+       habitat=dict(food=0.4, water=0.1, shelter=0.9, vegetation=0.9, safety=0.8)),
+  dict(id="pond", type="water", blocksPlayer=True, shape=dict(kind="circle", x=14, y=-8, r=5),
+       habitat=dict(food=0.1, water=1.0, shelter=0.1, vegetation=0.3, safety=0.4)),
+  dict(id="path_main", type="path", shape=dict(kind="rect", x=0, y=-2, w=44, h=2.2, rot=0.12)),
+  dict(id="path_branch", type="path", shape=dict(kind="rect", x=-6, y=7, w=2.2, h=16)),
+  dict(id="degraded_patch", type="degraded", shape=dict(kind="circle", x=-4, y=-12, r=5),
+       habitat=dict(food=0.1, water=0.1, shelter=0.05, vegetation=0.1, safety=0.5)),
+]
+def in_zone(x, y, t):
+  for z in zones:
+    if z["type"] != t: continue
+    s = z["shape"]
+    if s["kind"] == "circle" and math.hypot(x - s["x"], y - s["y"]) < s["r"] + 1.5: return True
+    if s["kind"] == "rect" and abs(x - s["x"]) < s["w"]/2 + 1 and abs(y - s["y"]) < s["h"]/2 + 1: return True
+  return False
+objs = [dict(type="landmark_oak", x=2, y=4, r=1.6, blocks=True)]
+def free(x, y, r):
+  if any(math.hypot(x-o["x"], y-o["y"]) < r + o["r"] + 0.6 for o in objs): return False
+  return not (in_zone(x, y, "water") or in_zone(x, y, "path") or in_zone(x, y, "degraded"))
+def scatter(t, n, area, rr, blocks):
+  placed, tries = 0, 0
+  while placed < n and tries < 2000:
+    tries += 1
+    x = random.uniform(area[0], area[2]); y = random.uniform(area[1], area[3]); r = random.uniform(*rr)
+    if free(x, y, r):
+      o = dict(type=t, x=round(x, 2), y=round(y, 2), r=round(r, 2))
+      if blocks: o["blocks"] = True
+      objs.append(o); placed += 1
+scatter("tree", 26, (-29, 10.5, 29, 19.5), (0.6, 1.0), True)
+scatter("tree", 18, (-29.5, -19.5, -20.5, 10), (0.6, 1.0), True)
+scatter("tree", 6, (-18, -18, 28, 9), (0.6, 0.9), True)
+scatter("rock", 5, (-18, -18, 28, 9), (0.5, 1.0), True)
+objs.append(dict(type="rock", x=20, y=-3, r=1.3, blocks=True))
+scatter("bush", 14, (-20, -18, 28, 10), (0.6, 1.0), False)
+scatter("flowers", 12, (-18, -18, 28, 9), (0.8, 1.4), False)
+objs.append(dict(type="log", x=-12, y=3, r=0.9))
+world = dict(schemaVersion=1, id="meadow_01", displayName="Forest Meadow", bounds=B, baseZone="meadow",
+  zones=zones, objects=objs,
+  resources=[dict(id="berry_bush_1", kind="berries", x=-10, y=-4, amount=3),
+             dict(id="berry_bush_2", kind="berries", x=8, y=6, amount=3),
+             dict(id="seed_patch_1", kind="seeds", x=-16, y=-14, amount=4)],
+  spawns=[dict(kind="player", x=0, y=-16), dict(kind="rabbit", x=6, y=-12), dict(kind="rabbit", x=-12, y=8)])
+p = pathlib.Path(__file__).resolve().parents[1] / "data/worlds/meadow_01.json"
+p.write_text(json.dumps(world, indent=2) + "\n", encoding="utf8")
+print(f"wrote {p.name}: {len(objs)} objects")

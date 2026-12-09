@@ -1,14 +1,16 @@
 // Dependency-free validator for /data against /data/schema (subset of JSON Schema:
-// type, required, properties, additionalProperties:false, enum, pattern, minimum, maximum, items).
+// type, required, properties, additionalProperties:false, enum, pattern, minimum, maximum, items, local $ref).
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const map = { species: 'species.schema.json' };
+const map = { species: 'species.schema.json', worlds: 'world.schema.json' };
 const errors = [];
 
+let rootSchema;
 function check(v, s, path) {
+  if (s.$ref) s = s.$ref.slice(2).split('/').reduce((o, k) => o[k], rootSchema);
   const t = Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v;
   if (s.type) {
     const ok = s.type === 'integer' ? Number.isInteger(v) : s.type === t;
@@ -31,6 +33,7 @@ function check(v, s, path) {
 let count = 0;
 for (const [dir, schemaFile] of Object.entries(map)) {
   const schema = JSON.parse(readFileSync(join(root, 'data/schema', schemaFile), 'utf8'));
+  rootSchema = schema;
   const d = join(root, 'data', dir);
   if (!existsSync(d)) continue;
   const ids = new Set();

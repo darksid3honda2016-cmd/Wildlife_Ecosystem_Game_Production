@@ -7,3 +7,7 @@
 | File | Schema | Content |
 |---|---|---|
 | `data/species/*.json` | `schema/species.schema.json` | One species per file |
+| `data/worlds/*.json` | `schema/world.schema.json` | Bounds, zones (circle/rect + optional habitat values), objects, resources, spawns |
+
+World coordinates: x right, y up (north), meters. Zones listed later draw/query on top. `blocksPlayer` zones and `blocks` objects are solid for player and creatures.
+`meadow_01.json` was generated once by `tools/gen-world-meadow01.py` (seeded); the JSON is the source of truth.

@@ -1,9 +1,8 @@
 import type { SpeciesDef, Vec2 } from './types';
 import { dist } from './types';
+import type { Env } from './env';
 
 export type CreatureState = 'idle' | 'roam' | 'alert' | 'flee' | 'return';
-
-export interface Bounds { minX: number; minY: number; maxX: number; maxY: number }
 
 export interface Creature {
   id: string;
@@ -21,6 +20,7 @@ export interface Creature {
 export interface ThreatSource { kind: string; pos: Vec2 }
 
 const HOME_RADIUS = 6;
+export const CREATURE_RADIUS = 0.3;
 
 export function createCreature(id: string, species: SpeciesDef, pos: Vec2): Creature {
   return { id, species, pos: { ...pos }, home: { ...pos }, state: 'idle', stateTime: 0, target: null, timer: 2, transitions: 0 };
@@ -39,11 +39,6 @@ function moveToward(c: Creature, to: Vec2, speed: number, dt: number): boolean {
   return false;
 }
 
-function clamp(c: Creature, b: Bounds) {
-  c.pos.x = Math.min(b.maxX, Math.max(b.minX, c.pos.x));
-  c.pos.y = Math.min(b.maxY, Math.max(b.minY, c.pos.y));
-}
-
 /** Nearest threat inside detect range, if any. */
 function nearestThreat(c: Creature, threats: ThreatSource[]): { t: ThreatSource; d: number } | null {
   const kinds = c.species.threats ?? [];
@@ -60,7 +55,7 @@ function nearestThreat(c: Creature, threats: ThreatSource[]): { t: ThreatSource;
  * Idle ↔ roam baseline; threat → alert → flee → return (calm) → idle.
  * stateCooldownSeconds gates non-threat transitions to prevent thrashing.
  */
-export function updateCreature(c: Creature, dt: number, threats: ThreatSource[], bounds: Bounds, rand: () => number) {
+export function updateCreature(c: Creature, dt: number, threats: ThreatSource[], env: Env, rand: () => number) {
   const sp = c.species;
   const cooldown = sp.stateCooldownSeconds ?? 1;
   c.stateTime += dt;
@@ -76,14 +71,23 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
     case 'idle':
       c.timer -= dt;
       if (c.timer <= 0 && c.stateTime >= cooldown) {
-        const a = rand() * Math.PI * 2, r = rand() * HOME_RADIUS;
-        c.target = { x: c.home.x + Math.cos(a) * r, y: c.home.y + Math.sin(a) * r };
-        setState(c, 'roam');
+        // Pick a reachable roam target; stay idle a bit longer if none found.
+        for (let i = 0; i < 6; i++) {
+          const a = rand() * Math.PI * 2, r = rand() * HOME_RADIUS;
+          const t = { x: c.home.x + Math.cos(a) * r, y: c.home.y + Math.sin(a) * r };
+          if (!env.blocked(t, CREATURE_RADIUS + 0.2)) { c.target = t; setState(c, 'roam'); break; }
+        }
+        if (c.state === 'idle') c.timer = 1;
       }
       break;
-    case 'roam':
-      if (c.target && moveToward(c, c.target, sp.movement.walkSpeed, dt)) setState(c, 'idle', 1.5 + rand() * 2.5);
+    case 'roam': {
+      const before = { ...c.pos };
+      const arrived = c.target && moveToward(c, c.target, sp.movement.walkSpeed, dt);
+      env.resolve(c.pos, CREATURE_RADIUS);
+      // Arrived, or stuck against an obstacle: settle.
+      if (arrived || dist(before, c.pos) < sp.movement.walkSpeed * dt * 0.2) setState(c, 'idle', 1.5 + rand() * 2.5);
       break;
+    }
     case 'alert':
       c.timer -= dt;
       if (!threat) setState(c, 'return', cooldown);
@@ -96,10 +100,11 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
       const before = { ...c.pos };
       c.pos.x += (dx / d) * sp.movement.runSpeed * dt;
       c.pos.y += (dy / d) * sp.movement.runSpeed * dt;
-      clamp(c, bounds);
+      env.resolve(c.pos, CREATURE_RADIUS);
       // Cornered against bounds: slide along the edge.
       if (dist(before, c.pos) < sp.movement.runSpeed * dt * 0.2) {
         c.pos.x += (-dy / d) * sp.movement.runSpeed * dt; c.pos.y += (dx / d) * sp.movement.runSpeed * dt;
+        env.resolve(c.pos, CREATURE_RADIUS);
       }
       break;
     }
@@ -108,7 +113,7 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
       if (c.timer <= 0) { c.home = { ...c.pos }; setState(c, 'idle', 1 + rand() * 2); }
       break;
   }
-  clamp(c, bounds);
+  env.resolve(c.pos, CREATURE_RADIUS);
 }
 
 function nearestAny(c: Creature, threats: ThreatSource[]): Vec2 | null {

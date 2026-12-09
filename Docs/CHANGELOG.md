@@ -4,3 +4,4 @@
 - Task 1: folder structure, Git repo, docs, species schema, rabbit data, data validator.
 - Task 2: Three.js smoke test (Vite 8.4.2, TS 7.0.2, three 0.187.0, Vitest 5.1.2): ortho top-down follow cam, keyboard + floating touch joystick + Gather button, rabbit FSM from /data, berry bush resource, debug overlay, 7 passing tests, scenario fixture, production build.
 - M0 gate passed: user confirmed smooth play on real phone.
+- M1: world layout data (schema + meadow_01: forest edges, pond, paths, damaged patch, old oak landmark, 84 objects, 3 resources, 2 rabbits); collision for player + creatures; smoothed movement; discovery objectives; contextual prompts + toast; validator $ref support; camera 0x0 window guard.

@@ -10,4 +10,7 @@
 - Fixed 30 Hz sim step; render per frame. Seeded RNG.
 - Rabbit FSM: idle ↔ roam; threat → alert → flee → return → idle. stateCooldownSeconds gates calm transitions.
 - Dev-only `window.__game` hook (step/interact) for automated checks; stripped from production build.
-- Camera: ortho, shorter screen side = 16 m.
+- Camera: ortho, shorter screen side = 16 m, clamped to world bounds; re-checks window size every frame.
+- `sim/env.ts`: collision + zone queries from WorldDef (circle push-out for trees/rocks/pond; bounds clamp).
+- `sim/world.ts`: loads WorldDef + species; player velocity smoothing; discovery tracking (zones + landmark oak).
+- HUD: objective chain (pond → oak → damaged ground → gather 3 berries), current zone, bag, contextual Gather button, pickup toast.

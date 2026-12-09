@@ -1,15 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { SPECIES } from '../src/sim/data';
+import { SPECIES, WORLDS } from '../src/sim/data';
+import { openEnv, envFromWorld } from '../src/sim/env';
 import { createCreature, updateCreature, type CreatureState } from '../src/sim/creature';
-import { createWorld, stepWorld, interact } from '../src/sim/world';
+import { createWorld, stepWorld, interact, PLAYER_RADIUS } from '../src/sim/world';
+import { CREATURE_RADIUS } from '../src/sim/creature';
 import { makeRng } from '../src/sim/rng';
 import { dist } from '../src/sim/types';
 
 const DT = 1 / 30;
 const rabbit = SPECIES.find(s => s.id === 'rabbit')!;
-const bounds = { minX: -50, minY: -50, maxX: 50, maxY: 50 };
+const bounds = openEnv({ minX: -50, minY: -50, maxX: 50, maxY: 50 });
+const meadow = WORLDS.meadow_01;
 
 describe('rabbit behavior', () => {
   it('loads from /data', () => {
@@ -70,18 +73,74 @@ describe('scenario fixtures (engine-agnostic)', () => {
   }
 });
 
-describe('world', () => {
+describe('world meadow_01', () => {
+  it('spawns player and creatures in free space', () => {
+    const w = createWorld(SPECIES, meadow, 1);
+    expect(w.env.blocked(w.player, PLAYER_RADIUS)).toBe(false);
+    expect(w.creatures.length).toBeGreaterThanOrEqual(1);
+    for (const c of w.creatures) expect(w.env.blocked(c.pos, CREATURE_RADIUS)).toBe(false);
+  });
+
+  it('resources are reachable (not inside blockers)', () => {
+    const env = envFromWorld(meadow);
+    for (const r of meadow.resources) expect(env.blocked(r, 0.3), r.id).toBe(false);
+  });
+
+  it('player cannot walk through the landmark oak', () => {
+    const w = createWorld(SPECIES, meadow, 1);
+    const oak = meadow.objects.find(o => o.type === 'landmark_oak')!;
+    w.player = { x: oak.x, y: oak.y - 5 };
+    for (let i = 0; i < 5 / DT; i++) stepWorld(w, DT, { x: 0, y: 1 });
+    expect(dist(w.player, oak)).toBeGreaterThanOrEqual(oak.r + PLAYER_RADIUS - 1e-6);
+  });
+
+  it('player cannot enter the pond', () => {
+    const w = createWorld(SPECIES, meadow, 1);
+    const pond = meadow.zones.find(z => z.type === 'water')!.shape;
+    w.player = { x: pond.x - pond.r! - 3, y: pond.y };
+    for (let i = 0; i < 6 / DT; i++) stepWorld(w, DT, { x: 1, y: 0 });
+    expect(dist(w.player, pond)).toBeGreaterThanOrEqual(pond.r! + PLAYER_RADIUS - 1e-6);
+  });
+
+  it('creatures never end up inside blockers over 120s', () => {
+    const w = createWorld(SPECIES, meadow, 3);
+    for (let i = 0; i < 120 / DT; i++) {
+      stepWorld(w, DT, { x: Math.sin(i * 0.01), y: Math.cos(i * 0.013) });
+      for (const c of w.creatures) expect(w.env.blocked(c.pos, CREATURE_RADIUS - 0.01)).toBe(false);
+    }
+  });
+
+  it('discovers pond, oak, and degraded patch when visited', () => {
+    const w = createWorld(SPECIES, meadow, 1);
+    const pond = meadow.zones.find(z => z.id === 'pond')!.shape;
+    const deg = meadow.zones.find(z => z.id === 'degraded_patch')!.shape;
+    const oak = meadow.objects.find(o => o.type === 'landmark_oak')!;
+    for (const p of [{ x: pond.x - pond.r! - 1, y: pond.y }, { x: oak.x, y: oak.y - oak.r - 2 }, { x: deg.x, y: deg.y }]) {
+      w.player = { ...p }; stepWorld(w, DT, { x: 0, y: 0 });
+    }
+    expect(w.discovered).toEqual(expect.arrayContaining(['pond', 'landmark_oak', 'degraded_patch']));
+  });
+
+  it('player accelerates smoothly (no instant full speed)', () => {
+    const w = createWorld(SPECIES, meadow, 1);
+    stepWorld(w, DT, { x: 1, y: 0 });
+    expect(Math.hypot(w.playerVel.x, w.playerVel.y)).toBeLessThan(4);
+    for (let i = 0; i < 30; i++) stepWorld(w, DT, { x: 1, y: 0 });
+    expect(Math.hypot(w.playerVel.x, w.playerVel.y)).toBeGreaterThan(3.9);
+  });
+
   it('player gathers berries only within range', () => {
-    const w = createWorld(SPECIES, 1);
-    expect(interact(w)).toBe(false);
+    const w = createWorld(SPECIES, meadow, 1);
+    expect(interact(w)).toBe(null);
     w.player = { ...w.resources[0].pos };
-    expect(interact(w)).toBe(true);
+    expect(interact(w)?.kind).toBe('berries');
     expect(w.inventory.berries).toBe(1);
   });
 
   it('player movement clamps to bounds', () => {
-    const w = createWorld(SPECIES, 1);
+    const w = createWorld(SPECIES, meadow, 1);
+    w.player = { x: 25, y: -17 };
     for (let i = 0; i < 600; i++) stepWorld(w, DT, { x: 1, y: 0 });
-    expect(w.player.x).toBe(w.bounds.maxX);
+    expect(w.player.x).toBeCloseTo(meadow.bounds.maxX - PLAYER_RADIUS, 5);
   });
 });

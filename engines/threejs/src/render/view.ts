@@ -1,64 +1,121 @@
 import * as THREE from 'three';
 import type { World } from '../sim/world';
+import type { Shape } from '../sim/worldDef';
 
-const VIEW_HEIGHT = 16; // world meters visible along the shorter screen side
+const VIEW_SHORT = 16; // world meters visible along the shorter screen side
 
-/** Top-down orthographic view. Sim (x,y) maps to render (x,y); camera looks down -z. */
+const C = {
+  meadow: 0x6aa84f, forest: 0x3d6e35, path: 0xc2a878, degraded: 0x8a7350, water: 0x3f86c6, waterRim: 0x8cc4e8,
+  tree: 0x24502a, trunk: 0x4a3520, bush: 0x2f6a2c, rock: 0x8a8a84, log: 0x6b4a2b, oak: 0x1f5e3a, oakRing: 0xe8d27a,
+  player: 0x2b6cd6, rabbit: 0xd8c8a8, berry: 0xc22b4a, seed: 0xd9b440, depleted: 0x6b5a2a, highlight: 0xffffff,
+};
+const FLOWER_COLORS = [0xf2e15b, 0xe86fb0, 0xffffff, 0xa87be0];
+
+/** Top-down orthographic view. Sim (x,y) → render (x,y); camera looks down -z. Layering via z. */
 export function createView(world: World) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x3f7a45);
+  scene.background = new THREE.Color(0x24401f);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   cam.position.z = 10;
+  const mats = new Map<number, THREE.MeshBasicMaterial>();
+  const mat = (c: number) => { let m = mats.get(c); if (!m) mats.set(c, m = new THREE.MeshBasicMaterial({ color: c })); return m; };
 
-  const b = world.bounds;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(b.maxX - b.minX, b.maxY - b.minY), new THREE.MeshBasicMaterial({ color: 0x5c9e4f }));
-  scene.add(ground);
-  const grid = new THREE.GridHelper(30, 30, 0x4d8a42, 0x4d8a42);
-  grid.rotation.x = Math.PI / 2; grid.position.z = 0.01;
-  scene.add(grid);
-
-  const disc = (r: number, color: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color }));
-    m.position.z = z; scene.add(m); return m;
+  const add = (geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rot = 0, material?: THREE.Material) => {
+    const m = new THREE.Mesh(geo, material ?? mat(color)); m.position.set(x, y, z); m.rotation.z = rot; scene.add(m); return m;
   };
+  const circle = (r: number, color: number, x: number, y: number, z: number, seg = 24) => add(new THREE.CircleGeometry(r, seg), color, x, y, z);
+  const shape = (s: Shape, color: number, z: number) => s.kind === 'circle'
+    ? circle(s.r ?? 0, color, s.x, s.y, z, 48)
+    : add(new THREE.PlaneGeometry(s.w ?? 0, s.h ?? 0), color, s.x, s.y, z, s.rot ?? 0);
 
-  const player = disc(0.45, 0x2b6cd6, 0.3);
-  const bushes = world.resources.map(r => { const m = disc(0.8, 0x2e6b2a, 0.1); m.position.set(r.pos.x, r.pos.y, 0.1); return { r, m, berries: disc(0.25, 0xc22b4a, 0.15) }; });
-  bushes.forEach(({ r, berries }) => berries.position.set(r.pos.x, r.pos.y, 0.15));
-  const creatures = world.creatures.map(c => ({ c, m: disc(0.3, 0xd8c8a8, 0.2), ring: new THREE.Mesh(new THREE.RingGeometry(0.38, 0.45, 24), new THREE.MeshBasicMaterial({ color: 0xffffff })) }));
-  creatures.forEach(({ ring }) => { ring.position.z = 0.19; scene.add(ring); });
+  const def = world.def, b = def.bounds;
+  add(new THREE.PlaneGeometry(b.maxX - b.minX, b.maxY - b.minY), C[def.baseZone], (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, 0);
+  def.zones.forEach((zn, i) => {
+    const z = 0.01 + i * 0.001;
+    if (zn.type === 'water') { const rim = { ...zn.shape, r: (zn.shape.r ?? 0) + 0.4 }; shape(rim, C.waterRim, z); shape(zn.shape, C.water, z + 0.0005); }
+    else shape(zn.shape, C[zn.type], z);
+  });
+
+  // Deterministic decoration so the layout looks the same every load.
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const zn of def.zones) if (zn.type === 'degraded') {
+    for (let i = 0; i < 14; i++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (zn.shape.r ?? 0) * 0.9;
+      add(new THREE.PlaneGeometry(0.08, 0.5), 0x5a4a30, zn.shape.x + Math.cos(a) * r, zn.shape.y + Math.sin(a) * r, 0.05, rnd() * Math.PI);
+    }
+  }
+  for (const o of def.objects) {
+    switch (o.type) {
+      case 'tree': circle(o.r * 0.35, C.trunk, o.x, o.y, 0.1); circle(o.r, C.tree, o.x, o.y, 0.4); circle(o.r * 0.6, 0x2e6334, o.x - o.r * 0.15, o.y + o.r * 0.15, 0.41); break;
+      case 'landmark_oak': circle(o.r + 0.25, C.oakRing, o.x, o.y, 0.39, 48); circle(o.r, C.oak, o.x, o.y, 0.4, 48); circle(o.r * 0.6, 0x2a7448, o.x - 0.3, o.y + 0.3, 0.41); break;
+      case 'rock': circle(o.r, C.rock, o.x, o.y, 0.1, 7); circle(o.r * 0.55, 0xa3a39c, o.x - o.r * 0.2, o.y + o.r * 0.2, 0.11, 7); break;
+      case 'bush': circle(o.r, C.bush, o.x, o.y, 0.08, 12); break;
+      case 'log': add(new THREE.PlaneGeometry(o.r * 2.4, o.r * 0.6), C.log, o.x, o.y, 0.08, 0.5); break;
+      case 'flowers':
+        for (let i = 0; i < 9; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * o.r; circle(0.12, FLOWER_COLORS[i % 4], o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 0.06, 8); }
+        break;
+    }
+  }
+
+  const resources = world.resources.map(r => {
+    const base = circle(0.7, C.bush, r.pos.x, r.pos.y, 0.09, 14);
+    const dots = [0, 1, 2, 3, 4].map(i => circle(0.13, r.kind === 'berries' ? C.berry : C.seed, r.pos.x + Math.cos(i * 1.26) * 0.38, r.pos.y + Math.sin(i * 1.26) * 0.38, 0.1, 10));
+    const ring = add(new THREE.RingGeometry(0.85, 0.97, 32), C.highlight, r.pos.x, r.pos.y, 0.12);
+    ring.visible = false;
+    return { r, base, dots, ring, initial: r.amount };
+  });
+
+  const player = circle(PLAYER_R, C.player, 0, 0, 0.3);
+  const playerDir = add(new THREE.CircleGeometry(0.14, 10), 0xffffff, 0, 0, 0.31);
+  const creatures = world.creatures.map(c => ({
+    c, m: circle(0.3, C.rabbit, c.pos.x, c.pos.y, 0.2),
+    ring: add(new THREE.RingGeometry(0.38, 0.46, 24), 0, 0, 0, 0.19, 0, new THREE.MeshBasicMaterial({ color: 0xffffff })),
+  }));
   const stateColor: Record<string, number> = { idle: 0xffffff, roam: 0x88ccff, alert: 0xffdd33, flee: 0xff3333, return: 0xaa88ff };
 
+  let halfW = 8, halfH = 8, lastW = -1, lastH = -1;
   function resize() {
-    // Shorter screen side always shows VIEW_HEIGHT meters (portrait phones stay readable).
-    const a = innerWidth / innerHeight;
-    const w = a >= 1 ? VIEW_HEIGHT * a : VIEW_HEIGHT, h = a >= 1 ? VIEW_HEIGHT : VIEW_HEIGHT / a;
-    cam.left = -w / 2; cam.right = w / 2; cam.top = h / 2; cam.bottom = -h / 2;
+    // Hidden/backgrounded tabs can report a 0x0 window: fall back to 16:9 until a real size arrives.
+    lastW = innerWidth; lastH = innerHeight;
+    const a = innerWidth && innerHeight ? innerWidth / innerHeight : 16 / 9;
+    halfW = (a >= 1 ? VIEW_SHORT * a : VIEW_SHORT) / 2; halfH = (a >= 1 ? VIEW_SHORT : VIEW_SHORT / a) / 2;
+    cam.left = -halfW; cam.right = halfW; cam.top = halfH; cam.bottom = -halfH;
     cam.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    if (innerWidth && innerHeight) renderer.setSize(innerWidth, innerHeight);
   }
   addEventListener('resize', resize); resize();
+  // Keep camera inside world bounds where the world is larger than the view.
+  const clampCam = (v: number, min: number, max: number, half: number) => max - min <= half * 2 ? (min + max) / 2 : Math.min(max - half, Math.max(min + half, v));
+  cam.position.x = clampCam(world.player.x, b.minX, b.maxX, halfW); cam.position.y = clampCam(world.player.y, b.minY, b.maxY, halfH);
 
   return {
-    render(dt: number) {
+    cam, scene,
+    render(dt: number, nearId: string | null) {
+      // Catch size changes that fire no resize event (mobile toolbars, tab shown).
+      if (innerWidth !== lastW || innerHeight !== lastH) resize();
       player.position.set(world.player.x, world.player.y, 0.3);
-      // Smoothed follow camera.
+      const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
+      if (sp > 0.2) playerDir.position.set(world.player.x + world.playerVel.x / sp * 0.28, world.player.y + world.playerVel.y / sp * 0.28, 0.31);
+      else playerDir.position.set(world.player.x, world.player.y + 0.28, 0.31);
       const k = 1 - Math.exp(-6 * dt);
-      cam.position.x += (world.player.x - cam.position.x) * k;
-      cam.position.y += (world.player.y - cam.position.y) * k;
+      cam.position.x += (clampCam(world.player.x, b.minX, b.maxX, halfW) - cam.position.x) * k;
+      cam.position.y += (clampCam(world.player.y, b.minY, b.maxY, halfH) - cam.position.y) * k;
       for (const { c, m, ring } of creatures) {
         m.position.set(c.pos.x, c.pos.y, 0.2);
         ring.position.set(c.pos.x, c.pos.y, 0.19);
         (ring.material as THREE.MeshBasicMaterial).color.setHex(stateColor[c.state]);
       }
-      for (const { r, berries, m } of bushes) {
-        berries.visible = r.amount > 0;
-        (m.material as THREE.MeshBasicMaterial).color.setHex(r.amount > 0 ? 0x2e6b2a : 0x6b5a2a);
+      for (const { r, base, dots, ring, initial } of resources) {
+        dots.forEach((d, i) => (d.visible = i < Math.ceil(5 * r.amount / Math.max(1, initial))));
+        base.material = mat(r.amount > 0 ? C.bush : C.depleted);
+        ring.visible = r.id === nearId;
       }
       renderer.render(scene, cam);
     },
   };
 }
+
+const PLAYER_R = 0.45;
