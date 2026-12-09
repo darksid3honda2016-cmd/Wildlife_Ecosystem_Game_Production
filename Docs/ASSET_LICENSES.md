@@ -27,3 +27,4 @@
 - `assets_source/models/props/{rock_1,lava_ore,chest}.glb`: user-supplied (Hyper3D).
 - `assets_source/models/props/quaternius/*`: Quaternius Ultimate Stylized Nature Pack (CC0), via poly.pizza.
 - `assets_source/models/props/house_plants/*`: House Plants set via poly.pizza (licence per poly.pizza listing - verify CC0/CC-BY before release).
+- `assets_source/polyhaven/*`: Poly Haven (CC0) - textures leafy_grass, forest_leaves_02, rocky_trail, brown_mud_leaves_01 (1k diffuse); models dead_tree_trunk, tree_stump_01, fern_02 (1k glTF).

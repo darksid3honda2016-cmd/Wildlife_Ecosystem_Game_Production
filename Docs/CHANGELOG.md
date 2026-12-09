@@ -60,3 +60,4 @@
 - 3D: tree fade when between camera and player; outline off by default (--outline to enable); heron/owl/squirrel/frog re-decimated from Rodin originals at 120-150k (clean legs/feet). Originals kept locally in assets_source/models/originals (gitignored).
 - 3D nature: Quaternius CC0 trees (normal + maple variants), bushes, rocks, flower clumps, ~220 grass tufts, berry bushes; variant loader for multi-model pack files.
 - 3D: reeds (sansevieria) ringing ponds, ~70 woodland undergrowth plants, watering can + shovel by the damaged ground.
+- 3D ground: Poly Haven textures (grass tinted, forest floor, rocky paths, muddy damaged ground; world-triplanar); fallen log, ~38 ferns + stumps in woods.

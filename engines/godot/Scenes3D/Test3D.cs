@@ -160,16 +160,20 @@ public partial class Test3D : Node3D
     void BuildTerrain()
     {
         var b = _world.Def.Bounds;
-        var ground = new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2((float)(b.MaxX - b.MinX), (float)(b.MaxY - b.MinY)) }, MaterialOverride = Mat("6aa84f") };
+        var ground = new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2((float)(b.MaxX - b.MinX), (float)(b.MaxY - b.MinY)) }, MaterialOverride = TexMat("leafy_grass", 5f, new Color(0.62f, 0.95f, 0.45f)) };
         // Margin beyond the playable bounds so the camera never sees past the edge.
         AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2((float)(b.MaxX - b.MinX) + 120, (float)(b.MaxY - b.MinY) + 120) }, MaterialOverride = Mat("4f8a3c"), Position = W(new V2((b.MinX + b.MaxX) / 2, (b.MinY + b.MaxY) / 2), -0.02f) });
         ground.Position = W(new V2((b.MinX + b.MaxX) / 2, (b.MinY + b.MaxY) / 2));
         AddChild(ground);
         foreach (var z in _world.Def.Zones)
         {
-            if (z.Shape.Kind != "circle") continue;
-            var col = z.Type == "water" ? "3f86c6" : z.Type == "degraded" ? "8a7350" : "3d6e35";
-            AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = (float)z.Shape.R, BottomRadius = (float)z.Shape.R, Height = 0.02f }, MaterialOverride = Mat(col), Position = W(z.Shape.Center, 0.01f) });
+            var tex = z.Type switch { "forest" => "forest_leaves_02", "path" => "rocky_trail", "degraded" => "brown_mud_leaves_01", _ => null };
+            var mat = tex != null ? TexMat(tex, z.Type == "path" ? 3f : 4f) : Mat(z.Type == "water" ? "3f86c6" : "3d6e35");
+            var y = z.Type switch { "forest" => 0.004f, "path" => 0.012f, _ => 0.02f };
+            if (z.Shape.Kind == "circle")
+                AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = (float)z.Shape.R, BottomRadius = (float)z.Shape.R, Height = 0.02f }, MaterialOverride = mat, Position = W(z.Shape.Center, y - 0.01f) });
+            else
+                AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2((float)z.Shape.W, (float)z.Shape.H) }, MaterialOverride = mat, Position = W(z.Shape.Center, y), Rotation = new Vector3(0, (float)z.Shape.Rot, 0) });
         }
         foreach (var o in _world.Def.Objects)
         {
@@ -188,6 +192,9 @@ public partial class Test3D : Node3D
                     if (LoadModel(ChestModel, 0.8f, false) is { } cm) { cm.Position = W(o.Pos); cm.RotationDegrees = new Vector3(0, Hash(o.Pos) % 360, 0); }
                     break;
                 case "rock": Nature("rock", o.Pos, (float)o.R * 1.2f); break;
+                case "log":
+                    if (LoadModel(PH + "dead_tree_trunk/dead_tree_trunk.gltf", 0.7f, false) is { } lg) { lg.Position = W(o.Pos); lg.RotationDegrees = new Vector3(0, Hash(o.Pos) % 360, 0); }
+                    break;
                 case "bush": Nature("bush", o.Pos, (float)o.R * 1.4f); break;
                 case "flowers": Nature("flowers", o.Pos, 0.5f); break;
             }
@@ -207,12 +214,13 @@ public partial class Test3D : Node3D
     }
 
     const string HP = "res://game_data/models/props/house_plants/";
+    const string PH = "res://game_data/polyhaven/models/";
     /// <summary>Wild undergrowth from the plants set: reed-like sansevieria around ponds, leafy plants in woods, tools by the damaged ground.</summary>
     void ScatterPlants()
     {
         Node3D? Put(string file, V2 p, float h, int yaw)
         {
-            if (LoadModel(HP + file, h, false) is not { } n) return null;
+            if (LoadModel(file.StartsWith("res://") ? file : HP + file, h, false) is not { } n) return null;
             n.Position = W(p); n.RotationDegrees = new Vector3(0, yaw, 0); return n;
         }
         var rng = new Rng(11);
@@ -233,6 +241,15 @@ public partial class Test3D : Node3D
             var p = new V2(b.MinX + rng.Next() * (b.MaxX - b.MinX), b.MinY + rng.Next() * (b.MaxY - b.MinY));
             if (_world.Env.ZoneAt(p)?.Type != "forest" || _world.Env.Blocked(p, 0.5)) continue;
             Put(wood[placed % wood.Length], p, 0.5f + (float)rng.Next() * 0.5f, (int)(rng.Next() * 360)); placed++;
+        }
+        // Ferns and stumps (Poly Haven, CC0) in the woods.
+        for (int i = 0, placed = 0; i < 1500 && placed < 45; i++)
+        {
+            var p = new V2(b.MinX + rng.Next() * (b.MaxX - b.MinX), b.MinY + rng.Next() * (b.MaxY - b.MinY));
+            if (_world.Env.ZoneAt(p)?.Type != "forest" || _world.Env.Blocked(p, 0.6)) continue;
+            if (placed % 6 == 5) Put(PH + "tree_stump_01/tree_stump_01.gltf", p, 0.5f, (int)(rng.Next() * 360));
+            else Put(PH + "fern_02/fern_02.gltf", p, 0.6f + (float)rng.Next() * 0.4f, (int)(rng.Next() * 360));
+            placed++;
         }
         // Gardening tools left by the damaged ground.
         if (_world.Def.Zones.FirstOrDefault(z => z.Id == "degraded_patch") is { } dz)
@@ -283,6 +300,15 @@ public partial class Test3D : Node3D
                 if (outline3d && UseOutline) m.NextPass = outline;
                 mi.SetSurfaceOverrideMaterial(i, m);
             }
+    }
+
+    /// <summary>Poly Haven ground texture (CC0), world-space triplanar so it tiles evenly on any shape; metres per tile = tile.</summary>
+    static StandardMaterial3D TexMat(string id, float tile, Color? tint = null)
+    {
+        var path = $"res://game_data/polyhaven/textures/{id}_diff_1k.jpg";
+        var m = Mat("ffffff");
+        if (ResourceLoader.Exists(path)) { m.AlbedoTexture = GD.Load<Texture2D>(path); m.Uv1Triplanar = true; m.Uv1WorldTriplanar = true; m.Uv1Scale = Vector3.One / tile; if (tint is { } t) m.AlbedoColor = t; }
+        return m;
     }
 
     static StandardMaterial3D Mat(string hex) => new()
