@@ -24,3 +24,6 @@ Build 0.5.0-stage1-m5 · iPhone (iOS 26.7.3), Chrome 158 · 440x956 @3x
 - Not changed: collect objectives still count lifetime gathering (early gathering is rewarded, not punished).
 
 Caveat: one session by the developer; not evidence about new players.
+
+## Session 2 — 2026-12-09 — developer (iPhone)
+- Bug: "New game" kept previous progress. Cause: pagehide/visibility save re-wrote the old world after the save was cleared. Fixed in 0.5.3 (web) and Godot; verified in browser.

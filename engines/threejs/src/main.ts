@@ -5,7 +5,7 @@ import { createView } from './render/view';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 
-const BUILD = '0.5.2-ecology';
+const BUILD = '0.5.3-newgame-fix';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------
@@ -31,7 +31,9 @@ let loadNote = 'New game';
     else { storage.quarantine(); loadNote = `Could not load save (${r.reason}) — started a new game`; world.events.push('Started a new game'); }
   }
 }
-function save() { storage.writeSave(serialize(world)); }
+// Set during "New game" so the unload/hide handlers can't write the old world back before the reload.
+let resetting = false;
+function save() { if (!resetting) storage.writeSave(serialize(world)); }
 const input = createInput($('act'), $('stick'), $('knob'));
 const view = createView(world);
 const FIXED = 1 / 30; // fixed sim step; render runs per frame
@@ -116,6 +118,7 @@ tap('m_help', () => { overlay('menu', false); overlay('help', true); });
 tap('helpclose', () => { storage.markHelpSeen(); overlay('help', false); });
 tap('m_new', () => {
   if (!confirm('Erase all progress and start a new game?')) return;
+  resetting = true;
   storage.clearSave(); location.reload();
 });
 tap('m_report', async () => {

@@ -38,7 +38,8 @@ public partial class Main : Node2D
     V2 _stickVec = V2.Zero;
     bool _debug;
     double _saveT;
-    bool _devCapture; // screenshot runs never read or write the player's save
+    bool _devCapture;
+    bool _resetting; // set by New game so no autosave/close handler writes the old world back // screenshot runs never read or write the player's save
     string _loadNote = "New game";
     const string SavePath = "user://save.json";
     const double AutosaveSeconds = 10;
@@ -75,7 +76,7 @@ public partial class Main : Node2D
 
     void WriteSave()
     {
-        if (_devCapture) return;
+        if (_devCapture || _resetting) return;
         using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Write);
         f?.StoreString(Save.Serialize(_world));
     }
@@ -130,7 +131,7 @@ public partial class Main : Node2D
         var newBtn = new Button { Text = "New game" };
         newBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); newBtn.Position = new Vector2(-180, 10);
         var confirm = new ConfirmationDialog { DialogText = "Erase all progress and start a new game?" };
-        confirm.Confirmed += () => { DirAccess.RemoveAbsolute(SavePath); GetTree().ReloadCurrentScene(); };
+        confirm.Confirmed += () => { _resetting = true; DirAccess.RemoveAbsolute(SavePath); GetTree().ReloadCurrentScene(); };
         newBtn.Pressed += () => confirm.PopupCentered();
         layer.AddChild(newBtn); layer.AddChild(confirm);
     }
