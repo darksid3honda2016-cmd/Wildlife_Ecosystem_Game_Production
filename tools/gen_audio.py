@@ -40,8 +40,9 @@ def main():
     crick = np.sin(2 * np.pi * 4300 * tt) * (np.sin(2 * np.pi * 28 * tt) > 0.3) * (np.sin(2 * np.pi * 0.7 * tt) > -0.2)
     crick2 = np.sin(2 * np.pi * 3900 * tt) * (np.sin(2 * np.pi * 24 * tt + 1) > 0.4) * (np.sin(2 * np.pi * 0.5 * tt + 2) > 0)
     write("ambient_night", loop_fade(crick * 0.25 + crick2 * 0.2 + wind * 0.35))
-    # Footstep: short grassy thump.
-    s = t(0.12); write("step", lowpass(rng.standard_normal(len(s)), 8) * env(len(s), 0.005, 0.12) + np.sin(2 * np.pi * 90 * s) * env(len(s), 0.002, 0.08) * 0.6)
+    # Footstep: soft grass rustle (high-passed noise, slow attack, no low thump).
+    s = t(0.16); n = rng.standard_normal(len(s)); n = n - lowpass(n, 6)
+    write("step", lowpass(n, 2) * env(len(s), 0.03, 0.13) * 0.35)
     # Gather: bright pluck.
     write("gather", tone(880, 0.25, 0.2) + tone(1320, 0.25, 0.15) * 0.5)
     # Plant: soft dig + rising sparkle.
