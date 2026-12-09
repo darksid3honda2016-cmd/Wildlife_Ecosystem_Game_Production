@@ -6,3 +6,6 @@ dist/
 Thumbs.db
 *.log
 .vite/
+
+# Raw downloads (originals, too large); decimated copies live in assets_source/models/props
+assets_source/models/hut_1.glb
