@@ -53,6 +53,9 @@ public sealed class World
     /// <summary>0–1: how close the nearest undiscovered species is (1 = right here, 0 = none in sense range).</summary>
     public double CompanionGlow;
     readonly HashSet<string> _hinted = new();
+    /// <summary>Glow to display: soft ambient glow at night, brighter when sensing undiscovered species.</summary>
+    public double CompanionVisualGlow => Math.Max(CompanionGlow, NightGlow * (1 - Daylight) / 0.75);
+    public const double NightGlow = 0.45;
     DayNightDef Clock => Def.DayNight ?? new DayNightDef();
     /// <summary>Hour of day 0–24 from sim time.</summary>
     public double Hour => ((Clock.StartHour + Time / Clock.DayLengthSeconds * 24) % 24 + 24) % 24;

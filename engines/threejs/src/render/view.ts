@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { restorationProgress, growthOf, daylight, type World } from '../sim/world';
+import { restorationProgress, growthOf, daylight, companionVisualGlow, type World } from '../sim/world';
 import type { ObjectDef } from '../sim/worldDef';
 import foxSprite from '../../../../assets_export/sprites/fox_top.png';
 import rabbitSprite from '../../../../assets_export/sprites/rabbit_top.png';
@@ -221,8 +221,8 @@ export function createView(world: World) {
         const cp = world.companionPos, mx = cp.x - crLast.x, my = cp.y - crLast.y, md = Math.hypot(mx, my);
         if (md > 1e-3) crFace = { x: mx / md, y: my / md };
         crLast = { ...cp };
-        const g = world.companionGlow, pulse = 0.5 + 0.5 * Math.sin((performance.now() / 1000) * (2 + g * 6));
-        crHalo.position.set(cp.x, cp.y, 0.48); const hr = 0.55 + 0.5 * g; crHalo.scale.set(hr, hr, 1);
+        const g = companionVisualGlow(world), pulse = 0.5 + 0.5 * Math.sin((performance.now() / 1000) * (2 + g * 6));
+        crHalo.position.set(cp.x, cp.y, 0.96); // above night overlay so it glows in the dark const hr = 0.55 + 0.5 * g; crHalo.scale.set(hr, hr, 1);
         (crHalo.material as THREE.MeshBasicMaterial).opacity = 0.12 + g * (0.25 + 0.25 * pulse);
         const cst = step(md * 60, 2.1);
         crBody.position.set(cp.x, cp.y, 0.49); crBody.rotation.z = Math.atan2(-crFace.x, crFace.y) + cst.sway; crBody.scale.set(cst.scale, cst.scale, 1);

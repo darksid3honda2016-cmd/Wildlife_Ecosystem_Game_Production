@@ -58,6 +58,18 @@ public partial class Main : Node2D
     bool _debug;
     double _saveT;
     bool _devCapture;
+    Node2D _glow = null!;
+
+    void DrawGlow()
+    {
+        var g = (float)_world.CompanionVisualGlow;
+        if (g <= 0.01f) return;
+        var cp = Px(_world.CompanionPos);
+        var pulse = 0.5f + 0.5f * Mathf.Sin((float)Time.GetTicksMsec() / 1000f * (2f + g * 6f));
+        var r = (0.55f + 0.5f * g) * Ppm;
+        _glow.DrawCircle(cp, r, new Color(0.4f, 0.85f, 1f, g * (0.18f + 0.18f * pulse)));
+        _glow.DrawCircle(cp, r * 0.55f, new Color(0.6f, 0.95f, 1f, g * (0.25f + 0.2f * pulse)));
+    }
     string? _watchId; // dev: camera follows this creature (screenshots)
     bool _resetting; // set by New game so no autosave/close handler writes the old world back // screenshot runs never read or write the player's save
     string _loadNote = "New game";
@@ -80,6 +92,12 @@ public partial class Main : Node2D
         _light = new CanvasModulate();
         AddChild(_light);
         _cam.MakeCurrent();
+        // Glow layer: follows the camera but is NOT darkened by the night tint (CanvasModulate is per-layer).
+        var glowLayer = new CanvasLayer { FollowViewportEnabled = true, Layer = 1 };
+        AddChild(glowLayer);
+        _glow = new Node2D();
+        _glow.Draw += DrawGlow;
+        glowLayer.AddChild(_glow);
         BuildUi();
         DevScreenshotMode();
     }
@@ -196,6 +214,7 @@ public partial class Main : Node2D
         _light.Color = new Color(0.35f, 0.42f, 0.75f).Lerp(Colors.White, (day - 0.25f) / 0.75f);
         UpdateUi(dt);
         QueueRedraw();
+        _glow.QueueRedraw();
     }
 
     void UpdateUi(double dt)
@@ -346,9 +365,9 @@ public partial class Main : Node2D
         var cmv = _world.CompanionPos - cf.Item1;
         if (cmv.Length > 1e-3) cf.Item2 = cmv / cmv.Length;
         _facing["__crythyn"] = (_world.CompanionPos, cf.Item2);
-        var glow = (float)_world.CompanionGlow;
+        var glow = (float)_world.CompanionVisualGlow;
         var pulse = 0.5f + 0.5f * Mathf.Sin((float)Time.GetTicksMsec() / 1000f * (2f + glow * 6f));
-        DrawCircle(cp, (0.55f + 0.5f * glow) * Ppm, new Color(0.4f, 0.85f, 1f, 0.12f + glow * (0.25f + 0.25f * pulse)));
+        DrawCircle(cp, 0.55f * Ppm, new Color(0.4f, 0.85f, 1f, 0.12f)); // faint base ring; bright glow is on the untinted glow layer
         var ctex = Sprite("crythyn");
         if (ctex != null)
         {

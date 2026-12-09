@@ -208,7 +208,7 @@ public partial class Test3D : Node3D
             _crythyn.Position = W(_world.CompanionPos);
             _crythyn.Rotation = new Vector3(0, _crYaw + YawOffset, 0);
             _crythynLight.Position = W(_world.CompanionPos, 0.6f);
-            _crythynLight.LightEnergy = 0.3f + 2.5f * (float)_world.CompanionGlow;
+            _crythynLight.LightEnergy = 0.3f + 2.5f * (float)_world.CompanionVisualGlow;
         }
         var pm = _world.Player - _playerLast;
         if (pm.Length > 1e-3) _playerYaw = Mathf.Atan2((float)pm.X, -(float)pm.Y);

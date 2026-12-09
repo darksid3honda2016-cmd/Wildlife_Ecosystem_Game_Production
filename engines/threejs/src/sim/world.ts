@@ -68,6 +68,12 @@ export function dayOf(w: World): number {
   const c = w.def.dayNight ?? { dayLengthSeconds: 480, startHour: 8 };
   return 1 + Math.floor((c.startHour + (w.time / c.dayLengthSeconds) * 24) / 24);
 }
+/** Glow to display: soft ambient glow at night, brighter when sensing undiscovered species. */
+export const NIGHT_GLOW = 0.45;
+export function companionVisualGlow(w: World): number {
+  return Math.max(w.companionGlow, (NIGHT_GLOW * (1 - daylight(w))) / 0.75);
+}
+
 /** Daylight 0.25 (night) … 1 (day); smooth dawn 5–7 and dusk 17–19. */
 export function daylight(w: World): number {
   const h = hourOf(w);

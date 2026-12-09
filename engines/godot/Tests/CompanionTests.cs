@@ -56,4 +56,16 @@ public class CompanionTests
         for (int i = 0; i < 10; i++) { w.CompanionPos = new V2(7, -6); w.Step(Dt, V2.Zero); }
         Assert.DoesNotContain(r.State, new[] { "alert", "flee" });
     }
+
+    [Fact]
+    public void Glows_softly_at_night_even_with_nothing_to_find()
+    {
+        var w = new World(Species, Meadow, 1);
+        w.SeenSpecies.AddRange(new[] { "rabbit", "deer", "fox", "butterfly" });
+        var c = Meadow.DayNight!;
+        w.Time = ((13 - c.StartHour + 24) % 24) / 24 * c.DayLengthSeconds; w.Step(Dt, V2.Zero);
+        Assert.Equal(0, w.CompanionVisualGlow, 3);
+        w.Time = ((23 - c.StartHour + 24) % 24) / 24 * c.DayLengthSeconds; w.Step(Dt, V2.Zero);
+        Assert.Equal(World.NightGlow, w.CompanionVisualGlow, 3);
+    }
 }
