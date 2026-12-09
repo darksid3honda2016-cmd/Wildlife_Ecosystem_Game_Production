@@ -137,6 +137,7 @@ public partial class Test3D : Node3D
         BuildTerrain();
         _props = new Node3D(); AddChild(_props);
         ScatterGrass();
+        ScatterPlants();
         _player = LoadModel("res://game_data/models/player_rigged.glb", height: 1.6f)
             ?? LoadModel("res://game_data/models/player.glb", height: 1.6f)
             ?? new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("2b6cd6") } };
@@ -202,6 +203,42 @@ public partial class Test3D : Node3D
             var p = new V2(b.MinX + rng.Next() * (b.MaxX - b.MinX), b.MinY + rng.Next() * (b.MaxY - b.MinY));
             if (_world.Env.Blocked(p, 0.6) || _world.Def.Zones.Any(z => z.Type is "water" or "path" or "degraded" && Geometry.InShape(p, z.Shape, 0.5))) continue;
             Nature("grass", p, 0.35f + (float)rng.Next() * 0.25f); placed++;
+        }
+    }
+
+    const string HP = "res://game_data/models/props/house_plants/";
+    /// <summary>Wild undergrowth from the plants set: reed-like sansevieria around ponds, leafy plants in woods, tools by the damaged ground.</summary>
+    void ScatterPlants()
+    {
+        Node3D? Put(string file, V2 p, float h, int yaw)
+        {
+            if (LoadModel(HP + file, h, false) is not { } n) return null;
+            n.Position = W(p); n.RotationDegrees = new Vector3(0, yaw, 0); return n;
+        }
+        var rng = new Rng(11);
+        // Reeds: ring of sansevieria around each water zone edge.
+        foreach (var z in _world.Def.Zones.Where(z => z.Type == "water" && z.Shape.Kind == "circle"))
+            for (int i = 0; i < 26; i++)
+            {
+                var a = rng.Next() * Mathf.Tau; var d = z.Shape.R + 0.3 + rng.Next() * 0.9;
+                var p = z.Shape.Center + new V2(System.Math.Cos(a) * d, System.Math.Sin(a) * d);
+                if (_world.Env.Blocked(p, 0.3) && !Geometry.InShape(p, z.Shape, 0.2)) continue;
+                Put(i % 3 == 0 ? "Sansevieria Plant-V1yPemXoOW.glb" : "Sansevieria Plant-2zmROipXIE.glb", p, 0.6f + (float)rng.Next() * 0.5f, (int)(rng.Next() * 360));
+            }
+        // Woodland undergrowth.
+        string[] wood = { "Monstera Plant.glb", "Large Monstera Plant.glb", "Zz Plant-bTRzVhywtU.glb", "Pothos Plant Medium.glb", "Yucca Plant-rR6S0uzgYa.glb", "Small Monstera-5Jmd3e25Sv.glb" };
+        var b = _world.Def.Bounds;
+        for (int i = 0, placed = 0; i < 1500 && placed < 70; i++)
+        {
+            var p = new V2(b.MinX + rng.Next() * (b.MaxX - b.MinX), b.MinY + rng.Next() * (b.MaxY - b.MinY));
+            if (_world.Env.ZoneAt(p)?.Type != "forest" || _world.Env.Blocked(p, 0.5)) continue;
+            Put(wood[placed % wood.Length], p, 0.5f + (float)rng.Next() * 0.5f, (int)(rng.Next() * 360)); placed++;
+        }
+        // Gardening tools left by the damaged ground.
+        if (_world.Def.Zones.FirstOrDefault(z => z.Id == "degraded_patch") is { } dz)
+        {
+            Put("Watering Can.glb", dz.Shape.Center + new V2(dz.Shape.R + 0.8, 0.6), 0.35f, 30);
+            Put("Hand Shovel.glb", dz.Shape.Center + new V2(dz.Shape.R + 1.1, -0.3), 0.3f, 110);
         }
     }
 
