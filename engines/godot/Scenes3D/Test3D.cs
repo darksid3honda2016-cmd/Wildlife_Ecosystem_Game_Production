@@ -12,7 +12,7 @@ public partial class Test3D : Node3D
 {
     const double Fixed = 1.0 / 30;
     /// <summary>Real-world-ish body length (m) per model; models are normalized to this.</summary>
-    static readonly Dictionary<string, float> Length = new() { ["fox"] = 1.0f, ["rabbit"] = 0.45f, ["deer"] = 1.9f };
+    static readonly Dictionary<string, float> Length = new() { ["fox"] = 1.0f, ["rabbit"] = 0.45f, ["deer"] = 1.9f, ["heron"] = 1.0f, ["owl"] = 0.5f, ["squirrel"] = 0.45f, ["frog"] = 0.25f };
 
     World _world = null!;
     Camera3D _cam = null!;
@@ -37,6 +37,10 @@ public partial class Test3D : Node3D
         ["fox"] = new() { ["idle"] = "canine_000001", ["walk"] = "canine_000007", ["run"] = "canine_000002", ["feed"] = "canine_000017", ["rest"] = "canine_000026", ["stalk"] = "canine_000021" },
         ["deer"] = new() { ["idle"] = "leanhooved_000014", ["walk"] = "leanhooved_000013", ["run"] = "leanhooved_000005", ["return"] = "leanhooved_000010", ["alert"] = "leanhooved_000007" },
         ["rabbit"] = new() { ["idle"] = "rodentia_000008", ["walk"] = "rodentia_000019", ["run"] = "rodentia_000002", ["feed"] = "rodentia_000004" },
+        ["squirrel"] = new() { ["idle"] = "rodentia_000008", ["walk"] = "rodentia_000007", ["run"] = "rodentia_000002", ["feed"] = "rodentia_000004", ["alert"] = "rodentia_000014" },
+        ["frog"] = new() { ["idle"] = "rodentia_000008", ["walk"] = "rodentia_000019", ["run"] = "rodentia_000002", ["alert"] = "rodentia_000014" },
+        ["heron"] = new() { ["idle"] = "bird_000004", ["walk"] = "bird_000006", ["run"] = "bird_000005", ["stalk"] = "bird_000006", ["flee"] = "bird_000001" },
+        ["owl"] = new() { ["idle"] = "bird_000004", ["walk"] = "bird_000006", ["run"] = "bird_000001", ["stalk"] = "bird_000006", ["flee"] = "bird_000001" },
     };
     static string ClipKey(string state) => state switch
     {

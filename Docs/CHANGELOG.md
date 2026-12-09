@@ -50,3 +50,4 @@
 - Crythyn story lines at milestones (first discovery, first birth, food shortage, restoration, hide built, all done) and at nightfall.
 - Save: creature position check relaxed (animals at water edge kept position).
 - Sprites for heron, owl, frog, squirrel: cut from user-supplied character sheets (`assets_source/refs/*_sheet.png`, back view) via `tools/sheet_to_sprite.py`, then toonified.
+- Models: new 4 decimated to ~40k tris (tools/decimate_glb.py, Blender) -> 2-5 MB each; added to Godot 3D test scene with state->clip maps.
