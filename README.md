@@ -30,4 +30,6 @@ node tools/sync-godot-data.mjs          # copy /data into the Godot project
 dotnet test engines/godot/Tests         # engine-free sim tests (shared fixtures)
 dotnet build engines/godot/Wildlife.csproj
 godot --path engines/godot              # run (or open the folder in the Godot C# editor)
+node tools/export-godot.mjs Android     # debug APK → engines/godot/export/wildlife-stage2-debug.apk
+node tools/export-godot.mjs Windows     # → engines/godot/export/windows/WildlifeStage2.exe
 ```

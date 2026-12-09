@@ -19,3 +19,4 @@
 - Playtest 1 fixes (0.5.1): find-every-species objective, 25 s planting growth with visible sprouts, resources moved near deer/fox, save support for growth; 60 tests.
 - Godot 4.7.2 .NET (C#) installed (SHA-512 verified), PATH switched to it. S2-M0 converted GDScript → C#: engine-free Sim library + 14 xUnit tests (both fixtures pass), Godot C# scene. GDScript port removed.
 - S2-M1: C# parity with Stage 1 loop (restoration growth, hide, actions, objectives, save in shared format), Godot HUD/actions/restoration/hide visuals, autosave + New game, camera clamp; 28 C# tests.
+- Android + Windows export: templates, JDK 17, Android SDK installed (checksums verified); net9.0 for Android, sln, ETC2/ASTC, icon, export presets, tools/export-godot.mjs. Debug APK built + signature/contents verified; Windows export smoke-tested.

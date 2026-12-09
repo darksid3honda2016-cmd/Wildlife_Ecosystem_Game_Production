@@ -12,7 +12,8 @@
 - S2-M1: `World` adds plantings with growth, `RestorationProgress`/`CompleteRestoration`, build sites + `HideAt` (player threat stealth), `AvailableAction`/`Act` (gather > build > plant), data-driven objectives + `ObjectiveStatus`. `Sim/Save.cs` = same JSON save format as the web build (tolerant `Apply`, never throws).
 - Godot save: `user://save.json`; autosave 10 s, on milestone events, on window close / app pause / focus loss. Unreadable saves renamed `user://save.bad.<ts>.json`. "New game" button with confirm. Screenshot mode never touches the save (`--demo` stages restoration + hide for capture).
 - Camera clamped to world bounds.
-- **Platform note:** Godot 4.7 C# cannot export to Web (official 4.7 docs). Mobile track for Stage 2 = Android export (needs Android SDK + JDK + .NET export templates).
+- **Platform note:** Godot 4.7 C# cannot export to Web (official 4.7 docs). Stage 2 mobile track = Android (experimental in Godot C#).
+- Exports: `node tools/export-godot.mjs Android|Windows` → `engines/godot/export/` (gitignored). Presets in `export_presets.cfg` (Android: arm64-v8a, `com.wildlife.stage2`, non-Gradle template build, debug-signed; include_filter packs `game_data/*.json`). Android requires net9.0 (conditional TargetFramework), `Wildlife.sln`, ETC2/ASTC import, and an app icon (`icon.svg`).
 
 ## Stage 1 (smoke test implemented)
 - `engines/threejs/src/sim/` — pure TS simulation (no Three.js imports), unit tested.

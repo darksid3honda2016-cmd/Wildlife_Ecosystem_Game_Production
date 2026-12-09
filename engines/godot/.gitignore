@@ -6,4 +6,3 @@ bin/
 obj/
 Tests/bin/
 Tests/obj/
-*.sln

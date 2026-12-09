@@ -8,8 +8,11 @@
 | Git | 2.56.0.windows.4 |
 | Python | 3.15.2 |
 | Blender | 5.2.3 LTS — CLI verified (`blender --background --version`) |
-| Godot | 4.7.2 stable **.NET (C#)** — `%LOCALAPPDATA%\Programs\Godot\4.7.2-mono` (`godot` on user PATH via godot.cmd; SHA-512 verified). Standard build kept at `…\4.7.2` (not on PATH). Export templates NOT installed |
-| .NET | SDK 10.0.403 builds Godot's net8.0 target (roll-forward) |
+| Godot | 4.7.2 stable **.NET (C#)** — `%LOCALAPPDATA%\Programs\Godot\4.7.2-mono` (`godot` on user PATH via godot.cmd; SHA-512 verified). Standard build kept at `…\4.7.2` (not on PATH). Export templates 4.7.2.stable.mono installed (`%APPDATA%\Godot\export_templates`, SHA-512 verified) |
+| .NET | SDK 10.0.403 builds Godot's net8.0 (desktop) / net9.0 (Android) targets |
+| JDK | Microsoft OpenJDK 17.0.21 (portable, `%LOCALAPPDATA%\Programs\Java\jdk-17.0.21.1+2`, SHA-256 verified); `JAVA_HOME` set (user) |
+| Android SDK | `%LOCALAPPDATA%\Android\Sdk` (`ANDROID_HOME` set): cmdline-tools 17093898 (SHA-1 verified), platform-tools 37.0.3, build-tools 35.0.1, platforms;android-35; SDK license accepted by user 2026-12-09 |
+| Android debug key | `%APPDATA%\Godot\keystores\debug.keystore` (standard debug credentials; debug builds only) |
 | OS | Windows 11 Home |
 
 ## State

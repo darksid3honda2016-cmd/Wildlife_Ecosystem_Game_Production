@@ -16,3 +16,4 @@
 | 2026-12-09 | Stage 2 language GDScript → C# (Godot 4.7.2 .NET) | User choice | Confirmed by user; GDScript port removed |
 | 2026-12-09 | C# sim as engine-free library tested with `dotnet test` (xUnit) | Fast tests without Godot; reusable logic | Implemented |
 | 2026-12-09 | Stage 2 mobile track = Android export (not web) | Godot 4.7 C# has no web export (official docs) | Recommendation — needs Android SDK + JDK + templates |
+| 2026-12-09 | Android toolchain: portable OpenJDK 17 + Android SDK in user folders; Godot .NET export templates; user accepted Android SDK license | Stage 2 mobile track | Done |

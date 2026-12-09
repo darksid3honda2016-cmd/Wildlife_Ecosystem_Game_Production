@@ -14,7 +14,7 @@
 Goal: deeper simulation, better animation/world interaction, first 3D transition test. Built against the same `/data` and `/tests/scenarios`.
 | Milestone | Scope | Status |
 |---|---|---|
-| S2-M0 Smoke test | C# sim library + xUnit (14 tests incl. both fixtures, RNG parity, collision, 5-seed stability); Godot C# scene renders; touch + keyboard | Built + verified; **export pending** (needs .NET export templates; web unsupported for C# → Android); interactive play not yet checked by user |
+| S2-M0 Smoke test | C# sim library + xUnit (14 tests incl. both fixtures, RNG parity, collision, 5-seed stability); Godot C# scene renders; touch + keyboard | Built + verified; exports work: Android debug APK (arm64, 104 MB, signed) + Windows exe (smoke-tested); APK not yet run on a phone; interactive play not yet checked by user |
 | S2-M1 Parity | Full Stage 1 loop in Godot C#: restoration with 25 s growth, hide, context actions, 7-step objective chain incl. find-every-species, versioned save (same format as web build) | Built + verified: 28 C# tests (+ reads a web-build save), screenshots; user hands-on play pending; no tester menu/report yet |
 | S2-M2 Deeper simulation | Scope TBD with user (candidates: food depletion + regrowth, day/night activity, population dynamics) | Not started |
 | S2-M3 Animation + interaction | Sprite animation (Blender-rendered), richer world interactions | Not started |
