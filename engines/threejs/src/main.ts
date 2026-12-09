@@ -2,13 +2,15 @@ import { SPECIES, WORLDS } from './sim/data';
 import { createWorld, stepWorld, act, availableAction, objectiveStatus, restorationProgress, hourOf, dayOf, daylight } from './sim/world';
 import { createInput } from './input/input';
 import { createView } from './render/view';
+import { createView3D, cameraRelative } from './render/view3d';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 import { createAudio, sfxForEvent } from './ui/audio';
+import { RECIPES, craft, canCraft, atWorkbench, buildCampfire, S } from './sim/survival';
 import { createStory } from './ui/story';
 const story = createStory();
 
-const BUILD = '0.8.2-sprites';
+const BUILD = '0.9.0-survival';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------
@@ -38,7 +40,9 @@ let loadNote = 'New game';
 let resetting = false;
 function save() { if (!resetting) storage.writeSave(serialize(world)); }
 const input = createInput($('act'), $('stick'), $('knob'));
-const view = createView(world);
+const VIEW_KEY = 'wildlife.stage1.view';
+const use3d = (() => { try { return localStorage.getItem(VIEW_KEY) !== '2d'; } catch { return true; } })();
+const view = use3d ? createView3D(world) : createView(world);
 const FIXED = 1 / 30; // fixed sim step; render runs per frame
 let acc = 0, last = performance.now(), fpsT = 0, frames = 0, fps = 0, toastT = 0;
 let paused = false, saveT = 0, simMs = 0, renderMs = 0, fpsSum = 0, fpsN = 0;
@@ -69,7 +73,32 @@ function pumpToasts(dt: number) {
   else t.classList.remove('show');
 }
 
-function doInteract() { act(world); }
+function doInteract() {
+  if ($('craft').classList.contains('show')) { overlay('craft', false); return; }
+  if (act(world)?.type === 'craft_menu') { refreshCraft(); overlay('craft', true); }
+}
+function refreshCraft() {
+  const list = $('craftlist'); list.innerHTML = '';
+  for (const r of RECIPES) {
+    const owned = r.tool in world.tools;
+    const b = document.createElement('button');
+    b.textContent = owned ? `${r.label} — owned` : `${r.label}: ` + Object.entries(r.cost).map(([k, v]) => `${v} ${k} (${world.inventory[k] ?? 0})`).join(', ');
+    b.disabled = !canCraft(world, r);
+    b.addEventListener('click', () => { craft(world, r.tool); refreshCraft(); });
+    list.appendChild(b);
+  }
+}
+const VIT: [string, keyof typeof world.vitals, string][] = [['Health', 'health', '#e0443e'], ['Hunger', 'hunger', '#e8a33a'], ['Thirst', 'thirst', '#3a9be8'], ['Energy', 'energy', '#7bd14a'], ['Warmth', 'temp', '#f2d64b']];
+$('vitals').innerHTML = VIT.map(([n, k]) => `<div class="r"><span>${n}</span><div class="b"><div class="f" id="v_${k}"></div></div></div>`).join('');
+function vitalsUi() {
+  for (const [, k, c] of VIT) {
+    const el = $(`v_${k}`), v = world.vitals[k];
+    el.style.width = `${v}%`;
+    el.style.background = k === 'temp' ? (v < S.coldBelow ? '#5aa0ff' : v > S.hotAbove ? '#ff4a2a' : c) : c;
+  }
+  $('tools').textContent = Object.entries(world.tools).map(([k, v]) => `${k} ${Math.round(v)}%`).join('\n');
+  if ($('craft').classList.contains('show') && !atWorkbench(world)) overlay('craft', false);
+}
 
 function hud() {
   const action = availableAction(world);
@@ -99,7 +128,8 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!paused) {
     acc += dt;
-    const move = input.move();
+    const raw = input.move();
+    const move = use3d ? cameraRelative(raw) : raw;
     const t0 = performance.now();
     let steps = 0;
     while (acc >= FIXED) { stepWorld(world, FIXED, move); acc -= FIXED; steps++; }
@@ -108,6 +138,7 @@ function frame(now: number) {
     if ((saveT += dt) >= AUTOSAVE_SECONDS) { saveT = 0; save(); }
   } else input.consumeInteract();
   pumpToasts(dt);
+  vitalsUi();
   audio.update(dt, daylight(world), Math.hypot(world.playerVel.x, world.playerVel.y));
   frames++; fpsT += dt;
   if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; if (!paused && !document.hidden) { fpsSum += fps; fpsN++; } }
@@ -124,6 +155,15 @@ for (const id of ['menu', 'help', 'err']) $(id).addEventListener('pointerdown', 
 const tap = (id: string, fn: () => void) => $(id).addEventListener('click', fn);
 $('menubtn').addEventListener('pointerdown', e => { e.stopPropagation(); $('menuinfo').textContent = `${loadNote}. Build ${BUILD}.`; overlay('menu', true); });
 tap('m_resume', () => overlay('menu', false));
+tap('craftclose', () => overlay('craft', false));
+$('m_view').textContent = `View: ${use3d ? '3D' : '2D'}`;
+tap('m_view', () => { try { localStorage.setItem(VIEW_KEY, use3d ? '2d' : '3d'); } catch { /* ignore */ } save(); location.reload(); });
+tap('firebtn', () => buildCampfire(world));
+let sprintTouch = false, sprintKey = false;
+$('sprintbtn').addEventListener('pointerdown', e => { e.stopPropagation(); sprintTouch = !sprintTouch; $('sprintbtn').classList.toggle('on', sprintTouch); });
+addEventListener('keydown', e => { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') sprintKey = true; if (e.code === 'KeyC' && !e.repeat) buildCampfire(world); });
+addEventListener('keyup', e => { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') sprintKey = false; });
+setInterval(() => { world.sprint = sprintKey || sprintTouch; }, 50);
 const soundBtn = $('m_sound');
 const soundLabel = () => (soundBtn.textContent = `Sound: ${soundOn ? 'on' : 'off'}`);
 soundLabel();

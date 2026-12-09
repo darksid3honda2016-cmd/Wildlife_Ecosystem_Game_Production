@@ -16,6 +16,7 @@ export interface SaveData {
   time: number;
   player: { x: number; y: number };
   inventory: Record<string, number>;
+  vitals?: Record<string, number>; campfires?: { x: number; y: number; t: number }[]; tools?: Record<string, number>;
   gathered: Record<string, number>;
   resources: Record<string, number>;
   plantings: Record<string, { x: number; y: number; t?: number }[]>;
@@ -38,6 +39,7 @@ export function serialize(w: World): SaveData {
     time: w.time,
     player: { x: w.player.x, y: w.player.y },
     inventory: { ...w.inventory },
+    vitals: { ...w.vitals }, campfires: w.campfires.map(f => ({ ...f })), tools: { ...w.tools },
     gathered: { ...w.gathered },
     resources: Object.fromEntries(w.resources.map(r => [r.id, r.amount])),
     plantings: structuredClone(w.plantings),
@@ -93,6 +95,13 @@ export function applySave(w: World, raw: unknown): LoadResult {
   w.discovered = strs(d.discovered);
   w.seenSpecies = strs(d.seenSpecies);
   const m = obj(d.metrics);
+  const vt = obj(d.vitals);
+  if (d.vitals) {
+    const V = (k: string, dflt: number) => Math.min(100, Math.max(0, num(vt[k], dflt)));
+    w.vitals = { health: V('health', 100) || 60, hunger: V('hunger', 100), thirst: V('thirst', 100), energy: V('energy', 100), temp: V('temp', 60) };
+  }
+  if (Array.isArray(d.campfires)) for (const raw of d.campfires) { const q = pt(raw); if (q) w.campfires.push({ x: q.x, y: q.y, t: num(obj(raw).t, -1e9) }); }
+  for (const [k, v] of Object.entries(obj(d.tools))) if (['axe', 'pickaxe', 'shovel', 'spear', 'rod', 'bow'].includes(k) && Number.isFinite(v)) w.tools[k] = Math.min(100, Math.max(1, v as number));
   w.metrics = { firstSeen: counts(m.firstSeen), objectiveAt: counts(m.objectiveAt), recoveries: num(m.recoveries, 0) };
 
   const food = obj(d.food);

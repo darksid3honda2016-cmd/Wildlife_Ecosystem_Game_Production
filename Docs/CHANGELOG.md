@@ -71,3 +71,8 @@
 
 ## Godot 3.2-tools (PC)
 - Tools: craft at the camp workbench (axe, pickaxe, shovel, fishing spear, rod, bow) from sticks/stone/wood/seeds. Axe chops trees (wood), pickaxe mines rocks (stone); each tree/rock holds 3, regrows 1/min. Shovel digs roots. Rod (70%) / spear (45%) fish at ponds; cook fish at a lit campfire; eat best food first (cooked fish 40, berries 22, roots 15, raw fish 10). Tools wear 8%/use and break at 0; repair all at the anvil (1 stone + 1 wood). Stone piles added. Saved. 5 new tests (67 total). Bow crafted but no use yet.
+
+## 0.9.0-survival (web)
+- Web build now 3D by default (Menu > View 3D/2D): same models (lightweight web copies, ~1-2 MB each), Quaternius nature, Kenney camp, Poly Haven ground, toon water, orbit camera (right-drag/wheel; phone: two-finger drag + pinch), camera-relative movement, tree fade, day/night.
+- Survival + tools ported to web sim (90 tests): vitals bars, Run and Fire buttons (Shift / C on keyboard), crafting panel at the workbench.
+- Web assets: tools/sync-web-assets.mjs -> engines/threejs/public/a3d (26 MB).

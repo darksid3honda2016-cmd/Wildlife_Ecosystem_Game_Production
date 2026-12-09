@@ -7,6 +7,7 @@ import type { WorldDef, ZoneDef, BuildSiteDef, ItemKind } from './worldDef';
 import { inShape } from './geometry';
 import { makeRng } from './rng';
 import { Ecology } from './ecology';
+import { stepSurvival, speedFactor, toolAction, lowAction, doAction, newVitals, type Vitals, type Campfire } from './survival';
 
 export interface Resource { id: string; kind: string; pos: Vec2; amount: number }
 
@@ -43,6 +44,17 @@ export interface World {
   observeTime: number;
   /** Player is inside a built hide (reduced detectability). */
   hidden: boolean;
+  vitals: Vitals;
+  campfires: Campfire[];
+  warned: Set<string>;
+  /** Input: sprint held. */
+  sprint: boolean;
+  /** Owned tools → durability 0..100. */
+  tools: Record<string, number>;
+  /** Wood/stone left per tree/rock object index (absent = full). */
+  objectStock: Record<number, number>;
+  fishReadyAt: number;
+  digReadyAt: number;
   /** Player-facing messages produced by the sim; UI drains them. */
   events: string[];
   /** Species ids the player has seen up close (discovery pillar). */
@@ -113,7 +125,8 @@ function progressFor(def: WorldDef, plantings: Record<string, Planting[]>, time:
 export type Action =
   | { type: 'gather'; label: string; enabled: true; resource: Resource }
   | { type: 'build'; label: string; enabled: boolean; site: BuildSiteDef }
-  | { type: 'plant'; label: string; enabled: boolean; zone: ZoneDef };
+  | { type: 'plant'; label: string; enabled: boolean; zone: ZoneDef }
+  | { type: 'craft_menu' | 'repair' | 'cook' | 'chop' | 'mine' | 'fish' | 'drink' | 'eat' | 'dig'; label: string; enabled: boolean };
 
 export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1): World {
   // Clone: restoration adds objects at runtime; never mutate shared imported data.
@@ -139,7 +152,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     creatures,
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
     inventory: {}, rand: makeRng(seed), speciesDefs: species, popT: 0, time: 0, discovered: [],
-    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [],
+    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [], vitals: newVitals(), campfires: [], warned: new Set(), sprint: false, tools: {}, objectStock: {}, fishReadyAt: 0, digReadyAt: 0,
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
     food: new Ecology(def),
     companionPos: { x: playerSpawn.x - 1, y: playerSpawn.y - 1 }, companionGlow: 0, companionHinted: [],
@@ -156,7 +169,8 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   stepPopulation(w, dt);
   const len = Math.hypot(move.x, move.y);
   const k = len > 1 ? 1 / len : 1;
-  const tx = move.x * k * PLAYER_SPEED, ty = move.y * k * PLAYER_SPEED;
+  const sf = speedFactor(w);
+  const tx = move.x * k * PLAYER_SPEED * sf, ty = move.y * k * PLAYER_SPEED * sf;
   const a = 1 - Math.exp(-PLAYER_ACCEL * dt);
   w.playerVel.x += (tx - w.playerVel.x) * a;
   w.playerVel.y += (ty - w.playerVel.y) * a;
@@ -167,6 +181,7 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   discover(w);
   stepCompanion(w, dt);
   w.hidden = hideAt(w) !== null;
+  stepSurvival(w, dt);
   // Every creature is a potential threat to others by species id; stalking predators are stealthy.
   const threats: ThreatSource[] = [{ kind: 'player', pos: w.player, stealth: hideAt(w)?.hideStealth ?? 0 }];
   for (const c of w.creatures) if (c.species.prey?.length && !PREDATOR_AT_EASE.has(c.state)) threats.push({ kind: c.species.id, pos: c.pos, stealth: c.state === 'stalk' ? c.species.hunting?.stalkStealth ?? 0 : 0 });
@@ -231,7 +246,7 @@ export function availableAction(w: World): Action | null {
     const tooClose = (w.plantings[z.id] ?? []).some(p => dist(p, w.player) < rs.spacing);
     return { type: 'plant', label: tooClose ? 'Move to bare ground' : `Plant ${rs.item}`, enabled: !tooClose, zone: z };
   }
-  return null;
+  return toolAction(w) ?? lowAction(w);
 }
 
 /** Perform the current context action. Returns the action performed, or null. */
@@ -251,6 +266,7 @@ export function act(w: World): Action | null {
     const n = w.plantings[a.zone.id].length;
     w.events.push(n >= rs.steps ? 'All planted — watch it grow' : `Planted ${rs.item} (${n}/${rs.steps})`);
   }
+  if (a.type !== 'gather' && a.type !== 'build' && a.type !== 'plant' && a.type !== 'craft_menu') doAction(w, a.type);
   return a;
 }
 

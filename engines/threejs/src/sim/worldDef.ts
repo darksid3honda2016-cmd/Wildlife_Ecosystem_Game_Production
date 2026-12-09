@@ -3,7 +3,7 @@ export interface Shape { kind: 'circle' | 'rect'; x: number; y: number; r?: numb
 export interface Habitat { food?: number; water?: number; shelter?: number; vegetation?: number; safety?: number }
 export type ZoneType = 'meadow' | 'forest' | 'water' | 'path' | 'degraded';
 export interface EcologyDef { grassCell: number; minFood: number; depletionFactor: number; regrowPerSecond: { grass?: number; flowers?: number; bush?: number } }
-export type ItemKind = 'berries' | 'seeds' | 'sticks';
+export type ItemKind = 'berries' | 'seeds' | 'sticks' | 'stone';
 export interface RestorationDef { item: ItemKind; steps: number; spacing: number; growSeconds?: number; restoredHabitat: Habitat; onComplete?: { addFlowers?: number } }
 export interface ZoneDef { id: string; type: ZoneType; shape: Shape; blocksPlayer?: boolean; habitat?: Habitat; restoration?: RestorationDef }
 export interface BuildSiteDef { id: string; structure: 'observation_hide'; x: number; y: number; cost: Partial<Record<ItemKind, number>>; hideRadius?: number; hideStealth?: number }
@@ -26,5 +26,6 @@ export interface WorldDef {
   ecology?: EcologyDef;
   dayNight?: { dayLengthSeconds: number; startHour: number };
   population?: { checkSeconds: number; species: Record<string, { min: number; max: number; birthChance: number }> };
+  camp?: { workbench?: number[]; anvil?: number[] };
   companion?: { id: string; name: string; followDistance: number; maxSpeed: number; senseRange: number };
 }
