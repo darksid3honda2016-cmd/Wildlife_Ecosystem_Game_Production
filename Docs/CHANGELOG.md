@@ -12,3 +12,4 @@
 - M4: context action button (gather/plant/build), sticks + 2nd seed patch, seed planting restores the damaged patch (visible regrowth, habitat values, 4 new flower patches, rabbits/butterflies use it), observation hide (4 sticks; hidden player stealth 0.85), data-driven 6-step objective chain, toast queue, 45 tests.
 - M4 gate passed (user completed full chain on phone).
 - M5: versioned save/load + autosave + corrupted/blocked storage fallback, sim LOD tiers, NaN guard, error overlay, How-to-play card, menu (resume/help/report/new game), species discovery + HUD count, local tester report, perf timings, TESTER_GUIDE + TESTER_FEEDBACK_FORM, 57 tests.
+- Local Wi-Fi tester server: `npm run testers` (production build, LAN port 4173).

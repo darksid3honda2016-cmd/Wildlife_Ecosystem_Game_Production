@@ -17,6 +17,7 @@ npm install
 npm run dev        # http://localhost:5173 and LAN (phone) via printed Network URL
 npm test           # sim + save tests
 npm run build      # static tester build in engines/threejs/dist
+npm run testers    # build + serve on LAN port 4173 for private testers
 ```
 `dist/` is a fully static site (relative paths) — it can be hosted on any static host or opened via `npm run preview`.
 Testers: see `Docs/TESTER_GUIDE.md` and `Docs/TESTER_FEEDBACK_FORM.md`.
