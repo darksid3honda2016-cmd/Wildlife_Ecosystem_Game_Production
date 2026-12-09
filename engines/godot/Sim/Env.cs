@@ -82,6 +82,14 @@ public sealed class Env
         var type = z?.Type ?? _def.BaseZone;
         if (_def.ZoneDefaults.TryGetValue(type, out var dflt)) foreach (var kv in dflt) h[kv.Key] = kv.Value;
         if (z?.Habitat != null) foreach (var kv in z.Habitat) h[kv.Key] = kv.Value;
+        if (z?.Restoration != null)
+        {
+            // Restoring zones blend toward restoredHabitat (over meadow defaults) by progress.
+            var t = ProgressOf(z.Id);
+            var to = new Dictionary<string, double>(_def.ZoneDefaults.GetValueOrDefault("meadow") ?? new());
+            foreach (var kv in z.Restoration.RestoredHabitat) to[kv.Key] = kv.Value;
+            foreach (var k in HabitatKeys) h[k] = h[k] + ((to.TryGetValue(k, out var v) ? v : h[k]) - h[k]) * t;
+        }
         foreach (var w in _waters)
         {
             var d = Math.Max(0, p.DistanceTo(w.Shape.Center) - w.Shape.R);

@@ -37,6 +37,12 @@ public partial class Main : Node2D
     Vector2 _stickOrigin;
     V2 _stickVec = V2.Zero;
     bool _debug;
+    double _saveT;
+    bool _devCapture; // screenshot runs never read or write the player's save
+    string _loadNote = "New game";
+    const string SavePath = "user://save.json";
+    const double AutosaveSeconds = 10;
+    static readonly Dictionary<string, string> ZoneNames = new() { ["meadow"] = "Meadow", ["forest"] = "Forest", ["water"] = "Pond", ["path"] = "Path", ["degraded"] = "Damaged ground" };
 
     // ---------- data (synced into res://game_data by tools/sync-godot-data.mjs) ----------
     static string ReadText(string path) => FileAccess.GetFileAsString(path);
@@ -46,12 +52,47 @@ public partial class Main : Node2D
     public override void _Ready()
     {
         _world = new World(LoadSpecies(), DataJson.World(ReadText("res://game_data/worlds/meadow_01.json")), 42);
+        _devCapture = OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--screenshot"));
+        if (!_devCapture) LoadSave();
         _cam = new Camera2D { PositionSmoothingEnabled = true, PositionSmoothingSpeed = 6 };
         AddChild(_cam);
         _cam.MakeCurrent();
         BuildUi();
-        _cam.Position = Px(_world.Player);
         DevScreenshotMode();
+    }
+
+    // ---------- save (user:// = per-user app data; same JSON format as the web build) ----------
+    void LoadSave()
+    {
+        if (!FileAccess.FileExists(SavePath)) return;
+        var reason = Save.Apply(_world, FileAccess.GetFileAsString(SavePath));
+        if (reason == null) { _loadNote = "Progress loaded"; return; }
+        // Keep the unreadable file for bug reports, then start fresh.
+        DirAccess.RenameAbsolute(SavePath, $"user://save.bad.{Time.GetUnixTimeFromSystem():F0}.json");
+        _loadNote = $"Could not load save ({reason}) — new game";
+        _world.Events.Add("Started a new game");
+    }
+
+    void WriteSave()
+    {
+        if (_devCapture) return;
+        using var f = FileAccess.Open(SavePath, FileAccess.ModeFlags.Write);
+        f?.StoreString(Save.Serialize(_world));
+    }
+
+    public override void _Notification(int what)
+    {
+        // Desktop close, and mobile app going to background (Android may kill it without warning).
+        if (what == NotificationWMCloseRequest || what == NotificationApplicationPaused || what == NotificationApplicationFocusOut) WriteSave();
+    }
+
+    /// <summary>Follow the player but keep the view inside world bounds (center if the world is smaller than the view).</summary>
+    Vector2 ClampedCamera(Vector2 viewPx)
+    {
+        var b = _world.Def.Bounds;
+        var half = viewPx / 2 / Ppm;
+        static double Axis(double v, double min, double max, double h) => max - min <= h * 2 ? (min + max) / 2 : System.Math.Clamp(v, min + h, max - h);
+        return Px(new V2(Axis(_world.Player.X, b.MinX, b.MaxX, half.X), Axis(_world.Player.Y, b.MinY, b.MaxY, half.Y)));
     }
 
     static Vector2 Px(V2 p) => new((float)p.X * Ppm, -(float)p.Y * Ppm);
@@ -80,12 +121,18 @@ public partial class Main : Node2D
         layer.AddChild(_toast);
         _act = new Button { CustomMinimumSize = new Vector2(110, 110) };
         _act.SetAnchorsPreset(Control.LayoutPreset.BottomRight); _act.Position = new Vector2(-140, -140);
-        _act.Pressed += () => _world.Interact();
+        _act.Pressed += () => _world.Act();
         layer.AddChild(_act);
         var dbgBtn = new Button { Text = "DBG" };
         dbgBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); dbgBtn.Position = new Vector2(-70, 10);
         dbgBtn.Pressed += () => _debug = !_debug;
         layer.AddChild(dbgBtn);
+        var newBtn = new Button { Text = "New game" };
+        newBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight); newBtn.Position = new Vector2(-180, 10);
+        var confirm = new ConfirmationDialog { DialogText = "Erase all progress and start a new game?" };
+        confirm.Confirmed += () => { DirAccess.RemoveAbsolute(SavePath); GetTree().ReloadCurrentScene(); };
+        newBtn.Pressed += () => confirm.PopupCentered();
+        layer.AddChild(newBtn); layer.AddChild(confirm);
     }
 
     static float Key(Godot.Key a, Godot.Key b) => Input.IsPhysicalKeyPressed(a) || Input.IsPhysicalKeyPressed(b) ? 1f : 0f;
@@ -104,7 +151,7 @@ public partial class Main : Node2D
                 var v = (d.Position - _stickOrigin).LimitLength(StickR);
                 _stickVec = new V2(v.X / StickR, -v.Y / StickR); break;
             case InputEventKey k when k.Pressed && !k.Echo:
-                if (k.PhysicalKeycode is Godot.Key.E or Godot.Key.Space) _world.Interact();
+                if (k.PhysicalKeycode is Godot.Key.E or Godot.Key.Space) _world.Act();
                 else if (k.PhysicalKeycode is Godot.Key.Quoteleft or Godot.Key.F3) _debug = !_debug;
                 break;
         }
@@ -117,10 +164,11 @@ public partial class Main : Node2D
         var kb = KeyboardMove();
         var move = kb != V2.Zero ? kb : _stickVec;
         while (_acc >= Fixed) { _world.Step(Fixed, move); _acc -= Fixed; }
+        if ((_saveT += dt) >= AutosaveSeconds) { _saveT = 0; WriteSave(); }
         var vs = GetViewportRect().Size;
         var z = Mathf.Min(vs.X, vs.Y) / (ViewShort * Ppm);
         _cam.Zoom = new Vector2(z, z);
-        _cam.Position = Px(_world.Player);
+        _cam.Position = ClampedCamera(vs / z);
         UpdateUi(dt);
         QueueRedraw();
     }
@@ -128,16 +176,26 @@ public partial class Main : Node2D
     void UpdateUi(double dt)
     {
         if (_toastT > 0 && (_toastT -= dt) <= 0) _toast.Text = "";
-        if (_toastT <= 0 && _world.Events.Count > 0) { _toast.Text = _world.Events[0]; _world.Events.RemoveAt(0); _toastT = 1.5; }
-        var near = _world.NearbyResource();
-        _act.Text = near != null ? $"Gather\n{near.Kind}" : "";
-        _act.Disabled = near == null;
+        if (_toastT <= 0 && _world.Events.Count > 0)
+        {
+            var ev = _world.Events[0]; _world.Events.RemoveAt(0);
+            _toast.Text = ev; _toastT = 1.5;
+            if (ev.StartsWith("Objective") || ev.StartsWith("All objectives") || ev.Contains("restored") || ev.Contains("built")) WriteSave();
+        }
+        var action = _world.AvailableAction();
+        _act.Text = action?.Label.Replace(" ", "\n") ?? "";
+        _act.Disabled = action is not { Enabled: true };
         var bag = _world.Inventory.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key}: {kv.Value}").ToList();
         var zone = _world.Env.ZoneAt(_world.Player);
-        _hud.Text = $"Stage 2 smoke test · Godot C#\n{(zone?.Type ?? "meadow").Capitalize()} · Species {_world.SeenSpecies.Count}/4 · {(bag.Count > 0 ? string.Join(", ", bag) : "Bag empty")}";
+        var zoneName = ZoneNames.GetValueOrDefault(zone?.Type ?? _world.Def.BaseZone, "Meadow");
+        if (zone?.Restoration != null) { var p = _world.RestorationProgress(zone.Id); zoneName = p >= 1 ? "Restored meadow" : p > 0 ? "Recovering ground" : zoneName; }
+        if (_world.Hidden) zoneName = "In the hide — wildlife can barely see you";
+        var obj = _world.ObjectiveStatus();
+        var objText = obj is { } o ? $"{o.Index + 1}/{o.Total} · {o.Text}" : "Habitat restored — free play";
+        _hud.Text = $"{objText}\n{zoneName} · Species {_world.SeenSpecies.Count}/4 · {(bag.Count > 0 ? string.Join(", ", bag) : "Bag empty")}";
         var fps = Engine.GetFramesPerSecond();
         _dbg.Text = _debug
-            ? $"{fps} fps\n" + string.Join("\n", _world.Creatures.Select(c => $"{c.Id,-12} {c.State,-12} H{c.Needs.Hunger * 100,3:F0} T{c.Needs.Thirst * 100,3:F0} F{c.Needs.Fatigue * 100,3:F0} {c.Tier}"))
+            ? $"{fps} fps · {_loadNote}\n" + string.Join("\n", _world.Creatures.Select(c => $"{c.Id,-12} {c.State,-12} H{c.Needs.Hunger * 100,3:F0} T{c.Needs.Thirst * 100,3:F0} F{c.Needs.Fatigue * 100,3:F0} {c.Tier}"))
             : $"{fps} fps";
     }
 
@@ -156,7 +214,41 @@ public partial class Main : Node2D
         foreach (var zn in d.Zones)
         {
             if (zn.Type == "water") DrawCircle(Px(zn.Shape.Center), ((float)zn.Shape.R + 0.4f) * Ppm, new Color("8cc4e8"));
-            DrawShape(zn.Shape, Col[zn.Type]);
+            // Restorable zones shift from damaged brown toward meadow green with progress.
+            var col = zn.Restoration != null ? Col[zn.Type].Lerp(new Color("7cbf5a"), (float)_world.RestorationProgress(zn.Id)) : Col[zn.Type];
+            DrawShape(zn.Shape, col);
+            if (zn.Restoration == null) continue;
+            var prog = _world.RestorationProgress(zn.Id);
+            for (int k = 0; k < 14; k++)
+            {
+                if ((double)k / 14 < prog) continue; // dead stubs clear as it recovers
+                var a = k * 2.4; var rr = zn.Shape.R * 0.85 * ((k * 37 % 10) / 10.0);
+                var sp = Px(zn.Shape.Center + new V2(System.Math.Cos(a) * rr, System.Math.Sin(a) * rr));
+                DrawLine(sp, sp + new Vector2(5, -12), new Color("5a4a30"), 2);
+            }
+            foreach (var pl in _world.Plantings.GetValueOrDefault(zn.Id) ?? new())
+            {
+                var g = (float)(0.25 + 0.75 * _world.GrowthOf(zn, pl));
+                var c = Px(pl.Pos);
+                for (int k = 0; k < 5; k++) DrawCircle(c + new Vector2(Mathf.Cos(k * 1.26f), Mathf.Sin(k * 1.26f)) * 0.3f * Ppm * g, 0.16f * Ppm * g, new Color("3f9a3a"));
+                DrawCircle(c, 0.12f * Ppm * g, new Color("9be36b"));
+            }
+        }
+        foreach (var s in d.BuildSites)
+        {
+            var c = Px(s.Pos);
+            if (!_world.Built.Contains(s.Id))
+            {
+                for (int k = 0; k < 12; k++) DrawArc(c, 1.3f * Ppm, k * Mathf.Tau / 12, k * Mathf.Tau / 12 + 0.3f, 4, new Color("f5e6b8"), 3);
+                DrawLine(c + new Vector2(0, -10), c + new Vector2(0, 10), new Color("7a5a30"), 4);
+            }
+            else
+            {
+                DrawRect(new Rect2(c - new Vector2(1.3f, 1.3f) * Ppm, new Vector2(2.6f, 2.6f) * Ppm), new Color("6b4a2b"));
+                var roof = new Color("4e6b2e") { A = _world.Hidden ? 0.35f : 1f };
+                DrawRect(new Rect2(c - new Vector2(1.4f, 1.4f) * Ppm, new Vector2(2.8f, 2.8f) * Ppm), roof);
+                DrawRect(new Rect2(c + new Vector2(-0.8f, -1.4f) * Ppm, new Vector2(1.6f, 0.18f) * Ppm), new Color("1f1a12"));
+            }
         }
         int i = 0;
         foreach (var o in d.Objects)
@@ -190,7 +282,7 @@ public partial class Main : Node2D
             if (_debug || StateCol.ContainsKey(c.State)) DrawArc(p, (r + 0.12f) * Ppm, 0, Mathf.Tau, 24, StateCol.GetValueOrDefault(c.State, Colors.White), 3);
             DrawCircle(p, r * Ppm, col);
         }
-        DrawCircle(Px(_world.Player), 0.45f * Ppm, Col["player"]);
+        DrawCircle(Px(_world.Player), 0.45f * Ppm, _world.Hidden ? new Color("7fa0d8") : Col["player"]);
         if (_stickId != -1)
         {
             var inv = GetCanvasTransform().AffineInverse();
@@ -205,6 +297,15 @@ public partial class Main : Node2D
         if (!args.TryGetValue("screenshot", out var outPath)) return;
         if (args.TryGetValue("at", out var at)) { var xy = at.Split(','); _world.Player = new V2(double.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture)); }
         _debug = args.ContainsKey("debug");
+        if (args.ContainsKey("demo"))
+        {
+            // Scripted M1 state for visual verification: half-grown restoration + built hide.
+            var deg = _world.Def.Zones.First(z => z.Restoration != null);
+            _world.Inventory["seeds"] = 4;
+            for (int k = 0; k < 4; k++) { _world.Player = deg.Shape.Center + new V2(System.Math.Cos(k * 1.57), System.Math.Sin(k * 1.57)) * 2.5; _world.Step(Fixed, V2.Zero); _world.Act(); }
+            _world.Built.Add(_world.Def.BuildSites[0].Id);
+            _world.Player = _world.Def.BuildSites[0].Pos;
+        }
         var sim = double.Parse(args.GetValueOrDefault("sim", "2"), System.Globalization.CultureInfo.InvariantCulture);
         for (int k = 0; k < sim / Fixed; k++) _world.Step(Fixed, V2.Zero);
         _cam.PositionSmoothingEnabled = false;

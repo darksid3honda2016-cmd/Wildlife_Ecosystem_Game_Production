@@ -52,8 +52,8 @@ public sealed class WorldDef
     public List<ObjectDef> Objects { get; set; } = new();
     public List<ResourceDef> Resources { get; set; } = new();
     public List<SpawnDef> Spawns { get; set; } = new();
-    public List<JsonElement> BuildSites { get; set; } = new();   // typed in S2-M1
-    public List<JsonElement> Objectives { get; set; } = new();   // typed in S2-M1
+    public List<BuildSiteDef> BuildSites { get; set; } = new();
+    public List<ObjectiveDef> Objectives { get; set; } = new();
 }
 public sealed class BoundsDef { public double MinX { get; set; } public double MinY { get; set; } public double MaxX { get; set; } public double MaxY { get; set; } }
 public sealed class ShapeDef
@@ -70,7 +70,40 @@ public sealed class ZoneDef
     public ShapeDef Shape { get; set; } = new();
     public bool BlocksPlayer { get; set; }
     public Dictionary<string, double>? Habitat { get; set; }
-    public JsonElement? Restoration { get; set; }                 // typed in S2-M1
+    public RestorationDef? Restoration { get; set; }
+}
+public sealed class RestorationDef
+{
+    public string Item { get; set; } = "";
+    public int Steps { get; set; }
+    public double Spacing { get; set; }
+    public double GrowSeconds { get; set; }
+    public Dictionary<string, double> RestoredHabitat { get; set; } = new();
+    public OnCompleteDef? OnComplete { get; set; }
+}
+public sealed class OnCompleteDef { public int AddFlowers { get; set; } }
+public sealed class BuildSiteDef
+{
+    public string Id { get; set; } = "";
+    public string Structure { get; set; } = "";
+    public double X { get; set; } public double Y { get; set; }
+    public Dictionary<string, int> Cost { get; set; } = new();
+    public double? HideRadius { get; set; }
+    public double? HideStealth { get; set; }
+    public V2 Pos => new(X, Y);
+}
+public sealed class ObjectiveDef
+{
+    public string Id { get; set; } = "";
+    public string Type { get; set; } = "";
+    public string Text { get; set; } = "";
+    public List<string> Targets { get; set; } = new();
+    public string? Item { get; set; }
+    public int? Count { get; set; }
+    public string? Zone { get; set; }
+    public string? Site { get; set; }
+    public double? Range { get; set; }
+    public double? Seconds { get; set; }
 }
 public sealed class ObjectDef { public string Type { get; set; } = ""; public double X { get; set; } public double Y { get; set; } public double R { get; set; } public bool Blocks { get; set; } public V2 Pos => new(X, Y); }
 public sealed class ResourceDef { public string Id { get; set; } = ""; public string Kind { get; set; } = ""; public double X { get; set; } public double Y { get; set; } public int Amount { get; set; } }

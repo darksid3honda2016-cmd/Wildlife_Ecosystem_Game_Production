@@ -9,7 +9,9 @@
 - `Wildlife.csproj` (Godot.NET.Sdk 4.7.2, net8.0, roll-forward) excludes `Tests/**`. `nuget.config` adds the editor's local GodotSharp packages.
 - Game runtime reads `res://game_data` (synced from `/data` by `tools/sync-godot-data.mjs`; gitignored) and passes JSON text to `DataJson`.
 - `Scenes/Main.cs`: placeholder `_Draw` art, floating touch joystick (`_UnhandledInput`), WASD/arrows, E/Space, DBG/`/F3. Sim coords meters +y north → screen `(x, −y) × 32 px`, zoom keeps 16 m on the shorter side. Dev capture: `godot --path engines/godot -- --screenshot=out.png [--at=x,y] [--debug] [--sim=s]`.
-- S2-M0 excludes restoration (incl. 25 s growth), build sites, objectives, save → S2-M1.
+- S2-M1: `World` adds plantings with growth, `RestorationProgress`/`CompleteRestoration`, build sites + `HideAt` (player threat stealth), `AvailableAction`/`Act` (gather > build > plant), data-driven objectives + `ObjectiveStatus`. `Sim/Save.cs` = same JSON save format as the web build (tolerant `Apply`, never throws).
+- Godot save: `user://save.json`; autosave 10 s, on milestone events, on window close / app pause / focus loss. Unreadable saves renamed `user://save.bad.<ts>.json`. "New game" button with confirm. Screenshot mode never touches the save (`--demo` stages restoration + hide for capture).
+- Camera clamped to world bounds.
 - **Platform note:** Godot 4.7 C# cannot export to Web (official 4.7 docs). Mobile track for Stage 2 = Android export (needs Android SDK + JDK + .NET export templates).
 
 ## Stage 1 (smoke test implemented)

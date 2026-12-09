@@ -1,6 +1,6 @@
 // World state + fixed-step simulation. Port of engines/threejs/src/sim/world.ts.
-// S2-M0 subset: player movement/collision, creatures, threats incl. stealth, herd alarm, LOD tiers, NaN guard,
-// discovery, gathering. Restoration, build sites, objectives and save arrive in S2-M1.
+// Player movement/collision, creatures, threats incl. stealth, herd alarm, LOD tiers, NaN guard, discovery,
+// gathering, restoration with growth, build sites (observation hide), context actions, data-driven objectives.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +9,19 @@ using System.Text.Json;
 namespace Wildlife.Sim;
 
 public sealed class Resource { public string Id = "", Kind = ""; public V2 Pos; public int Amount, Max; }
+
+/// <summary>A planting spot and the sim time it was planted (growth = elapsed / growSeconds).</summary>
+public sealed record Planting(double X, double Y, double T) { public V2 Pos => new(X, Y); }
+
+public sealed class Metrics
+{
+    public Dictionary<string, double> FirstSeen { get; set; } = new();
+    public Dictionary<string, double> ObjectiveAt { get; set; } = new();
+    public int Recoveries { get; set; }
+}
+
+/// <summary>The single context action available to the player (priority: gather > build > plant).</summary>
+public sealed record PlayerAction(string Type, string Label, bool Enabled, Resource? Resource = null, BuildSiteDef? Site = null, ZoneDef? Zone = null);
 
 public sealed class World
 {
@@ -26,14 +39,21 @@ public sealed class World
     public readonly Rng Rng;
     public double Time;
     public long Tick;
-    public readonly List<string> Discovered = new(), SeenSpecies = new(), Events = new();
-    public int Recoveries;
+    public readonly List<string> Discovered = new(), SeenSpecies = new(), Events = new(), Restored = new(), Built = new();
+    public readonly Dictionary<string, List<Planting>> Plantings = new();
+    public int Objective;
+    public double ObserveTime;
+    public bool Hidden;
+    public Metrics Metrics = new();
+    public int Recoveries { get => Metrics.Recoveries; set => Metrics.Recoveries = value; }
+    public const double BuildRange = 2;
 
     public World(IReadOnlyList<SpeciesDef> species, WorldDef sourceDef, uint seed = 1)
     {
         // Deep clone: runtime changes must never mutate shared loaded data.
         Def = JsonSerializer.Deserialize<WorldDef>(JsonSerializer.Serialize(sourceDef, DataJson.Options), DataJson.Options)!;
         Env = Env.FromWorld(Def);
+        Env.ProgressOf = RestorationProgress;
         Rng = new Rng(seed);
         var spawnRng = new Rng(seed ^ 0x9E3779B9u);
         var byId = species.ToDictionary(s => s.Id);
@@ -59,8 +79,10 @@ public sealed class World
         var prev = Player;
         Player = Env.Resolve(Player + PlayerVel * dt, PlayerRadius, prev);
         Discover();
+        var hide = HideAt();
+        Hidden = hide != null;
 
-        var threats = new List<Threat> { new("player", Player) };
+        var threats = new List<Threat> { new("player", Player, hide?.HideStealth ?? 0) };
         foreach (var c in Creatures)
             if (c.Species.Prey.Count > 0) threats.Add(new(c.Species.Id, c.Pos, c.State == "stalk" ? c.Species.Hunting?.StalkStealth ?? 0 : 0));
         foreach (var c in Creatures)
@@ -77,6 +99,150 @@ public sealed class World
             foreach (var o in Creatures)
                 if (o != c && o.Species.Id == c.Species.Id && o.Pos.DistanceTo(c.Pos) <= c.Species.Social.AlarmRange) o.Alarm(c.ThreatPos.Value);
         }
+
+        // Completion effects fire once a restorable zone has fully grown.
+        foreach (var z in Def.Zones) if (z.Restoration != null && !Restored.Contains(z.Id) && RestorationProgress(z.Id) >= 1) CompleteRestoration(z);
+        UpdateObjectives(dt);
+    }
+
+    // ---------- restoration ----------
+    public double GrowthOf(ZoneDef z, Planting p)
+    {
+        var g = z.Restoration?.GrowSeconds ?? 0;
+        return g <= 0 ? 1 : Math.Clamp((Time - p.T) / g, 0, 1);
+    }
+
+    /// <summary>Restoration progress 0–1: summed planting growth over required steps.</summary>
+    public double RestorationProgress(string zoneId)
+    {
+        var z = Def.Zones.FirstOrDefault(z => z.Id == zoneId);
+        if (z?.Restoration == null || !Plantings.TryGetValue(zoneId, out var list)) return 0;
+        return Math.Min(1, list.Sum(p => GrowthOf(z, p)) / z.Restoration.Steps);
+    }
+
+    /// <summary>On full restoration: wildflowers appear (new food for butterflies and rabbits).</summary>
+    public void CompleteRestoration(ZoneDef z, bool silent = false)
+    {
+        if (Restored.Contains(z.Id)) return;
+        Restored.Add(z.Id);
+        var n = z.Restoration?.OnComplete?.AddFlowers ?? 0; var s = z.Shape;
+        var r = (s.Kind == "circle" ? s.R : Math.Min(s.W, s.H) / 2) * 0.55;
+        for (int i = 0; i < n; i++)
+        {
+            var a = (double)i / n * Math.PI * 2 + 0.4;
+            Def.Objects.Add(new ObjectDef { Type = "flowers", X = s.X + Math.Cos(a) * r, Y = s.Y + Math.Sin(a) * r, R = 1.1 });
+        }
+        if (!silent) Events.Add("Damaged ground restored!");
+    }
+
+    // ---------- build sites ----------
+    public BuildSiteDef? HideAt() => Def.BuildSites.FirstOrDefault(s => Built.Contains(s.Id) && Player.DistanceTo(s.Pos) <= (s.HideRadius ?? 1.5));
+    bool CanAfford(Dictionary<string, int> cost) => cost.All(kv => Inventory.GetValueOrDefault(kv.Key) >= kv.Value);
+    static string CostText(Dictionary<string, int> cost) => string.Join(", ", cost.Select(kv => $"{kv.Value} {kv.Key}"));
+
+    // ---------- context action ----------
+    public PlayerAction? AvailableAction()
+    {
+        var r = NearbyResource();
+        if (r != null) return new("gather", $"Gather {r.Kind}", true, Resource: r);
+        foreach (var s in Def.BuildSites)
+        {
+            if (Built.Contains(s.Id) || s.Pos.DistanceTo(Player) > BuildRange) continue;
+            var ok = CanAfford(s.Cost);
+            return new("build", ok ? "Build hide" : $"Need {CostText(s.Cost)}", ok, Site: s);
+        }
+        foreach (var z in Def.Zones)
+        {
+            var rs = z.Restoration;
+            if (rs == null || !Geometry.InShape(Player, z.Shape)) continue;
+            var planted = Plantings.GetValueOrDefault(z.Id) ?? new List<Planting>();
+            if (planted.Count >= rs.Steps) continue; // all planted; growing
+            if (Inventory.GetValueOrDefault(rs.Item) < 1) return new("plant", $"Need {rs.Item}", false, Zone: z);
+            var tooClose = planted.Any(p => p.Pos.DistanceTo(Player) < rs.Spacing);
+            return new("plant", tooClose ? "Move to bare ground" : $"Plant {rs.Item}", !tooClose, Zone: z);
+        }
+        return null;
+    }
+
+    /// <summary>Perform the current context action. Returns it, or null if nothing was done.</summary>
+    public PlayerAction? Act()
+    {
+        var a = AvailableAction();
+        if (a == null || !a.Enabled) return null;
+        switch (a.Type)
+        {
+            case "gather": Interact(); break;
+            case "build":
+                foreach (var kv in a.Site!.Cost) Inventory[kv.Key] -= kv.Value;
+                Built.Add(a.Site.Id);
+                Events.Add("Observation hide built!");
+                break;
+            case "plant":
+                var rs = a.Zone!.Restoration!;
+                Inventory[rs.Item]--;
+                if (!Plantings.TryGetValue(a.Zone.Id, out var list)) Plantings[a.Zone.Id] = list = new();
+                list.Add(new Planting(Player.X, Player.Y, Time));
+                Events.Add(list.Count >= rs.Steps ? "All planted — watch it grow" : $"Planted {rs.Item} ({list.Count}/{rs.Steps})");
+                break;
+        }
+        return a;
+    }
+
+    // ---------- objectives (data-driven chain) ----------
+    void UpdateObjectives(double dt)
+    {
+        if (Objective >= Def.Objectives.Count) return;
+        var o = Def.Objectives[Objective];
+        var done = false;
+        switch (o.Type)
+        {
+            case "discover": done = o.Targets.All(Discovered.Contains); break;
+            case "discover_species": done = o.Targets.All(SeenSpecies.Contains); break;
+            case "collect": done = Gathered.GetValueOrDefault(o.Item ?? "") >= (o.Count ?? 1); break;
+            case "restore": done = RestorationProgress(o.Zone ?? "") >= 1; break;
+            case "build": done = Built.Contains(o.Site ?? ""); break;
+            case "observe":
+                var site = Def.BuildSites.FirstOrDefault(s => s.Id == o.Site);
+                var watching = site != null && HideAt() == site && Creatures.Any(c => !c.Flies && c.Pos.DistanceTo(site.Pos) <= (o.Range ?? 10));
+                if (watching) ObserveTime += dt;
+                done = ObserveTime >= (o.Seconds ?? 3);
+                break;
+        }
+        if (!done) return;
+        Metrics.ObjectiveAt[o.Id] = Time;
+        Objective++;
+        Events.Add(Objective >= Def.Objectives.Count ? "All objectives complete!" : "Objective complete");
+    }
+
+    /// <summary>UI-agnostic text for the current objective, or null when all are complete.</summary>
+    public (string Text, int Index, int Total)? ObjectiveStatus()
+    {
+        if (Objective >= Def.Objectives.Count) return null;
+        var o = Def.Objectives[Objective];
+        string p = o.Type switch
+        {
+            "discover" => $"{o.Targets.Count(Discovered.Contains)}/{o.Targets.Count}",
+            "discover_species" => SpeciesProgress(o),
+            "collect" => $"{Math.Min(Gathered.GetValueOrDefault(o.Item ?? ""), o.Count ?? 1)}/{o.Count ?? 1}",
+            "restore" => RestoreProgressText(o),
+            "observe" => $"{Math.Min(o.Seconds ?? 3, Math.Floor(ObserveTime))}/{o.Seconds ?? 3}s",
+            _ => "",
+        };
+        return (p != "" ? $"{o.Text} ({p})" : o.Text, Objective, Def.Objectives.Count);
+    }
+
+    string SpeciesProgress(ObjectiveDef o)
+    {
+        var missing = o.Targets.Where(t => !SeenSpecies.Contains(t)).ToList();
+        string Name(string id) => Creatures.FirstOrDefault(c => c.Species.Id == id)?.Species.DisplayName ?? id;
+        return $"{o.Targets.Count - missing.Count}/{o.Targets.Count}" + (missing.Count > 0 ? " — still to find: " + string.Join(", ", missing.Select(Name)) : "");
+    }
+
+    string RestoreProgressText(ObjectiveDef o)
+    {
+        var planted = Plantings.GetValueOrDefault(o.Zone ?? "")?.Count ?? 0;
+        var steps = Def.Zones.FirstOrDefault(z => z.Id == o.Zone)?.Restoration?.Steps ?? 0;
+        return planted < steps ? $"planted {planted}/{steps}" : $"growing {Math.Round(RestorationProgress(o.Zone ?? "") * 100)}%";
     }
 
     void Guard(Creature c)
@@ -98,6 +264,7 @@ public sealed class World
         {
             if (SeenSpecies.Contains(c.Species.Id) || c.Pos.DistanceTo(Player) > SpeciesSight) continue;
             SeenSpecies.Add(c.Species.Id);
+            Metrics.FirstSeen[c.Species.Id] = Time;
             Events.Add($"Discovered: {c.Species.DisplayName}");
         }
     }
