@@ -61,3 +61,4 @@
 - 3D nature: Quaternius CC0 trees (normal + maple variants), bushes, rocks, flower clumps, ~220 grass tufts, berry bushes; variant loader for multi-model pack files.
 - 3D: reeds (sansevieria) ringing ponds, ~70 woodland undergrowth plants, watering can + shovel by the damaged ground.
 - 3D ground: Poly Haven textures (grass tinted, forest floor, rocky paths, muddy damaged ground; world-triplanar); fallen log, ~38 ferns + stumps in woods.
+- 3D water: procedural toon shader (Shaders/toon_water.gdshader) - depth bands, drifting ripple lines, sparkles, shore foam, dims at night. Poly Haven has no water textures.

@@ -48,6 +48,7 @@ public partial class Test3D : Node3D
     string _propSig = "";
     int _baseObjects;
     int _butterflyN;
+    readonly List<ShaderMaterial> _water = new();
     const string Q = "res://game_data/models/props/quaternius/";
     static readonly string[] TreeVariants = { "NormalTree_1", "NormalTree_2", "NormalTree_3", "NormalTree_4", "NormalTree_5", "MapleTree_1", "MapleTree_2", "MapleTree_3", "MapleTree_4", "MapleTree_5" };
     static int Hash(V2 p) => (int)System.Math.Abs(p.X * 73.0 + p.Y * 151.0);
@@ -170,7 +171,14 @@ public partial class Test3D : Node3D
             var tex = z.Type switch { "forest" => "forest_leaves_02", "path" => "rocky_trail", "degraded" => "brown_mud_leaves_01", _ => null };
             var mat = tex != null ? TexMat(tex, z.Type == "path" ? 3f : 4f) : Mat(z.Type == "water" ? "3f86c6" : "3d6e35");
             var y = z.Type switch { "forest" => 0.004f, "path" => 0.012f, _ => 0.02f };
-            if (z.Shape.Kind == "circle")
+            if (z.Type == "water" && z.Shape.Kind == "circle" && ResourceLoader.Exists("res://Shaders/toon_water.gdshader"))
+            {
+                var wm = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/toon_water.gdshader") };
+                wm.SetShaderParameter("radius", (float)z.Shape.R);
+                _water.Add(wm);
+                AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = (float)z.Shape.R, BottomRadius = (float)z.Shape.R, Height = 0.02f, RadialSegments = 64 }, MaterialOverride = wm, Position = W(z.Shape.Center, 0.012f) });
+            }
+            else if (z.Shape.Kind == "circle")
                 AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = (float)z.Shape.R, BottomRadius = (float)z.Shape.R, Height = 0.02f }, MaterialOverride = mat, Position = W(z.Shape.Center, y - 0.01f) });
             else
                 AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2((float)z.Shape.W, (float)z.Shape.H) }, MaterialOverride = mat, Position = W(z.Shape.Center, y), Rotation = new Vector3(0, (float)z.Shape.Rot, 0) });
@@ -487,6 +495,7 @@ public partial class Test3D : Node3D
         _cam.LookAt(W(_world.Player, 0.5f));
         // Sun: elevation follows the day; dim and blue at night.
         var day = (float)_world.Daylight;
+        foreach (var wm in _water) wm.SetShaderParameter("daylight", day);
         var hour = (float)_world.Hour;
         _sun.Rotation = new Vector3(-Mathf.DegToRad(10 + 70 * Mathf.Sin(Mathf.Pi * Mathf.Clamp((hour - 5) / 14, 0, 1))), Mathf.DegToRad(hour * 15), 0);
         _sun.LightEnergy = 0.15f + 1.1f * (day - 0.25f) / 0.75f;
