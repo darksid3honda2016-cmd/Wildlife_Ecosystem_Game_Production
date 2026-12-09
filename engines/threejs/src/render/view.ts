@@ -4,6 +4,7 @@ import type { ObjectDef } from '../sim/worldDef';
 import foxSprite from '../../../../assets_export/sprites/fox_top.png';
 import rabbitSprite from '../../../../assets_export/sprites/rabbit_top.png';
 import deerSprite from '../../../../assets_export/sprites/deer_top.png';
+import playerSprite from '../../../../assets_export/sprites/player_top.png';
 import bfMonarch from '../../../../assets_export/sprites/butterfly_monarch_top.png';
 import bfMorpho from '../../../../assets_export/sprites/butterfly_morpho_top.png';
 import bfSwallowtail from '../../../../assets_export/sprites/butterfly_swallowtail_top.png';
@@ -125,8 +126,11 @@ export function createView(world: World) {
     return { r, base, dots, ring, initial: r.amount };
   });
 
-  const player = add(new THREE.CircleGeometry(PLAYER_R, 24), 0, 0, 0, 0.5, 0, new THREE.MeshBasicMaterial({ color: C.player }));
-  const playerDir = add(new THREE.CircleGeometry(0.14, 10), 0xffffff, 0, 0, 0.51);
+  // Player: blue ring (always readable) + character sprite (Rodin model, top-down) turned to heading.
+  const player = add(new THREE.RingGeometry(PLAYER_R + 0.02, PLAYER_R + 0.12, 32), 0, 0, 0, 0.5, 0, new THREE.MeshBasicMaterial({ color: C.player }));
+  const playerTex = new THREE.TextureLoader().load(playerSprite); playerTex.colorSpace = THREE.SRGBColorSpace;
+  const playerDir = add(new THREE.PlaneGeometry(1.0, 1.0), 0, 0, 0, 0.51, 0, new THREE.MeshBasicMaterial({ map: playerTex, transparent: true }));
+  let playerFace = { x: 0, y: 1 };
   // Presentation only (engine-specific): body size/color per species.
   const LOOK: Record<string, { r: number; body: number; head: number }> = {
     rabbit: { r: 0.3, body: C.rabbit, head: 0xeee2cc },
@@ -199,8 +203,10 @@ export function createView(world: World) {
       if (innerWidth !== lastW || innerHeight !== lastH) resize();
       player.position.set(world.player.x, world.player.y, 0.5);
       const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
-      if (sp > 0.2) playerDir.position.set(world.player.x + world.playerVel.x / sp * 0.28, world.player.y + world.playerVel.y / sp * 0.28, 0.51);
-      else playerDir.position.set(world.player.x, world.player.y + 0.28, 0.51);
+      if (sp > 0.2) playerFace = { x: world.playerVel.x / sp, y: world.playerVel.y / sp };
+      playerDir.position.set(world.player.x, world.player.y, 0.51);
+      playerDir.rotation.z = Math.atan2(-playerFace.x, playerFace.y);
+      (playerDir.material as THREE.MeshBasicMaterial).opacity = world.hidden ? 0.6 : 1;
       const k = 1 - Math.exp(-6 * dt);
       cam.position.x += (clampCam(world.player.x, b.minX, b.maxX, halfW) - cam.position.x) * k;
       cam.position.y += (clampCam(world.player.y, b.minY, b.maxY, halfH) - cam.position.y) * k;

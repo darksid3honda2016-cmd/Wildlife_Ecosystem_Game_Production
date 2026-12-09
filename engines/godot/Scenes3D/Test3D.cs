@@ -18,7 +18,9 @@ public partial class Test3D : Node3D
     Camera3D _cam = null!;
     DirectionalLight3D _sun = null!;
     Godot.Environment _env = null!;
-    MeshInstance3D _player = null!;
+    Node3D _player = null!;
+    float _playerYaw;
+    V2 _playerLast;
     readonly Dictionary<Creature, (Node3D Node, V2 Last, float Yaw)> _views = new();
     double _acc;
 
@@ -35,8 +37,9 @@ public partial class Test3D : Node3D
         _sun = new DirectionalLight3D { ShadowEnabled = true };
         AddChild(_sun);
         BuildTerrain();
-        _player = new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("2b6cd6") } };
-        AddChild(_player);
+        _player = LoadModel("res://game_data/models/player.glb", height: 1.6f)
+            ?? new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("2b6cd6") } };
+        if (_player.GetParent() == null) AddChild(_player);
         _cam = new Camera3D { Fov = 55 };
         AddChild(_cam);
         _cam.MakeCurrent();
@@ -73,6 +76,19 @@ public partial class Test3D : Node3D
                     break;
             }
         }
+    }
+
+    /// <summary>Load a glTF model, normalized to a height (m) with feet on the ground; null if missing.</summary>
+    Node3D? LoadModel(string path, float height)
+    {
+        if (!ResourceLoader.Exists(path)) return null;
+        var model = GD.Load<PackedScene>(path).Instantiate<Node3D>();
+        var node = new Node3D(); node.AddChild(model); AddChild(node);
+        var aabb = Bounds(model);
+        var s = height / aabb.Size.Y;
+        model.Scale = Vector3.One * s;
+        model.Position = new Vector3(-aabb.GetCenter().X * s, -aabb.Position.Y * s, -aabb.GetCenter().Z * s);
+        return node;
     }
 
     static StandardMaterial3D Mat(string hex) => new() { AlbedoColor = new Color(hex), Roughness = 0.9f };
@@ -133,7 +149,11 @@ public partial class Test3D : Node3D
             v.Node.Rotation = new Vector3(0, v.Yaw + YawOffset, 0);
             _views[c] = (v.Node, c.Pos, v.Yaw);
         }
-        _player.Position = W(_world.Player, 0.85f);
+        var pm = _world.Player - _playerLast;
+        if (pm.Length > 1e-3) _playerYaw = Mathf.Atan2((float)pm.X, -(float)pm.Y);
+        _playerLast = _world.Player;
+        _player.Position = W(_world.Player);
+        _player.Rotation = new Vector3(0, _playerYaw + YawOffset, 0);
         // Third-person follow camera behind/above the player (looking north).
         _cam.Position = W(_world.Player, 6f) + new Vector3(0, 0, 9f);
         _cam.LookAt(W(_world.Player, 0.5f));

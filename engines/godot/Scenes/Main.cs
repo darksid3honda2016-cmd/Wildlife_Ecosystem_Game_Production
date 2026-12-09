@@ -332,7 +332,23 @@ public partial class Main : Node2D
             }
             else DrawCircle(p, r * Ppm, col);
         }
-        DrawCircle(Px(_world.Player), 0.45f * Ppm, _world.Hidden ? new Color("7fa0d8") : Col["player"]);
+        // Player: blue ring (always readable) + character sprite turned to heading.
+        var pp = Px(_world.Player);
+        var pf = _facing.TryGetValue("__player", out var pfv) ? pfv : (_world.Player, new V2(0, 1));
+        var pmv = _world.Player - pf.Item1;
+        if (pmv.Length > 1e-3) pf.Item2 = pmv / pmv.Length;
+        _facing["__player"] = (_world.Player, pf.Item2);
+        var ring = _world.Hidden ? new Color("7fa0d8") : Col["player"];
+        var ptex = Sprite("player");
+        if (ptex != null)
+        {
+            DrawArc(pp, 0.55f * Ppm, 0, Mathf.Tau, 32, ring, 4);
+            DrawSetTransform(pp, Mathf.Atan2((float)pf.Item2.X, (float)pf.Item2.Y), Vector2.One);
+            var ps = 1.0f * Ppm;
+            DrawTextureRect(ptex, new Rect2(-ps / 2, -ps / 2, ps, ps), false, _world.Hidden ? new Color(1, 1, 1, 0.6f) : Colors.White);
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+        else DrawCircle(pp, 0.45f * Ppm, ring);
         if (_stickId != -1)
         {
             var inv = GetCanvasTransform().AffineInverse();
