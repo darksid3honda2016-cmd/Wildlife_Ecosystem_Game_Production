@@ -218,8 +218,7 @@ public partial class Main : Node2D
         _help = new AcceptDialog { Title = "How to play", OkButtonText = "Start exploring", DialogText =
             "Move: WASD / arrow keys, or touch-drag.\nAction button (bottom right) or E / Space: gather, plant, build when it lights up.\n" +
             "Get close to animals to discover them. Move slowly near them; they react to you.\nFollow the objective top left. Progress saves automatically.\n" +
-            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.
-3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera." };
+            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera." };
         _help.Confirmed += () => { var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("ui", "seen_help", true); c.Save(CfgPath); };
         layer.AddChild(_help);
         _menu = new PanelContainer { Visible = false };
