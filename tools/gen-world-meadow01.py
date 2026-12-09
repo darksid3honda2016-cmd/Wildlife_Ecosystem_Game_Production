@@ -49,7 +49,8 @@ world = dict(schemaVersion=1, id="meadow_01", displayName="Forest Meadow", bound
   resources=[dict(id="berry_bush_1", kind="berries", x=-10, y=-4, amount=3),
              dict(id="berry_bush_2", kind="berries", x=8, y=6, amount=3),
              dict(id="seed_patch_1", kind="seeds", x=-16, y=-14, amount=4)],
-  spawns=[dict(kind="player", x=0, y=-16), dict(kind="rabbit", x=6, y=-12), dict(kind="rabbit", x=-12, y=8)])
+  spawns=[dict(kind="player", x=0, y=-16), dict(kind="rabbit", x=6, y=-12), dict(kind="rabbit", x=-12, y=8),
+          dict(kind="rabbit", x=18, y=1), dict(kind="deer", x=-13, y=9), dict(kind="deer", x=-11, y=4), dict(kind="deer", x=-15, y=2)])
 p = pathlib.Path(__file__).resolve().parents[1] / "data/worlds/meadow_01.json"
 p.write_text(json.dumps(world, indent=2) + "\n", encoding="utf8")
 print(f"wrote {p.name}: {len(objs)} objects")

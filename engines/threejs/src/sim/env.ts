@@ -7,11 +7,21 @@ export interface Bounds { minX: number; minY: number; maxX: number; maxY: number
 /** Static collision/zone queries shared by player and creatures. */
 export interface Env {
   bounds: Bounds;
-  /** Resolve a circle out of blockers and into bounds. Mutates p. */
-  resolve(p: Vec2, r: number): void;
+  /** Resolve a circle out of blockers and into bounds. Mutates p. If still pinched and prev given, restores prev. */
+  resolve(p: Vec2, r: number, prev?: Vec2): void;
   blocked(p: Vec2, r: number): boolean;
   zoneAt(p: Vec2): ZoneDef | null;
+  /** A reachable feeding spot for this diet within range, or null. */
+  foodNear(diet: string[], from: Vec2, range: number, rand: () => number): Vec2 | null;
+  /** Nearest drinkable shore point within range, or null. */
+  waterNear(from: Vec2, range: number): Vec2 | null;
+  /** Spot beside the nearest shelter object of the given types within range, or null. */
+  shelterNear(types: string[], from: Vec2, range: number): Vec2 | null;
 }
+
+/** Which object types/zones satisfy each diet entry. Grass = open meadow ground. */
+const DIET_OBJECTS: Record<string, string[]> = { flowers: ['flowers'], browse: ['bush'], nectar: ['flowers'] };
+const GRASS_FREE_ZONES = new Set(['water', 'path', 'degraded', 'forest']);
 
 export function openEnv(bounds: Bounds): Env {
   return {
@@ -19,6 +29,9 @@ export function openEnv(bounds: Bounds): Env {
     resolve(p, r) { clampBounds(p, r, bounds); },
     blocked: () => false,
     zoneAt: () => null,
+    foodNear: () => null,
+    waterNear: () => null,
+    shelterNear: () => null,
   };
 }
 
@@ -35,17 +48,65 @@ export function envFromWorld(def: WorldDef): Env {
   const zonesTopFirst = [...def.zones].reverse();
   return {
     bounds: def.bounds,
-    resolve(p, r) {
-      for (let i = 0; i < 2; i++) {
-        for (const o of blockers) pushOutOfCircle(p, r, o.x, o.y, o.r);
-        for (const z of blockZones) pushOutOfCircle(p, r, z.shape.x, z.shape.y, z.shape.r!);
+    resolve(p, r, prev) {
+      for (let i = 0; i < 4; i++) {
+        let moved = false;
+        for (const o of blockers) moved = pushOutOfCircle(p, r, o.x, o.y, o.r) || moved;
+        for (const z of blockZones) moved = pushOutOfCircle(p, r, z.shape.x, z.shape.y, z.shape.r!) || moved;
+        clampBounds(p, r, def.bounds);
+        if (!moved) break;
       }
-      clampBounds(p, r, def.bounds);
+      // Pinched between obstacles and/or the map edge: stay where we were.
+      if (prev && this.blocked(p, r - 0.01)) { p.x = prev.x; p.y = prev.y; }
     },
     blocked(p, r) {
       return blockers.some(o => Math.hypot(p.x - o.x, p.y - o.y) < r + o.r)
         || blockZones.some(z => inShape(p, z.shape, r));
     },
     zoneAt(p) { return zonesTopFirst.find(z => inShape(p, z.shape)) ?? null; },
+    foodNear(diet, from, range, rand) {
+      const types = new Set(diet.flatMap(d => DIET_OBJECTS[d] ?? []));
+      let best: Vec2 | null = null, bd = range;
+      for (const o of def.objects) {
+        if (!types.has(o.type)) continue;
+        const d = Math.hypot(o.x - from.x, o.y - from.y);
+        if (d < bd) { const spot = beside(o, from, o.blocks ? o.r + 0.4 : 0); if (!this.blocked(spot, 0.3)) { best = spot; bd = d; } }
+      }
+      if (best) return best;
+      if (diet.includes('grass')) {
+        for (let i = 0; i < 12; i++) {
+          const a = rand() * Math.PI * 2, r = 2 + rand() * (range - 2);
+          const p = { x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r };
+          if (p.x < def.bounds.minX + 1 || p.x > def.bounds.maxX - 1 || p.y < def.bounds.minY + 1 || p.y > def.bounds.maxY - 1) continue;
+          const z = this.zoneAt(p);
+          if ((!z || !GRASS_FREE_ZONES.has(z.type)) && !this.blocked(p, 0.4)) return p;
+        }
+      }
+      return null;
+    },
+    waterNear(from, range) {
+      let best: Vec2 | null = null, bd = range;
+      for (const z of def.zones) {
+        if (z.type !== 'water' || z.shape.kind !== 'circle') continue;
+        const s = z.shape, d = Math.hypot(from.x - s.x, from.y - s.y) - (s.r ?? 0);
+        if (d < bd) { best = beside({ x: s.x, y: s.y }, from, (s.r ?? 0) + 0.45); bd = d; }
+      }
+      return best;
+    },
+    shelterNear(types, from, range) {
+      let best: Vec2 | null = null, bd = range;
+      for (const o of def.objects) {
+        if (!types.includes(o.type)) continue;
+        const d = Math.hypot(o.x - from.x, o.y - from.y);
+        if (d < bd) { const spot = beside(o, from, o.r + 0.45); if (!this.blocked(spot, 0.3)) { best = spot; bd = d; } }
+      }
+      return best;
+    },
   };
+}
+
+/** Point at `offset` from object center, on the side facing `from`. */
+function beside(o: { x: number; y: number }, from: Vec2, offset: number): Vec2 {
+  const dx = from.x - o.x, dy = from.y - o.y, d = Math.hypot(dx, dy) || 1;
+  return { x: o.x + dx / d * offset, y: o.y + dy / d * offset };
 }

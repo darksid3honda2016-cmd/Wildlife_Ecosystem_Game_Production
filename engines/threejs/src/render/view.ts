@@ -70,11 +70,26 @@ export function createView(world: World) {
 
   const player = circle(PLAYER_R, C.player, 0, 0, 0.3);
   const playerDir = add(new THREE.CircleGeometry(0.14, 10), 0xffffff, 0, 0, 0.31);
-  const creatures = world.creatures.map(c => ({
-    c, m: circle(0.3, C.rabbit, c.pos.x, c.pos.y, 0.2),
-    ring: add(new THREE.RingGeometry(0.38, 0.46, 24), 0, 0, 0, 0.19, 0, new THREE.MeshBasicMaterial({ color: 0xffffff })),
-  }));
-  const stateColor: Record<string, number> = { idle: 0xffffff, roam: 0x88ccff, alert: 0xffdd33, flee: 0xff3333, return: 0xaa88ff };
+  // Presentation only (engine-specific): body size/color per species.
+  const LOOK: Record<string, { r: number; body: number; head: number }> = {
+    rabbit: { r: 0.3, body: C.rabbit, head: 0xeee2cc },
+    deer: { r: 0.55, body: 0x9a6a3c, head: 0xc8a07a },
+  };
+  const creatures = world.creatures.map(c => {
+    const look = LOOK[c.species.id] ?? { r: 0.35, body: 0xff00ff, head: 0xffffff };
+    const body = circle(look.r, look.body, c.pos.x, c.pos.y, 0.2);
+    const head = circle(look.r * 0.45, look.head, c.pos.x, c.pos.y, 0.21, 12);
+    const ring = add(new THREE.RingGeometry(look.r + 0.08, look.r + 0.16, 24), 0, 0, 0, 0.19, 0, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, 0, 0, 0.5], 3));
+    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffff00 }));
+    line.visible = false; scene.add(line);
+    return { c, body, head, ring, line, r: look.r, last: { x: c.pos.x, y: c.pos.y }, face: { x: 0, y: 1 } };
+  });
+  const stateColor: Record<string, number> = {
+    idle: 0xffffff, roam: 0x88ccff, seek_food: 0x9be36b, feed: 0x3fbf3f, seek_water: 0x7fd4ff, drink: 0x2f8fff,
+    seek_rest: 0xd9b3ff, rest: 0x9a6ad9, alert: 0xffdd33, flee: 0xff3333, return: 0xff9f40,
+  };
+  let debug = false;
 
   let halfW = 8, halfH = 8, lastW = -1, lastH = -1;
   function resize() {
@@ -93,6 +108,7 @@ export function createView(world: World) {
 
   return {
     cam, scene,
+    setDebug(on: boolean) { debug = on; },
     render(dt: number, nearId: string | null) {
       // Catch size changes that fire no resize event (mobile toolbars, tab shown).
       if (innerWidth !== lastW || innerHeight !== lastH) resize();
@@ -103,10 +119,23 @@ export function createView(world: World) {
       const k = 1 - Math.exp(-6 * dt);
       cam.position.x += (clampCam(world.player.x, b.minX, b.maxX, halfW) - cam.position.x) * k;
       cam.position.y += (clampCam(world.player.y, b.minY, b.maxY, halfH) - cam.position.y) * k;
-      for (const { c, m, ring } of creatures) {
-        m.position.set(c.pos.x, c.pos.y, 0.2);
+      for (const cr of creatures) {
+        const { c, body, head, ring, line, r } = cr;
+        // Face movement direction (head offset); keep last facing when still.
+        const mx = c.pos.x - cr.last.x, my = c.pos.y - cr.last.y, md = Math.hypot(mx, my);
+        if (md > 1e-3) { cr.face.x = mx / md; cr.face.y = my / md; }
+        cr.last.x = c.pos.x; cr.last.y = c.pos.y;
+        body.position.set(c.pos.x, c.pos.y, 0.2);
+        head.position.set(c.pos.x + cr.face.x * r * 0.75, c.pos.y + cr.face.y * r * 0.75, 0.21);
         ring.position.set(c.pos.x, c.pos.y, 0.19);
-        (ring.material as THREE.MeshBasicMaterial).color.setHex(stateColor[c.state]);
+        ring.visible = debug || c.state === 'alert' || c.state === 'flee';
+        (ring.material as THREE.MeshBasicMaterial).color.setHex(stateColor[c.state] ?? 0xffffff);
+        line.visible = debug && !!c.target && c.state.startsWith('seek');
+        if (line.visible) {
+          const a = line.geometry.attributes.position as THREE.BufferAttribute;
+          a.setXYZ(0, c.pos.x, c.pos.y, 0.5); a.setXYZ(1, c.target!.x, c.target!.y, 0.5); a.needsUpdate = true;
+          (line.material as THREE.LineBasicMaterial).color.setHex(stateColor[c.state]);
+        }
       }
       for (const { r, base, dots, ring, initial } of resources) {
         dots.forEach((d, i) => (d.visible = i < Math.ceil(5 * r.amount / Math.max(1, initial))));

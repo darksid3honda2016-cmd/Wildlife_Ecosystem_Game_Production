@@ -1,6 +1,6 @@
 import type { SpeciesDef, Vec2 } from './types';
 import { dist } from './types';
-import { createCreature, updateCreature, type Creature } from './creature';
+import { createCreature, updateCreature, alarm, type Creature } from './creature';
 import { envFromWorld, type Env } from './env';
 import type { WorldDef } from './worldDef';
 import { makeRng } from './rng';
@@ -31,12 +31,14 @@ export function createWorld(species: SpeciesDef[], def: WorldDef, seed = 1): Wor
   const byId = new Map(species.map(s => [s.id, s]));
   const playerSpawn = def.spawns.find(s => s.kind === 'player');
   if (!playerSpawn) throw new Error(`world ${def.id}: no player spawn`);
+  const rng = makeRng(seed ^ 0x9e3779b9);
   const creatures: Creature[] = [];
   for (const s of def.spawns) {
     if (s.kind === 'player') continue;
     const sp = byId.get(s.kind);
     if (!sp) throw new Error(`world ${def.id}: unknown species '${s.kind}'`);
-    creatures.push(createCreature(`${s.kind}_${creatures.length + 1}`, sp, s));
+    const n = creatures.filter(c => c.species.id === s.kind).length + 1;
+    creatures.push(createCreature(`${s.kind}_${n}`, sp, s, { hunger: 0.1 + rng() * 0.45, thirst: 0.1 + rng() * 0.45, fatigue: 0.1 + rng() * 0.45 }));
   }
   return {
     def, env: envFromWorld(def),
@@ -56,12 +58,18 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   const a = 1 - Math.exp(-PLAYER_ACCEL * dt);
   w.playerVel.x += (tx - w.playerVel.x) * a;
   w.playerVel.y += (ty - w.playerVel.y) * a;
+  const prev = { ...w.player };
   w.player.x += w.playerVel.x * dt;
   w.player.y += w.playerVel.y * dt;
-  w.env.resolve(w.player, PLAYER_RADIUS);
+  w.env.resolve(w.player, PLAYER_RADIUS, prev);
   discover(w);
   const threats = [{ kind: 'player', pos: w.player }];
   for (const c of w.creatures) updateCreature(c, dt, threats, w.env, w.rand);
+  // Same-species alarm propagation (one hop per tick).
+  for (const c of w.creatures) {
+    if (!c.startedFleeing || !c.threatPos || !c.species.social) continue;
+    for (const o of w.creatures) if (o !== c && o.species.id === c.species.id && dist(o.pos, c.pos) <= c.species.social.alarmRange) alarm(o, c.threatPos);
+  }
 }
 
 export function nearbyResource(w: World): Resource | null {

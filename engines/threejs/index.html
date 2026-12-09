@@ -11,7 +11,9 @@
   #zone{font-size:12px;opacity:.85;margin-top:2px}
   #toast{position:fixed;left:50%;top:22%;transform:translate(-50%,8px);color:#fff;font-weight:700;font-size:20px;text-shadow:0 2px 4px #000;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
   #toast.show{opacity:1;transform:translate(-50%,0)}
-  #debug{position:fixed;bottom:8px;left:8px;color:#ff0;font:12px monospace;text-shadow:0 1px 2px #000;pointer-events:none}
+  #debug{position:fixed;bottom:8px;left:8px;color:#ff0;font:11px/1.35 monospace;text-shadow:0 1px 2px #000;pointer-events:none;white-space:pre}
+  #dbgbtn{position:fixed;top:calc(34px + env(safe-area-inset-top,0));right:8px;padding:4px 8px;border-radius:6px;border:1px solid #fff8;background:#0005;color:#fff;font:11px monospace;opacity:.6}
+  #dbgbtn.on{background:#ff0;color:#000;opacity:1}
   #act{position:fixed;right:24px;bottom:calc(32px + env(safe-area-inset-bottom,0));width:88px;height:88px;border-radius:50%;border:3px solid #fff;background:#0006;color:#fff;font-size:13px;font-weight:600;opacity:.35;padding:4px;line-height:1.15}
   #act.on{opacity:1;background:#c58a1fcc}
   #stick{position:fixed;width:110px;height:110px;border-radius:50%;border:2px solid #fff8;display:none;pointer-events:none}
@@ -23,6 +25,7 @@
 <div id="toast"></div>
 <div id="debug"></div>
 <button id="act">Gather</button>
+<button id="dbgbtn">DBG</button>
 <div id="stick"><div id="knob"></div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

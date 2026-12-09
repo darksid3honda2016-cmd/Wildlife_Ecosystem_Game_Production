@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "deer",
+  "displayName": "Deer",
+  "role": "herbivore",
+  "diet": [
+    "browse",
+    "grass"
+  ],
+  "movement": {
+    "style": "walk",
+    "walkSpeed": 1.4,
+    "runSpeed": 8.5
+  },
+  "senses": {
+    "detectRange": 13,
+    "alertness": 0.7,
+    "fleeDistance": 20
+  },
+  "needs": {
+    "hungerRate": 0.008,
+    "fatigueRate": 0.005,
+    "thirstRate": 0.009,
+    "hungerThreshold": 0.6,
+    "fatigueThreshold": 0.75,
+    "thirstThreshold": 0.6
+  },
+  "behaviors": [
+    "idle",
+    "roam",
+    "seek_food",
+    "feed",
+    "seek_water",
+    "drink",
+    "seek_rest",
+    "rest",
+    "alert",
+    "flee",
+    "return"
+  ],
+  "threats": [
+    "player"
+  ],
+  "habitatPreference": {
+    "food": 0.8,
+    "water": 0.7,
+    "shelter": 0.7,
+    "vegetation": 0.8,
+    "safety": 0.8
+  },
+  "recovery": {
+    "feed": 0.06,
+    "drink": 0.15,
+    "rest": 0.05
+  },
+  "social": {
+    "alarmRange": 12
+  },
+  "shelter": [
+    "tree",
+    "landmark_oak"
+  ],
+  "stateCooldownSeconds": 3.0
+}

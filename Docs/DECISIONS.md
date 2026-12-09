@@ -7,3 +7,4 @@
 | 2026-12-08 | Content data as JSON + JSON Schema in `/data` | Portable across all engines | Recommendation |
 | 2026-12-08 | Local Git repo, branch `main` | Version control + recovery | Implemented |
 | 2026-12-08 | Unreal-first plan (spec v1) | Replaced by ladder | Superseded |
+| 2026-12-08 | Debug overlay available in production builds via DBG button | Tester bug reports + creature-state visibility (spec §13) | Implemented; revisit before public release |

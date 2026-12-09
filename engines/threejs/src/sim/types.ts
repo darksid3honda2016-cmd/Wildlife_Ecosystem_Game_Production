@@ -7,10 +7,16 @@ export interface SpeciesDef {
   diet: string[];
   movement: { style: string; walkSpeed: number; runSpeed: number };
   senses: { detectRange: number; alertness: number; fleeDistance: number };
-  needs: Record<string, number>;
+  needs: {
+    hungerRate: number; fatigueRate: number; thirstRate: number;
+    hungerThreshold: number; fatigueThreshold: number; thirstThreshold: number;
+  };
   behaviors: string[];
   threats?: string[];
   habitatPreference: Record<string, number>;
+  recovery: { feed: number; drink: number; rest: number };
+  social?: { alarmRange: number };
+  shelter?: string[];
   stateCooldownSeconds?: number;
 }
 
