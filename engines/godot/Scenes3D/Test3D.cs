@@ -17,6 +17,7 @@ public partial class Test3D : Node3D
     World _world = null!;
     /// <summary>Set by the main game: render this world (main scene steps it, owns input/UI/save).</summary>
     public static World? Shared;
+    const string TreeModel = "res://game_data/models/props/tree_1.glb", HutModel = "res://game_data/models/props/hut_1.glb";
     // Orbit camera: right-drag to rotate/tilt, wheel to zoom. Yaw 0 = behind the player looking north.
     public static float CamYaw;
     float _camPitch = 0.59f, _camDist = 10.8f;
@@ -134,6 +135,11 @@ public partial class Test3D : Node3D
             {
                 case "tree": case "landmark_oak":
                     var h = o.Type == "tree" ? 4f : 7f;
+                    if (LoadModel(TreeModel, o.Type == "tree" ? 4.5f + (float)o.R * 1.5f : 8f) is { } tm)
+                    {
+                        tm.Position = W(o.Pos); tm.RotationDegrees = new Vector3(0, (float)((o.Pos.X * 37 + o.Pos.Y * 91) % 360), 0);
+                        break;
+                    }
                     AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.25f, Height = h * 0.5f }, MaterialOverride = Mat("4a3520"), Position = W(o.Pos, h * 0.25f) });
                     AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = (float)o.R * 1.6f, Height = (float)o.R * 2.6f }, MaterialOverride = Mat(o.Type == "tree" ? "2e6334" : "1f5e3a"), Position = W(o.Pos, h * 0.65f) });
                     break;
@@ -270,6 +276,7 @@ public partial class Test3D : Node3D
         }
         foreach (var s in _world.Def.BuildSites)
         {
+            if (_world.Built.Contains(s.Id) && ResourceLoader.Exists(HutModel)) continue; // hut model added after toon pass below
             if (_world.Built.Contains(s.Id))
             {
                 // Open hide: four posts + roof, so the player stays visible inside.
@@ -283,6 +290,8 @@ public partial class Test3D : Node3D
         for (int i = _baseObjects; i < _world.Def.Objects.Count; i++)
             Add(new SphereMesh { Radius = 0.35f, Height = 0.25f }, cols[i % 4], _world.Def.Objects[i].Pos, 0.12f);
         if (Toon) ApplyToon(_props, 1f);
+        foreach (var s in _world.Def.BuildSites.Where(s => _world.Built.Contains(s.Id)))
+            if (LoadModel(HutModel, 2.6f) is { } hut) { RemoveChild(hut); _props.AddChild(hut); hut.Position = W(s.Pos); }
     }
 
     void UpdateViews()
