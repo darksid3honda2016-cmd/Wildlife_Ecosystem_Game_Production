@@ -1,0 +1,15 @@
+# Netlify build config (Stage 1 Three.js tester build).
+# Paths: base is the engine folder; publish is relative to base.
+[build]
+  base = "engines/threejs"
+  command = "npm ci && npm test && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Keep tester builds out of search results.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

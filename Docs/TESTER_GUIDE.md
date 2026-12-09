@@ -7,13 +7,15 @@ Thank you for testing! This is an early prototype. Your honest reactions matter 
 - 10–20 minutes. Sound is not needed yet.
 
 ## How to start
-1. Connect to the host's home Wi-Fi, then open the link you were given (e.g. `http://192.168.1.59:4173`).
+1. Open the link you were given — either the online link (`…netlify.app`) or, on the host's home Wi-Fi, the local link (e.g. `http://192.168.1.59:4173`).
 2. Read the short "How to play" card, then tap **Start exploring**.
 3. Play however you like. There is an objective at the top left if you want direction.
 
 Please **don't ask the developer for help while playing** — where you get stuck is exactly what we need to learn.
 
-> Host checklist (developer): on the PC run `cd engines/threejs` then `npm run testers`, keep the PC awake, and give testers the **Network** URL it prints. If Windows Firewall asks about Node.js, allow **Private** networks only. The PC's address can change after a router restart — always use the URL printed that session.
+> Online (Netlify): every push to `main` rebuilds and redeploys automatically (tests must pass or the deploy stops). Share the URL only with testers — anyone with the link can play.
+>
+> Local Wi-Fi host checklist (developer): on the PC run `cd engines/threejs` then `npm run testers`, keep the PC awake, and give testers the **Network** URL it prints. If Windows Firewall asks about Node.js, allow **Private** networks only. The PC's address can change after a router restart — always use the URL printed that session.
 
 ## While you play
 - Your progress saves automatically. You can close the tab and come back.

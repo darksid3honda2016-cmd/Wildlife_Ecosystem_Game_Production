@@ -13,3 +13,4 @@
 - M4 gate passed (user completed full chain on phone).
 - M5: versioned save/load + autosave + corrupted/blocked storage fallback, sim LOD tiers, NaN guard, error overlay, How-to-play card, menu (resume/help/report/new game), species discovery + HUD count, local tester report, perf timings, TESTER_GUIDE + TESTER_FEEDBACK_FORM, 57 tests.
 - Local Wi-Fi tester server: `npm run testers` (production build, LAN port 4173).
+- netlify.toml: GitHub-linked Netlify deploys (tests gate deploy, Node 22, noindex header).
