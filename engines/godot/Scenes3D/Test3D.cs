@@ -15,6 +15,11 @@ public partial class Test3D : Node3D
     static readonly Dictionary<string, float> Length = new() { ["fox"] = 1.0f, ["rabbit"] = 0.45f, ["deer"] = 1.9f, ["heron"] = 1.2f, ["owl"] = 0.6f, ["squirrel"] = 0.55f, ["frog"] = 0.4f };
 
     World _world = null!;
+    /// <summary>Set by the main game: render this world (main scene steps it, owns input/UI/save).</summary>
+    public static World? Shared;
+    Node3D _props = null!;
+    string _propSig = "";
+    int _baseObjects;
     Camera3D _cam = null!;
     DirectionalLight3D _sun = null!;
     Godot.Environment _env = null!;
@@ -58,13 +63,15 @@ public partial class Test3D : Node3D
         Toon = !OS.GetCmdlineUserArgs().Contains("--pbr");
         var species = DirAccess.GetFilesAt("res://game_data/species").Where(f => f.EndsWith(".json"))
             .Select(f => DataJson.Species(FileAccess.GetFileAsString("res://game_data/species/" + f))).ToList();
-        _world = new World(species, DataJson.World(FileAccess.GetFileAsString("res://game_data/worlds/meadow_01.json")), 42);
+        _world = Shared ?? new World(species, DataJson.World(FileAccess.GetFileAsString("res://game_data/worlds/meadow_01.json")), 42);
+        _baseObjects = Shared == null ? _world.Def.Objects.Count : _world.Def.Objects.Count - _world.Def.Zones.Where(z => z.Restoration != null && _world.Restored.Contains(z.Id)).Sum(z => z.Restoration!.OnComplete?.AddFlowers ?? 0);
 
         _env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("8fb8de"), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color("c8d4e0"), AmbientLightEnergy = 0.6f, TonemapMode = Godot.Environment.ToneMapper.Filmic };
         AddChild(new WorldEnvironment { Environment = _env });
         _sun = new DirectionalLight3D { ShadowEnabled = true };
         AddChild(_sun);
         BuildTerrain();
+        _props = new Node3D(); AddChild(_props);
         _player = LoadModel("res://game_data/models/player_rigged.glb", height: 1.6f)
             ?? LoadModel("res://game_data/models/player.glb", height: 1.6f)
             ?? new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.3f, Height = 1.7f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("2b6cd6") } };
@@ -88,6 +95,8 @@ public partial class Test3D : Node3D
     {
         var b = _world.Def.Bounds;
         var ground = new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2((float)(b.MaxX - b.MinX), (float)(b.MaxY - b.MinY)) }, MaterialOverride = Mat("6aa84f") };
+        // Margin beyond the playable bounds so the camera never sees past the edge.
+        AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2((float)(b.MaxX - b.MinX) + 120, (float)(b.MaxY - b.MinY) + 120) }, MaterialOverride = Mat("4f8a3c"), Position = W(new V2((b.MinX + b.MaxX) / 2, (b.MinY + b.MaxY) / 2), -0.02f) });
         ground.Position = W(new V2((b.MinX + b.MaxX) / 2, (b.MinY + b.MaxY) / 2));
         AddChild(ground);
         foreach (var z in _world.Def.Zones)
@@ -203,12 +212,61 @@ public partial class Test3D : Node3D
         _acc += System.Math.Min(delta, 0.1);
         var k = (float)(Input.IsPhysicalKeyPressed(Key.D) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.A) ? 1 : 0);
         var f = (float)(Input.IsPhysicalKeyPressed(Key.W) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.S) ? 1 : 0);
-        while (_acc >= Fixed) { _world.Step(Fixed, new V2(k, f)); _acc -= Fixed; }
+        if (Shared == null) while (_acc >= Fixed) { _world.Step(Fixed, new V2(k, f)); _acc -= Fixed; }
         UpdateViews();
+        UpdateProps();
+    }
+
+    /// <summary>Resources (by amount), plantings (growing), built hides, flowers added by restoration. Rebuilt only on change.</summary>
+    void UpdateProps()
+    {
+        var gs = _world.Def.Zones.Select(z => z.Restoration?.GrowSeconds ?? 0).DefaultIfEmpty(25).Max();
+        var sig = string.Join(",", _world.Resources.Select(r => r.Amount)) + "|" + string.Join(",", _world.Plantings.Values.SelectMany(l => l).Select(p => (int)System.Math.Min(4, (_world.Time - p.T) / gs * 4)))
+            + "|" + string.Join(",", _world.Built) + "|" + _world.Def.Objects.Count;
+        if (sig == _propSig) return;
+        _propSig = sig;
+        foreach (var n in _props.GetChildren()) n.QueueFree();
+        void Add(Mesh m, string col, V2 p, float y) => _props.AddChild(new MeshInstance3D { Mesh = m, MaterialOverride = Mat(col), Position = W(p, y) });
+        foreach (var r in _world.Resources)
+        {
+            if (r.Amount <= 0) { Add(new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.35f, Height = 0.05f }, "6b5a2a", r.Pos, 0.03f); continue; }
+            var col = r.Kind switch { "berries" => "c22b4a", "seeds" => "d9b440", _ => "a0784a" };
+            if (r.Kind == "berries") Add(new SphereMesh { Radius = 0.55f, Height = 0.8f }, "2f6b2a", r.Pos, 0.35f);
+            for (int i = 0; i < r.Amount; i++)
+            {
+                var o = new V2(System.Math.Cos(i * 2.1) * 0.35, System.Math.Sin(i * 2.1) * 0.35);
+                if (r.Kind == "sticks") _props.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.04f, Height = 0.8f }, MaterialOverride = Mat(col), Position = W(r.Pos + o, 0.05f), RotationDegrees = new Vector3(90, i * 47, 0) });
+                else Add(new SphereMesh { Radius = 0.12f, Height = 0.24f }, col, r.Pos + o, r.Kind == "berries" ? 0.55f : 0.1f);
+            }
+        }
+        foreach (var p in _world.Plantings.Values.SelectMany(l => l))
+        {
+            var g = (float)System.Math.Clamp((_world.Time - p.T) / gs, 0.15, 1);
+            Add(new CylinderMesh { TopRadius = 0.02f, BottomRadius = 0.04f, Height = 0.6f * g }, "4c9a3a", p.Pos, 0.3f * g);
+            Add(new SphereMesh { Radius = 0.18f * g, Height = 0.3f * g }, g >= 1 ? "f2e15b" : "6fbf4a", p.Pos, 0.6f * g);
+        }
+        foreach (var s in _world.Def.BuildSites)
+        {
+            if (_world.Built.Contains(s.Id))
+            {
+                // Open hide: four posts + roof, so the player stays visible inside.
+                foreach (var (dx, dy) in new[] { (-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0) })
+                    Add(new CylinderMesh { TopRadius = 0.07f, BottomRadius = 0.07f, Height = 1.5f }, "7a5a30", s.Pos + new V2(dx, dy), 0.75f);
+                _props.AddChild(new MeshInstance3D { Mesh = new PrismMesh { Size = new Vector3(2.6f, 0.9f, 2.6f) }, MaterialOverride = Mat("4a6b2a"), Position = W(s.Pos, 1.95f) });
+            }
+            else Add(new CylinderMesh { TopRadius = 0.05f, BottomRadius = 0.05f, Height = 0.7f }, "7a5a30", s.Pos, 0.35f);
+        }
+        var cols = new[] { "f2e15b", "e86fb0", "ffffff", "a87be0" };
+        for (int i = _baseObjects; i < _world.Def.Objects.Count; i++)
+            Add(new SphereMesh { Radius = 0.35f, Height = 0.25f }, cols[i % 4], _world.Def.Objects[i].Pos, 0.12f);
+        if (Toon) ApplyToon(_props, 1f);
     }
 
     void UpdateViews()
     {
+        // Population changes: views for newcomers, free views of animals that left.
+        foreach (var c in _world.Creatures) if (!_views.ContainsKey(c)) SpawnView(c);
+        foreach (var gone in _views.Keys.Where(c => !_world.Creatures.Contains(c)).ToList()) { _views[gone].Node.QueueFree(); _views.Remove(gone); _anims.Remove(gone); }
         foreach (var c in _world.Creatures)
         {
             var v = _views[c];
@@ -274,6 +332,7 @@ public partial class Test3D : Node3D
 
     async void DevCapture()
     {
+        if (Shared != null) return; // main game owns screenshots
         var args = OS.GetCmdlineUserArgs().Select(a => a.TrimPrefix("--").Split('=', 2)).ToDictionary(kv => kv[0], kv => kv.Length > 1 ? kv[1] : "1");
         if (args.ContainsKey("pbr")) Toon = false;
         if (args.TryGetValue("yaw", out var yo)) YawOffset = Mathf.DegToRad(float.Parse(yo, System.Globalization.CultureInfo.InvariantCulture));

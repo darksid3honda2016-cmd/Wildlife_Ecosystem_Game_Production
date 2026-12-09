@@ -51,3 +51,8 @@
 - Save: creature position check relaxed (animals at water edge kept position).
 - Sprites for heron, owl, frog, squirrel: cut from user-supplied character sheets (`assets_source/refs/*_sheet.png`, back view) via `tools/sheet_to_sprite.py`, then toonified.
 - Models: new 4 decimated to ~40k tris (tools/decimate_glb.py, Blender) -> 2-5 MB each; added to Godot 3D test scene with state->clip maps.
+
+## Godot 3.0-pc3d
+- PC game is now 3D by default: main scene renders the shared world through Scenes3D (models, clips, toon). Main keeps sim, input, UI, audio, save. Menu: View 3D/2D (saved).
+- 3D props: resources by amount, growing plantings, open hides, restoration flowers; views follow population changes; ground margin past bounds.
+- Dev: `-- --screenshot=x.png --3d` captures the 3D view.

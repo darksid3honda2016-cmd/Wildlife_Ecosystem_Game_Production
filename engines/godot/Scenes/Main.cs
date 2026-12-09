@@ -60,11 +60,27 @@ public partial class Main : Node2D
     bool _devCapture;
     Node2D _glow = null!;
     GameAudio _audio = null!;
+    CanvasLayer _glowLayer = null!;
+    Node? _view3d; // PC 3D view of the same world (Scenes3D/test3d.tscn); 2D draw is skipped while active
+
+    void SetView3D(bool on)
+    {
+        if (on == (_view3d != null)) return;
+        if (on)
+        {
+            Test3D.Shared = _world;
+            _view3d = GD.Load<PackedScene>("res://Scenes3D/test3d.tscn").Instantiate();
+            AddChild(_view3d);
+        }
+        else { _view3d!.QueueFree(); _view3d = null; _cam.MakeCurrent(); }
+        _light.Visible = !on; _glowLayer.Visible = !on;
+        QueueRedraw();
+    }
     List<SpeciesDef> _species = null!;
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "2.4-sprites";
+    const string Build = "3.0-pc3d";
     // Crythyn story beats (mirror of web ui/story.ts).
     static readonly (System.Func<string, bool> F, string Line)[] StoryOnce = {
         (e => e.StartsWith("Discovered"), "Crythyn: Every creature here has a story. Let's find them all."),
@@ -113,8 +129,9 @@ public partial class Main : Node2D
         AddChild(_light);
         _cam.MakeCurrent();
         // Glow layer: follows the camera but is NOT darkened by the night tint (CanvasModulate is per-layer).
-        var glowLayer = new CanvasLayer { FollowViewportEnabled = true, Layer = 1 };
-        AddChild(glowLayer);
+        _glowLayer = new CanvasLayer { FollowViewportEnabled = true, Layer = 1 };
+        AddChild(_glowLayer);
+        var glowLayer = _glowLayer;
         _glow = new Node2D();
         _glow.Draw += DrawGlow;
         glowLayer.AddChild(_glow);
@@ -123,6 +140,8 @@ public partial class Main : Node2D
         var cfg = new ConfigFile(); cfg.Load(CfgPath);
         _audio.Enabled = (bool)cfg.GetValue("audio", "on", true);
         BuildUi();
+        var want3d = _devCapture ? OS.GetCmdlineUserArgs().Contains("--3d") : (bool)cfg.GetValue("view", "3d", true);
+        if (want3d) SetView3D(true);
         if (!_devCapture && !(bool)cfg.GetValue("ui", "seen_help", false)) _help.CallDeferred(Window.MethodName.PopupCentered, new Vector2I(0, 0));
         DevScreenshotMode();
     }
@@ -211,6 +230,9 @@ public partial class Main : Node2D
         Button sound = null!;
         string SoundText() => $"Sound: {(_audio.Enabled ? "on" : "off")}";
         sound = Item(SoundText(), () => { _audio.Enabled = !_audio.Enabled; var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("audio", "on", _audio.Enabled); c.Save(CfgPath); sound.Text = SoundText(); });
+        Button view = null!;
+        string ViewText() => $"View: {(_view3d != null ? "3D" : "2D")}";
+        view = Item(ViewText(), () => { SetView3D(_view3d == null); var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("view", "3d", _view3d != null); c.Save(CfgPath); view.Text = ViewText(); });
         Item("How to play", () => { _menu.Visible = false; _help.PopupCentered(); });
         Item("Copy test report", () => { DisplayServer.ClipboardSet(Report()); _world.Events.Add("Test report copied"); });
         Item("New game", () => confirm.PopupCentered());
@@ -331,6 +353,7 @@ public partial class Main : Node2D
 
     public override void _Draw()
     {
+        if (_view3d != null) return;
         var d = _world.Def; var b = d.Bounds;
         DrawRect(new Rect2(Px(new V2(b.MinX, b.MaxY)), new Vector2((float)(b.MaxX - b.MinX), (float)(b.MaxY - b.MinY)) * Ppm), Col[d.BaseZone]);
         // Grazed grass (drawn under zones so it only shows on open meadow): soft worn patches that fade as they regrow.
