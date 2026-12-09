@@ -25,6 +25,7 @@ public sealed class SpeciesDef
     public HuntingDef? Hunting { get; set; }
     public double? StateCooldownSeconds { get; set; }
     public double? ForageImpact { get; set; }
+    public List<List<double>>? ActiveHours { get; set; }
 }
 public sealed class MovementDef { public string Style { get; set; } = ""; public double WalkSpeed { get; set; } public double RunSpeed { get; set; } public bool Flies { get; set; } }
 public sealed class SensesDef { public double DetectRange { get; set; } public double Alertness { get; set; } public double FleeDistance { get; set; } }
@@ -56,6 +57,7 @@ public sealed class WorldDef
     public List<BuildSiteDef> BuildSites { get; set; } = new();
     public List<ObjectiveDef> Objectives { get; set; } = new();
     public EcologyDef? Ecology { get; set; }
+    public DayNightDef? DayNight { get; set; }
 }
 public sealed class BoundsDef { public double MinX { get; set; } public double MinY { get; set; } public double MaxX { get; set; } public double MaxY { get; set; } }
 public sealed class ShapeDef
@@ -74,6 +76,7 @@ public sealed class ZoneDef
     public Dictionary<string, double>? Habitat { get; set; }
     public RestorationDef? Restoration { get; set; }
 }
+public sealed class DayNightDef { public double DayLengthSeconds { get; set; } = 480; public double StartHour { get; set; } = 8; }
 public sealed class EcologyDef
 {
     public double GrassCell { get; set; } = 4;

@@ -4,6 +4,7 @@
   "description": "Rabbit at rest detects an approaching player, flees past fleeDistance, then calms and returns to idle.",
   "species": "rabbit",
   "seed": 1,
+  "hour": 7,
   "creatureStart": { "x": 0, "y": 0 },
   "playerStart": { "x": 0, "y": -10 },
   "playerVelocity": { "x": 0, "y": 1 },

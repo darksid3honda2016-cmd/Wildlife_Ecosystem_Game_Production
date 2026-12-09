@@ -16,7 +16,7 @@ Goal: deeper simulation, better animation/world interaction, first 3D transition
 |---|---|---|
 | S2-M0 Smoke test | C# sim library + xUnit (14 tests incl. both fixtures, RNG parity, collision, 5-seed stability); Godot C# scene renders; touch + keyboard | Built + verified; exports work: Android debug APK (arm64, 104 MB, signed) + Windows exe (smoke-tested); APK not yet run on a phone; interactive play not yet checked by user |
 | S2-M1 Parity | Full Stage 1 loop in Godot C#: restoration with 25 s growth, hide, context actions, 7-step objective chain incl. find-every-species, versioned save (same format as web build) | Built + verified: 28 C# tests (+ reads a web-build save), screenshots; user hands-on play pending; no tester menu/report yet |
-| S2-M2 Deeper simulation | Part 1 done: food depletion + regrowth (grass grid + food objects), in both engines from shared `ecology` data. Next candidates: day/night activity, population dynamics | Part 1 built + verified (37 C# / 67 web tests, screenshots) |
+| S2-M2 Deeper simulation | Done: food depletion + regrowth; day/night activity (8-min day, species active hours, rest when inactive, night tint + clock). Deferred: population dynamics (after testers) | Built + verified (48 C# / 76 web tests, screenshots) |
 | S2-M3 Animation + interaction | Sprite animation (Blender-rendered), richer world interactions | Not started |
 | S2-M4 3D transition test | One Blender glTF creature in a Godot 3D test scene; pipeline validated | Not started |
 

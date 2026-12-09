@@ -60,5 +60,15 @@
     "tree",
     "landmark_oak"
   ],
-  "stateCooldownSeconds": 3.0
+  "stateCooldownSeconds": 3.0,
+  "activeHours": [
+    [
+      4,
+      10
+    ],
+    [
+      16,
+      21
+    ]
+  ]
 }

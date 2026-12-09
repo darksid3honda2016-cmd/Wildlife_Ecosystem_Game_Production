@@ -53,6 +53,7 @@ defaults = dict(
   path=dict(food=0.1, water=0.2, shelter=0.05, vegetation=0.1, safety=0.3),
   degraded=dict(food=0.1, water=0.1, shelter=0.05, vegetation=0.1, safety=0.5))
 world = dict(schemaVersion=1, id="meadow_01", displayName="Forest Meadow", bounds=B, baseZone="meadow", zoneDefaults=defaults,
+  dayNight=dict(dayLengthSeconds=480, startHour=8),
   ecology=dict(grassCell=4, minFood=0.2, depletionFactor=0.6, regrowPerSecond=dict(grass=0.004, flowers=0.006, bush=0.003)),
   zones=zones, objects=objs,
   resources=[dict(id="berry_bush_1", kind="berries", x=-10, y=-4, amount=3),

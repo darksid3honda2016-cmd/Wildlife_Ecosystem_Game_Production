@@ -433,6 +433,25 @@
           }
         }
       }
+    },
+    "dayNight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dayLengthSeconds",
+        "startHour"
+      ],
+      "properties": {
+        "dayLengthSeconds": {
+          "type": "number",
+          "minimum": 1
+        },
+        "startHour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
+      }
     }
   },
   "$defs": {

@@ -54,6 +54,23 @@ export const SPECIES_SIGHT = 9;
 /** Creatures farther than this (and not in an active encounter) update at reduced rate. */
 export const LOD_FULL_RANGE = 22;
 export const LOD_REDUCED_EVERY = 3;
+/** Hour of day 0–24 from sim time (world dayNight data). */
+export function hourOf(w: World): number {
+  const c = w.def.dayNight ?? { dayLengthSeconds: 480, startHour: 8 };
+  return (((c.startHour + (w.time / c.dayLengthSeconds) * 24) % 24) + 24) % 24;
+}
+export function dayOf(w: World): number {
+  const c = w.def.dayNight ?? { dayLengthSeconds: 480, startHour: 8 };
+  return 1 + Math.floor((c.startHour + (w.time / c.dayLengthSeconds) * 24) / 24);
+}
+/** Daylight 0.25 (night) … 1 (day); smooth dawn 5–7 and dusk 17–19. */
+export function daylight(w: World): number {
+  const h = hourOf(w);
+  let t = h < 5 || h >= 19 ? 0 : h < 7 ? (h - 5) / 2 : h < 17 ? 1 : (19 - h) / 2;
+  t = t * t * (3 - 2 * t);
+  return 0.25 + 0.75 * t;
+}
+
 /** Predators that are resting/eating/drinking are not hunting; prey tolerate them. */
 const PREDATOR_AT_EASE = new Set(['rest', 'feed', 'drink']);
 const ACTIVE = new Set(['alert', 'flee', 'stalk', 'hunt_attempt', 'investigate']);
@@ -118,6 +135,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
 /** move: desired direction, length 0..1. */
 export function stepWorld(w: World, dt: number, move: Vec2) {
   w.time += dt;
+  w.env.hour = hourOf(w);
   w.food.regrow(dt);
   const len = Math.hypot(move.x, move.y);
   const k = len > 1 ? 1 / len : 1;

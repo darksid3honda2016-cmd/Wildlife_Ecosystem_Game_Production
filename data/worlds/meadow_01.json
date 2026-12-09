@@ -46,6 +46,10 @@
       "safety": 0.5
     }
   },
+  "dayNight": {
+    "dayLengthSeconds": 480,
+    "startHour": 8
+  },
   "ecology": {
     "grassCell": 4,
     "minFood": 0.2,

@@ -24,6 +24,8 @@ export interface Env {
   foodSource(diet: string[], from: Vec2, range: number, rand: () => number): { pos: Vec2; source: string | null } | null;
   /** Food stocks (null for open test fields: everything full). */
   food: Ecology | null;
+  /** Current hour 0–24 (set by world each step; 12 = always-day default for tests). */
+  hour: number;
   /** Nearest drinkable shore point within range, or null. */
   waterNear(from: Vec2, range: number): Vec2 | null;
   /** Spot beside the nearest shelter object of the given types within range, or null. */
@@ -55,6 +57,7 @@ export function openEnv(bounds: Bounds): Env {
     foodNear: () => null,
     foodSource: () => null,
     food: null,
+    hour: 12,
     waterNear: () => null,
     shelterNear: () => null,
   };
@@ -80,6 +83,7 @@ export function envFromWorld(def: WorldDef, progressOf: ProgressOf = () => 0): E
   const grassy = (z: ZoneDef | null | undefined) => !z || !GRASS_FREE_ZONES.has(z.type) || (!!z.restoration && progressOf(z.id) >= 1);
   return {
     food: null as Ecology | null,
+    hour: 12,
     bounds: def.bounds,
     clamp(p, r) { clampBounds(p, r, def.bounds); },
     habitatAt(p) {
@@ -127,12 +131,16 @@ export function envFromWorld(def: WorldDef, progressOf: ProgressOf = () => 0): E
         if (d < bd) { const spot = beside(o, from, o.blocks ? o.r + 0.4 : 0); if (!this.blocked(spot, 0.3)) { best = { pos: spot, source: Ecology.objectKey(i) }; bd = d; } }
       });
       if (best) return best;
-      if (diet.includes('grass')) {
+      const mousing = diet.includes('small_prey');
+      if (diet.includes('grass') || mousing) {
         for (let i = 0; i < 12; i++) {
           const a = rand() * Math.PI * 2, r = 2 + rand() * (range - 2);
           const p = { x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r };
           if (p.x < def.bounds.minX + 1 || p.x > def.bounds.maxX - 1 || p.y < def.bounds.minY + 1 || p.y > def.bounds.maxY - 1) continue;
-          if (grassy(this.zoneAt(p)) && !this.blocked(p, 0.4) && (!this.food || this.food.grassAt(p) >= min)) return { pos: p, source: this.food?.grassKey(p) ?? null };
+          if (!grassy(this.zoneAt(p)) || this.blocked(p, 0.4)) continue;
+          // Small prey (voles/insects) foraged in open grass off-screen: no grass depletion.
+          if (mousing) return { pos: p, source: null };
+          if (!this.food || this.food.grassAt(p) >= min) return { pos: p, source: this.food?.grassKey(p) ?? null };
         }
       }
       return null;

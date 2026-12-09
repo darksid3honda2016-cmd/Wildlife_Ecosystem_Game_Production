@@ -25,6 +25,8 @@ public sealed class Env
     public Func<string, double> ProgressOf = _ => 0;
     /// <summary>Food stocks (null for open test fields: everything full).</summary>
     public Ecology? Food;
+    /// <summary>Current hour 0–24 (set by World each step; 12 = always-day default for tests).</summary>
+    public double Hour = 12;
 
     Env(BoundsDef b, WorldDef? def) { Bounds = b; _def = def; }
 
@@ -131,18 +133,18 @@ public sealed class Env
             if (d < bd) { var spot = Beside(o.Pos, from, o.Blocks ? o.R + 0.4 : 0); if (!Blocked(spot, 0.3)) { best = spot; bd = d; source = Ecology.ObjectKey(i); } }
         }
         if (best != null) return best;
-        if (diet.Contains("grass"))
+        var mousing = diet.Contains("small_prey");
+        if (diet.Contains("grass") || mousing)
         {
             for (int i = 0; i < 12; i++)
             {
                 var a = rng.Next() * Math.PI * 2; var r = 2 + rng.Next() * (range - 2);
                 var p = from + new V2(Math.Cos(a), Math.Sin(a)) * r;
                 if (p.X < Bounds.MinX + 1 || p.X > Bounds.MaxX - 1 || p.Y < Bounds.MinY + 1 || p.Y > Bounds.MaxY - 1) continue;
-                if (IsGrassy(ZoneAt(p)) && !Blocked(p, 0.4) && (Food == null || Food.GrassAt(p) >= min))
-                {
-                    source = Food?.GrassKey(p);
-                    return p;
-                }
+                if (!IsGrassy(ZoneAt(p)) || Blocked(p, 0.4)) continue;
+                // Small prey (voles/insects) are foraged in open grass off-screen: no grass depletion.
+                if (mousing) { source = null; return p; }
+                if (Food == null || Food.GrassAt(p) >= min) { source = Food?.GrassKey(p); return p; }
             }
         }
         return null;

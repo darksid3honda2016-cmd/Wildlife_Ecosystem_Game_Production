@@ -55,5 +55,11 @@
     "bush"
   ],
   "stateCooldownSeconds": 1.0,
-  "forageImpact": 0.25
+  "forageImpact": 0.25,
+  "activeHours": [
+    [
+      8,
+      18
+    ]
+  ]
 }

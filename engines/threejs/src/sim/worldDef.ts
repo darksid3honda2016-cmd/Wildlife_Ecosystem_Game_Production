@@ -24,4 +24,5 @@ export interface WorldDef {
   buildSites: BuildSiteDef[];
   objectives: ObjectiveDef[];
   ecology?: EcologyDef;
+  dayNight?: { dayLengthSeconds: number; startHour: number };
 }

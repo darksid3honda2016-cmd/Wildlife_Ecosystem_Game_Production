@@ -30,6 +30,7 @@ public partial class Main : Node2D
 
     World _world = null!;
     Camera2D _cam = null!;
+    CanvasModulate _light = null!; // tints the world (not the UI layer) by time of day
     Label _hud = null!, _dbg = null!, _toast = null!;
     Button _act = null!;
     double _acc, _toastT;
@@ -57,6 +58,8 @@ public partial class Main : Node2D
         if (!_devCapture) LoadSave();
         _cam = new Camera2D { PositionSmoothingEnabled = true, PositionSmoothingSpeed = 6 };
         AddChild(_cam);
+        _light = new CanvasModulate();
+        AddChild(_light);
         _cam.MakeCurrent();
         BuildUi();
         DevScreenshotMode();
@@ -170,6 +173,8 @@ public partial class Main : Node2D
         var z = Mathf.Min(vs.X, vs.Y) / (ViewShort * Ppm);
         _cam.Zoom = new Vector2(z, z);
         _cam.Position = ClampedCamera(vs / z);
+        var day = (float)_world.Daylight;
+        _light.Color = new Color(0.35f, 0.42f, 0.75f).Lerp(Colors.White, (day - 0.25f) / 0.75f);
         UpdateUi(dt);
         QueueRedraw();
     }
@@ -193,7 +198,9 @@ public partial class Main : Node2D
         if (_world.Hidden) zoneName = "In the hide — wildlife can barely see you";
         var obj = _world.ObjectiveStatus();
         var objText = obj is { } o ? $"{o.Index + 1}/{o.Total} · {o.Text}" : "Habitat restored — free play";
-        _hud.Text = $"{objText}\n{zoneName} · Species {_world.SeenSpecies.Count}/4 · {(bag.Count > 0 ? string.Join(", ", bag) : "Bag empty")}";
+        var h = _world.Hour;
+        var clock = $"Day {_world.Day} {(int)h:00}:{(int)(h % 1 * 60):00}";
+        _hud.Text = $"{objText}\n{clock} · {zoneName} · Species {_world.SeenSpecies.Count}/4 · {(bag.Count > 0 ? string.Join(", ", bag) : "Bag empty")}";
         var fps = Engine.GetFramesPerSecond();
         _dbg.Text = _debug
             ? $"{fps} fps · {_loadNote}\n" + string.Join("\n", _world.Creatures.Select(c => $"{c.Id,-12} {c.State,-12} H{c.Needs.Hunger * 100,3:F0} T{c.Needs.Thirst * 100,3:F0} F{c.Needs.Fatigue * 100,3:F0} {c.Tier}"))

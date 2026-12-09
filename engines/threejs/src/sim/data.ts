@@ -6,5 +6,5 @@ import deer from '../../../../data/species/deer.json';
 import fox from '../../../../data/species/fox.json';
 import butterfly from '../../../../data/species/butterfly.json';
 import meadow01 from '../../../../data/worlds/meadow_01.json';
-export const SPECIES: SpeciesDef[] = [rabbit, deer, fox, butterfly] as SpeciesDef[];
+export const SPECIES = [rabbit, deer, fox, butterfly] as unknown as SpeciesDef[];
 export const WORLDS: Record<string, WorldDef> = { meadow_01: meadow01 as WorldDef };

@@ -324,6 +324,18 @@
       "type": "number",
       "minimum": 0,
       "description": "Multiplier on how much this species depletes food (default 1)."
+    },
+    "activeHours": {
+      "type": "array",
+      "description": "Active windows [fromHour, toHour) on a 24 h clock (to < from wraps midnight). Outside them the animal rests unless a need is urgent or threatened. Omit = always active.",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
+      }
     }
   }
 }

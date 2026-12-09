@@ -1,11 +1,11 @@
 import { SPECIES, WORLDS } from './sim/data';
-import { createWorld, stepWorld, act, availableAction, objectiveStatus, restorationProgress } from './sim/world';
+import { createWorld, stepWorld, act, availableAction, objectiveStatus, restorationProgress, hourOf, dayOf } from './sim/world';
 import { createInput } from './input/input';
 import { createView } from './render/view';
 import { serialize, applySave } from './sim/save';
 import { storage } from './ui/storage';
 
-const BUILD = '0.5.3-newgame-fix';
+const BUILD = '0.5.4-daynight';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------
@@ -72,7 +72,8 @@ function hud() {
   let zoneName = zone ? ZONE_NAMES[zone.type] : ZONE_NAMES[world.def.baseZone];
   if (zone?.restoration) { const p = restorationProgress(world, zone.id); zoneName = p >= 1 ? 'Restored meadow' : p > 0 ? 'Recovering ground' : zoneName; }
   if (world.hidden) zoneName = 'In the hide — wildlife can barely see you';
-  $('zone').textContent = zoneName;
+  const h = hourOf(world);
+  $('zone').textContent = `Day ${dayOf(world)} ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')} · ${zoneName}`;
   const obj = objectiveStatus(world);
   $('obj').textContent = obj ? `${obj.index + 1}/${obj.total} · ${obj.text}` : 'Habitat restored — free play';
   const bag = Object.entries(world.inventory).filter(([, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'Bag empty';

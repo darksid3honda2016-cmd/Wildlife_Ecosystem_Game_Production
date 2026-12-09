@@ -12,6 +12,7 @@ import { dist } from '../src/sim/types';
 const DT = 1 / 30;
 const rabbit = SPECIES.find(s => s.id === 'rabbit')!;
 const bounds = openEnv({ minX: -50, minY: -50, maxX: 50, maxY: 50 });
+bounds.hour = 7; // rabbits active (dawn window)
 const meadow = WORLDS.meadow_01;
 
 describe('rabbit behavior', () => {
@@ -53,6 +54,7 @@ describe('scenario fixtures (engine-agnostic)', () => {
     it(sc.id, () => {
       const sp = SPECIES.find(s => s.id === sc.species)!;
       const c = createCreature('c', sp, sc.creatureStart);
+      if (typeof sc.hour === 'number') bounds.hour = sc.hour;
       const rand = makeRng(sc.seed);
       const player = { ...sc.playerStart };
       const visited: CreatureState[] = [];

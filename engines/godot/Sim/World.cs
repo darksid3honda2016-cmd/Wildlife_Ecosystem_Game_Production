@@ -47,6 +47,21 @@ public sealed class World
     public bool Hidden;
     public Metrics Metrics = new();
     public readonly Ecology Food;
+    DayNightDef Clock => Def.DayNight ?? new DayNightDef();
+    /// <summary>Hour of day 0–24 from sim time.</summary>
+    public double Hour => ((Clock.StartHour + Time / Clock.DayLengthSeconds * 24) % 24 + 24) % 24;
+    public int Day => 1 + (int)Math.Floor((Clock.StartHour + Time / Clock.DayLengthSeconds * 24) / 24);
+    /// <summary>Daylight 0.25 (night) … 1 (day), smooth dawn 5–7 and dusk 17–19.</summary>
+    public double Daylight
+    {
+        get
+        {
+            var h = Hour;
+            double t = h < 5 || h >= 19 ? 0 : h < 7 ? (h - 5) / 2 : h < 17 ? 1 : (19 - h) / 2;
+            t = t * t * (3 - 2 * t);
+            return 0.25 + 0.75 * t;
+        }
+    }
     public int Recoveries { get => Metrics.Recoveries; set => Metrics.Recoveries = value; }
     public const double BuildRange = 2;
 
@@ -77,6 +92,7 @@ public sealed class World
     public void Step(double dt, V2 move)
     {
         Time += dt; Tick++;
+        Env.Hour = Hour;
         Food.Regrow(dt);
         var len = move.Length;
         var targetVel = (len > 1 ? move / len : move) * PlayerSpeed;

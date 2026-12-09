@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { restorationProgress, growthOf, type World } from '../sim/world';
+import { restorationProgress, growthOf, daylight, type World } from '../sim/world';
 import type { ObjectDef } from '../sim/worldDef';
 import type { Shape } from '../sim/worldDef';
 
@@ -78,6 +78,8 @@ export function createView(world: World) {
   };
   def.objects.forEach(drawObject);
   const grazeMeshes = new Map<string, THREE.Mesh>();
+  // Night: a translucent blue layer above the world (HUD is HTML, unaffected).
+  const night = add(new THREE.PlaneGeometry(1, 1), 0, 0, 0, 0.95, 0, new THREE.MeshBasicMaterial({ color: 0x1a2350, transparent: true, opacity: 0 }));
   let drawnObjects = def.objects.length;
   const sprouts = new Map<string, THREE.Group[]>(); // zone id → one group per planting
 
@@ -255,6 +257,9 @@ export function createView(world: World) {
         st.roof.forEach((r, i) => (r.material = world.hidden ? roofSeeThrough : mat(i ? 0x5d7d36 : 0x4e6b2e)));
       }
       (player.material as THREE.MeshBasicMaterial).color.setHex(world.hidden ? 0x7fa0d8 : C.player);
+      night.position.set(cam.position.x, cam.position.y, 0.95);
+      night.scale.set(halfW * 2.2, halfH * 2.2, 1);
+      (night.material as THREE.MeshBasicMaterial).opacity = ((1 - daylight(world)) / 0.75) * 0.55;
       renderer.render(scene, cam);
     },
   };

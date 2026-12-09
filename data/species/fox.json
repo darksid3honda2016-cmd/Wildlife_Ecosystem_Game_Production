@@ -72,5 +72,11 @@
     "rock",
     "log"
   ],
-  "stateCooldownSeconds": 2.5
+  "stateCooldownSeconds": 2.5,
+  "activeHours": [
+    [
+      18,
+      9
+    ]
+  ]
 }

@@ -38,6 +38,8 @@ export interface Creature {
   foodSource: string | null;
   /** Seconds left during which only close threats (inside half detect range) trigger a reaction. */
   bravery: number;
+  /** Grows with each flee, decays 1 per HABITUATION_DECAY s; scales bravery after fleeing. */
+  habituation: number;
   /** Simulation LOD tier (set by world). */
   tier: 'full' | 'reduced';
   /** Accumulated time for reduced-tier updates. */
@@ -50,6 +52,15 @@ export interface ThreatSource { kind: string; pos: Vec2; stealth?: number }
 const HOME_RADIUS = 6;
 /** Longest continuous flee; then the animal settles and ignores distant threats for BRAVERY_SECONDS. */
 export const MAX_FLEE_SECONDS = 10, BRAVERY_SECONDS = 8;
+export const MAX_ROAM_SECONDS = 12, MAX_SEEK_SECONDS = 25, INTERRUPTED_HUNT_COOLDOWN = 15, OPPORTUNITY_FACTOR = 0.75;
+export const HABITUATION_DECAY = 30, MAX_BRAVERY = 60, URGENT_NEED = 0.85;
+
+/** True if hour is inside one of the species' active windows (to < from wraps midnight). None = always active. */
+export function activeAt(sp: SpeciesDef, hour: number): boolean {
+  if (!sp.activeHours?.length) return true;
+  return sp.activeHours.some(([a, b]) => (a <= b ? hour >= a && hour < b : hour >= a || hour < b));
+}
+const urgent = (c: Creature) => c.needs.hunger >= URGENT_NEED || c.needs.thirst >= URGENT_NEED;
 export const CREATURE_RADIUS = 0.3;
 const ARRIVE = 0.4;
 /** Needs are "satisfied" once reduced to this level. */
@@ -69,7 +80,7 @@ export function createCreature(id: string, species: SpeciesDef, pos: Vec2, needs
     id, species, pos: { x: pos.x, y: pos.y }, home: { x: pos.x, y: pos.y }, state: 'idle', stateTime: 0, target: null, timer: 2,
     needs: { hunger: 0.2, thirst: 0.2, fatigue: 0.2, ...needs },
     threatPos: null, startedFleeing: false, stuck: 0, transitions: 0,
-    quarry: null, huntCooldown: 0, hunts: 0, tier: 'full', lodAcc: 0, foodSource: null, bravery: 0,
+    quarry: null, huntCooldown: 0, hunts: 0, tier: 'full', lodAcc: 0, foodSource: null, bravery: 0, habituation: 0,
   };
 }
 
@@ -95,6 +106,12 @@ function travel(c: Creature, to: Vec2, speed: number, dt: number, env: Env): boo
   const step = Math.min(d, speed * dt);
   c.pos.x += (dx / d) * step; c.pos.y += (dy / d) * step;
   settle(c, env, before);
+  if (dist(before, c.pos) < step * 0.25) {
+    // Blocked: slide around the obstacle (consistent side per animal).
+    const side = (c.id.charCodeAt(c.id.length - 1) & 1) ? 1 : -1;
+    c.pos = { x: before.x + (-dy / d) * step * side, y: before.y + (dx / d) * step * side };
+    settle(c, env, before);
+  }
   c.stuck = dist(before, c.pos) < step * 0.25 ? c.stuck + dt : 0;
   return dist(c.pos, to) <= ARRIVE;
 }
@@ -128,7 +145,7 @@ function chooseNeed(c: Creature, env: Env, rand: () => number): boolean {
   const n = c.species.needs;
   const options: [number, CreatureState, () => Vec2 | null][] = [];
   if (can(c, 'seek_water') && c.needs.thirst >= n.thirstThreshold) options.push([c.needs.thirst - n.thirstThreshold, 'seek_water', () => env.waterNear(c.pos, SEARCH_RANGE * 2)]);
-  if (can(c, 'seek_food') && c.needs.hunger >= n.hungerThreshold) options.push([c.needs.hunger - n.hungerThreshold, 'seek_food', () => { const f = env.foodSource(c.species.diet, c.pos, SEARCH_RANGE, rand); c.foodSource = f?.source ?? null; return f?.pos ?? null; }]);
+  if (can(c, 'seek_food') && c.needs.hunger >= n.hungerThreshold) options.push([c.needs.hunger - n.hungerThreshold, 'seek_food', () => { const f = env.foodSource(c.species.diet, c.pos, c.species.movement.flies ? SEARCH_RANGE * 2 : SEARCH_RANGE, rand); c.foodSource = f?.source ?? null; return f?.pos ?? null; }]);
   if (can(c, 'seek_rest') && c.needs.fatigue >= n.fatigueThreshold) options.push([c.needs.fatigue - n.fatigueThreshold, 'seek_rest', () => env.shelterNear(c.species.shelter ?? [], c.pos, SEARCH_RANGE) ?? { ...c.pos }]);
   options.sort((a, b) => b[0] - a[0]);
   for (const [, state, find] of options) {
@@ -161,6 +178,14 @@ function findPrey(c: Creature, creatures: Creature[]): Creature | null {
   return best;
 }
 
+/** After any flee: settle, then ignore distant threats for a while (longer each time — habituation). */
+function endFlee(c: Creature, cooldown: number) {
+  c.threatPos = null;
+  c.habituation += 1;
+  c.bravery = Math.min(MAX_BRAVERY, BRAVERY_SECONDS * c.habituation);
+  setState(c, 'return', cooldown);
+}
+
 function endHunt(c: Creature, cooldown: number) {
   c.quarry = null; c.hunts++;
   c.huntCooldown = c.species.hunting?.cooldownSeconds ?? 20;
@@ -172,7 +197,11 @@ function choosePredation(c: Creature, creatures: Creature[], rand: () => number)
   if (!c.species.hunting || c.huntCooldown > 0) return false;
   const q = findPrey(c, creatures);
   if (!q) return false;
-  if (can(c, 'stalk') && c.needs.hunger >= c.species.needs.hungerThreshold) { c.quarry = q; setState(c, 'stalk'); return true; }
+  // Hunt only if hunger is the most pressing need and the prey is already fairly close (opportunistic).
+  const n = c.species.needs;
+  const hungerTop = c.needs.hunger - n.hungerThreshold >= Math.max(c.needs.thirst - n.thirstThreshold, c.needs.fatigue - n.fatigueThreshold);
+  const close = dist(c.pos, q.pos) <= c.species.senses.detectRange * OPPORTUNITY_FACTOR;
+  if (can(c, 'stalk') && c.needs.hunger >= n.hungerThreshold && hungerTop && close) { c.quarry = q; setState(c, 'stalk'); return true; }
   if (can(c, 'investigate') && rand() < 0.25) { c.quarry = q; c.target = { ...q.pos }; setState(c, 'investigate', INVESTIGATE_SECONDS); return true; }
   return false;
 }
@@ -189,6 +218,7 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
   c.startedFleeing = false;
   c.huntCooldown = Math.max(0, c.huntCooldown - dt);
   c.bravery = Math.max(0, c.bravery - dt);
+  c.habituation = Math.max(0, c.habituation - dt / HABITUATION_DECAY);
 
   // Needs rise except the one being serviced.
   if (c.state !== 'feed') c.needs.hunger = Math.min(1, c.needs.hunger + n.hungerRate * dt);
@@ -196,10 +226,12 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
   if (c.state !== 'rest') c.needs.fatigue = Math.min(1, c.needs.fatigue + n.fatigueRate * dt * (c.state === 'flee' ? 3 : 1));
 
   let threat = nearestThreat(c, threats);
-  if (threat && c.bravery > 0 && threat.d >= sp.senses.detectRange * 0.5) threat = null;
   if (threat) c.threatPos = { ...threat.t.pos };
+  // Bravery/habituation only filters reactions of calm animals; a fleeing animal keeps tracking its pursuer.
+  if (threat && c.bravery > 0 && CALM.has(c.state) && threat.d >= sp.senses.detectRange * 0.5) threat = null;
 
   if (threat && CALM.has(c.state)) {
+    if (c.state === 'stalk' || c.state === 'hunt_attempt' || c.state === 'investigate') c.huntCooldown = Math.max(c.huntCooldown, INTERRUPTED_HUNT_COOLDOWN);
     c.quarry = null;
     if (threat.d < sp.senses.detectRange * 0.5) setState(c, 'flee');
     else setState(c, 'alert', 0.2 + (1 - sp.senses.alertness) * 0.6);
@@ -208,16 +240,22 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
   switch (c.state) {
     case 'idle':
       c.timer -= dt;
+      // Outside active hours: settle down to rest (shelter if any) unless a need is urgent.
+      if (c.stateTime >= cooldown && !activeAt(sp, env.hour) && !urgent(c) && can(c, 'seek_rest')) {
+        c.target = env.shelterNear(sp.shelter ?? [], c.pos, SEARCH_RANGE) ?? { ...c.pos };
+        setState(c, 'seek_rest');
+        break;
+      }
       if (c.stateTime >= cooldown && (choosePredation(c, creatures, rand) || chooseNeed(c, env, rand) || (c.timer <= 0 && pickRoam(c, env, rand)))) break;
       if (c.timer <= 0) c.timer = 1;
       break;
     case 'roam':
-      if (!c.target || travel(c, c.target, sp.movement.walkSpeed, dt, env) || c.stuck > 0.5) setState(c, 'idle', 1.5 + rand() * 2.5);
+      if (!c.target || travel(c, c.target, sp.movement.walkSpeed, dt, env) || c.stuck > 0.5 || c.stateTime > MAX_ROAM_SECONDS) setState(c, 'idle', 1.5 + rand() * 2.5);
       break;
     case 'seek_food': case 'seek_water': case 'seek_rest': {
       const next = c.state === 'seek_food' ? 'feed' : c.state === 'seek_water' ? 'drink' : 'rest';
       if (c.target && travel(c, c.target, sp.movement.walkSpeed, dt, env)) setState(c, next);
-      else if (!c.target || c.stuck > 1.5) setState(c, 'idle', 1);
+      else if (!c.target || c.stuck > 1.5 || c.stateTime > MAX_SEEK_SECONDS) setState(c, 'idle', 1);
       break;
     }
     case 'feed': {
@@ -238,7 +276,8 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
       break;
     case 'rest':
       c.needs.fatigue = Math.max(0, c.needs.fatigue - rec.rest * dt);
-      if (c.needs.fatigue <= SATISFIED) { c.home = { ...c.pos }; setState(c, 'idle', 1 + rand() * 2); }
+      // Keep resting through inactive hours; wake when active again or a need turns urgent.
+      if (c.needs.fatigue <= SATISFIED && (activeAt(sp, env.hour) || urgent(c))) { c.home = { ...c.pos }; setState(c, 'idle', 1 + rand() * 2); }
       break;
     case 'investigate':
       // Curious approach toward prey; lose interest after a few seconds.
@@ -265,13 +304,13 @@ export function updateCreature(c: Creature, dt: number, threats: ThreatSource[],
     }
     case 'alert':
       c.timer -= dt;
-      if (c.timer <= 0) setState(c, threat || c.threatPos ? 'flee' : 'return', cooldown);
+      if (c.timer <= 0) setState(c, threat || (c.threatPos && dist(c.pos, c.threatPos) < sp.senses.fleeDistance) ? 'flee' : 'return', cooldown);
       break;
     case 'flee': {
       const src = threat?.t.pos ?? c.threatPos;
-      if (!src || (!threat && dist(c.pos, src) >= sp.senses.fleeDistance) || (threat && threat.d >= sp.senses.fleeDistance)) { c.threatPos = null; setState(c, 'return', cooldown); break; }
+      if (!src || (!threat && dist(c.pos, src) >= sp.senses.fleeDistance) || (threat && threat.d >= sp.senses.fleeDistance)) { endFlee(c, cooldown); break; }
       // Cornered or pursued too long: stop running and hold ground unless the threat comes close.
-      if (c.stateTime > MAX_FLEE_SECONDS) { c.threatPos = null; c.bravery = BRAVERY_SECONDS; setState(c, 'return', cooldown); break; }
+      if (c.stateTime > MAX_FLEE_SECONDS) { endFlee(c, cooldown); break; }
       const dx = c.pos.x - src.x, dy = c.pos.y - src.y, d = Math.hypot(dx, dy) || 1;
       const before = { ...c.pos }, step = sp.movement.runSpeed * dt;
       c.pos.x += (dx / d) * step; c.pos.y += (dy / d) * step;

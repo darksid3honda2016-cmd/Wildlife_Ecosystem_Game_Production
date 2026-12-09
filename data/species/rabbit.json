@@ -61,5 +61,15 @@
   "shelter": [
     "bush",
     "log"
+  ],
+  "activeHours": [
+    [
+      5,
+      11
+    ],
+    [
+      16,
+      22
+    ]
   ]
 }

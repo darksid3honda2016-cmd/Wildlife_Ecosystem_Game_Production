@@ -24,6 +24,7 @@ export interface SpeciesDef {
   };
   stateCooldownSeconds?: number;
   forageImpact?: number;
+  activeHours?: [number, number][];
 }
 
 export interface Vec2 { x: number; y: number }

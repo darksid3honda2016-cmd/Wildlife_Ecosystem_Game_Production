@@ -67,7 +67,8 @@ describe('predation rules', () => {
   });
 
   it('fox flees the player and abandons the hunt', () => {
-    const w = staged(4, ['fox', 'rabbit'], { fox: { x: 4, y: -12 }, rabbit: { x: 4, y: -5 } },
+    // Rabbit 9 m away: inside the fox's opportunity range (10.5 m), outside the rabbit's detection (8 m).
+    const w = staged(4, ['fox', 'rabbit'], { fox: { x: 4, y: -12 }, rabbit: { x: 4, y: -3 } },
       { fox: { hunger: 0.95, thirst: 0, fatigue: 0 }, rabbit: { hunger: 0, thirst: 0, fatigue: 0 } }, { x: -28, y: 18 });
     const fox = w.creatures[0];
     for (let i = 0; i < 4 / DT && fox.state !== 'stalk'; i++) stepWorld(w, DT, { x: 0, y: 0 });
@@ -102,6 +103,7 @@ describe('butterfly', () => {
 
 describe('habitat suitability', () => {
   const env = envFromWorld(meadow);
+  env.hour = 7; // rabbits active
   const deg = meadow.zones.find(z => z.id === 'degraded_patch')!.shape;
   it('degraded patch is worse than open meadow for every species', () => {
     for (const s of SPECIES) {
