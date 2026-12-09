@@ -12,6 +12,8 @@ public partial class Test3D : Node3D
 {
     const double Fixed = 1.0 / 30;
     /// <summary>Real-world-ish body length (m) per model; models are normalized to this.</summary>
+    /// <summary>Rest-pose bounds reach below the feet for some rigs (wing/tail tips): sink these so feet touch the ground.</summary>
+    static readonly Dictionary<string, float> FootSink = new() { ["heron"] = 0.07f, ["owl"] = 0.03f };
     static readonly Dictionary<string, float> Length = new() { ["fox"] = 1.0f, ["rabbit"] = 0.45f, ["deer"] = 1.9f, ["heron"] = 1.2f, ["owl"] = 0.6f, ["squirrel"] = 0.55f, ["frog"] = 0.4f };
 
     World _world = null!;
@@ -65,7 +67,8 @@ public partial class Test3D : Node3D
             _ => ("Grass.glb", h % 3 == 0 ? "Grass_Large_Extruded" : "Grass_Small"),
         };
         if (LoadModel(Q + file, height, false, v) is not { } n) return null;
-        n.Position = W(pos); n.RotationDegrees = new Vector3(0, h % 360, 0);
+        // Round bushes/flowers read as floating if their lowest point just touches the ground: sink them a little.
+        n.Position = W(pos, kind is "bush" ? -height * 0.18f : kind is "flowers" or "grass" ? -height * 0.05f : 0); n.RotationDegrees = new Vector3(0, h % 360, 0);
         return n;
     }
     // Trees that may block the view: faded when between camera and player.
@@ -379,7 +382,7 @@ public partial class Test3D : Node3D
             var aabb = Bounds(model);
             var s = len / Mathf.Max(aabb.Size.X, aabb.Size.Z);
             model.Scale = Vector3.One * s;
-            model.Position = new Vector3(-aabb.GetCenter().X * s, -aabb.Position.Y * s, -aabb.GetCenter().Z * s);
+            model.Position = new Vector3(-aabb.GetCenter().X * s, -aabb.Position.Y * s - FootSink.GetValueOrDefault(c.Species.Id), -aabb.GetCenter().Z * s);
             if (Toon) ApplyToon(model, s);
         }
         else
@@ -440,7 +443,7 @@ public partial class Test3D : Node3D
             var col = r.Kind switch { "berries" => "c22b4a", "seeds" => "d9b440", "stone" => "9a9a94", _ => "a0784a" };
             if (r.Kind == "berries")
             {
-                if (LoadModel(Q + "Bushes.glb", 1.0f, false, "Bush") is { } bb) { RemoveChild(bb); _props.AddChild(bb); bb.Position = W(r.Pos); }
+                if (LoadModel(Q + "Bushes.glb", 1.0f, false, "Bush") is { } bb) { RemoveChild(bb); _props.AddChild(bb); bb.Position = W(r.Pos, -0.18f); }
                 else Add(new SphereMesh { Radius = 0.55f, Height = 0.8f }, "2f6b2a", r.Pos, 0.35f);
             }
             for (int i = 0; i < r.Amount; i++)

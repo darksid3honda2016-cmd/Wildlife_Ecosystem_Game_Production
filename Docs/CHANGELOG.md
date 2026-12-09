@@ -76,3 +76,8 @@
 - Web build now 3D by default (Menu > View 3D/2D): same models (lightweight web copies, ~1-2 MB each), Quaternius nature, Kenney camp, Poly Haven ground, toon water, orbit camera (right-drag/wheel; phone: two-finger drag + pinch), camera-relative movement, tree fade, day/night.
 - Survival + tools ported to web sim (90 tests): vitals bars, Run and Fire buttons (Shift / C on keyboard), crafting panel at the workbench.
 - Web assets: tools/sync-web-assets.mjs -> engines/threejs/public/a3d (26 MB).
+
+## 0.9.1-smooth (web) / 3.2.1-fixes (PC)
+- Removed wind noise from day/night ambience (sounded like a jet/torch).
+- Bushes/flowers sunk slightly so they sit on the ground; heron/owl feet sink offset (rest-pose bounds reached below feet).
+- Web: higher-detail animal models (heron 40k tris, others 25k, 1k textures) so thin legs hold up; adaptive resolution (up to 2x, steps down if slow); smoothed follow camera.

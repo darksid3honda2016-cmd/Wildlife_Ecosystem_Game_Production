@@ -10,7 +10,7 @@ import { RECIPES, craft, canCraft, atWorkbench, buildCampfire, S } from './sim/s
 import { createStory } from './ui/story';
 const story = createStory();
 
-const BUILD = '0.9.0-survival';
+const BUILD = '0.9.1-smooth';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------

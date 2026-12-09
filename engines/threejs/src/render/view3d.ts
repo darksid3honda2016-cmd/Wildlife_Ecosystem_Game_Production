@@ -42,7 +42,10 @@ export function cameraRelative(m: Vec2): Vec2 {
 export function createView3D(world: World) {
   const mobile = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  // Adaptive resolution: start high (iPhone Pro: 3x screens), step down if frames run slow, back up when there's headroom.
+  const maxDpr = Math.min(devicePixelRatio, mobile ? 2 : 2);
+  let dpr = maxDpr, frameAvg = 16;
+  renderer.setPixelRatio(dpr);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.body.prepend(renderer.domElement);
@@ -90,7 +93,7 @@ export function createView3D(world: World) {
   }
   const place = async (url: string, p: Vec2, h: number, variant?: string, yaw = hash(p) % 360) => {
     const m = await model(url, h, variant); if (!m) return null;
-    m.obj.position.copy(W(p)); m.obj.rotation.y = THREE.MathUtils.degToRad(yaw); scene.add(m.obj); return m.obj;
+    m.obj.position.copy(W(p, variant?.startsWith('Bush') ? -h * 0.18 : variant?.includes('Flower') || variant?.startsWith('Grass') ? -h * 0.05 : 0)); m.obj.rotation.y = THREE.MathUtils.degToRad(yaw); scene.add(m.obj); return m.obj;
   };
 
   // ---------- terrain ----------
@@ -190,6 +193,7 @@ export function createView3D(world: World) {
       // Normalize by body length rather than height (same as PC).
       const sz = new THREE.Box3().setFromObject(m.obj).getSize(new THREE.Vector3());
       m.obj.scale.setScalar(len / Math.max(sz.x, sz.z, 1e-4));
+      m.obj.position.y -= ({ heron: 0.07, owl: 0.03 } as Record<string, number>)[c.species.id] ?? 0;
       v.obj.add(m.obj);
       v.mixer = new THREE.AnimationMixer(m.obj);
       for (const a of m.gltf.animations) v.acts.set(a.name, v.mixer.clipAction(a));
@@ -225,7 +229,7 @@ export function createView3D(world: World) {
     for (const r of world.resources) {
       if (r.amount <= 0) continue;
       const col = r.kind === 'berries' ? 0xc22b4a : r.kind === 'seeds' ? 0xd9b440 : r.kind === 'stone' ? 0x9a9a94 : 0xa0784a;
-      if (r.kind === 'berries') model('nature/Bushes.glb', 1.0, 'Bush').then(m => { if (m && propSig === sig) { m.obj.position.copy(W(r.pos)); props.add(m.obj); } });
+      if (r.kind === 'berries') model('nature/Bushes.glb', 1.0, 'Bush').then(m => { if (m && propSig === sig) { m.obj.position.copy(W(r.pos, -0.18)); props.add(m.obj); } });
       for (let i = 0; i < r.amount; i++) {
         const o = { x: r.pos.x + Math.cos(i * 2.1) * 0.35, y: r.pos.y + Math.sin(i * 2.1) * 0.35 };
         if (r.kind === 'sticks') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 6), tmat(col)); m.position.copy(W(o, 0.05)); m.rotation.set(Math.PI / 2, 0, i * 0.8); props.add(m); }
@@ -277,6 +281,7 @@ export function createView3D(world: World) {
     o.rotation.y = cur + d * 0.2; return o.rotation.y;
   };
   let pYaw = 0, cYaw = 0, crLast = { ...world.companionPos };
+  const camTarget = W(world.player, 0.5);
 
   return {
     cam, scene,
@@ -284,6 +289,10 @@ export function createView3D(world: World) {
     render(dt: number, _nearId: string | null) {
       if (innerWidth !== lastW || innerHeight !== lastH) resize();
       clock += dt;
+      frameAvg = frameAvg * 0.95 + dt * 1000 * 0.05;
+      if (clock > 3 && ((frameAvg > 20 && dpr > 1) || (frameAvg < 13 && dpr < maxDpr))) {
+        dpr = Math.min(maxDpr, Math.max(1, dpr + (frameAvg > 20 ? -0.25 : 0.25))); renderer.setPixelRatio(dpr); resize(); frameAvg = 16;
+      }
       const day = daylight(world);
       // Sky, sun, ambient by time of day.
       const sky = new THREE.Color(0x0f1a33).lerp(new THREE.Color(0x8fb8de), (day - 0.25) / 0.75);
@@ -323,8 +332,10 @@ export function createView3D(world: World) {
       for (const l of fireLights) l.intensity = 2.4 + 0.8 * Math.sin(clock * 13) * Math.sin(clock * 7);
       // Camera orbit + fade trees between camera and player.
       const horiz = distCam * Math.cos(pitch);
-      cam.position.copy(W(world.player, distCam * Math.sin(pitch))).add(new THREE.Vector3(Math.sin(camYaw) * horiz, 0, Math.cos(camYaw) * horiz));
-      cam.lookAt(W(world.player, 0.5));
+      // Smoothed follow camera (removes jitter from the fixed-step sim).
+      camTarget.lerp(W(world.player, 0.5), 1 - Math.exp(-10 * dt));
+      cam.position.copy(camTarget).add(new THREE.Vector3(Math.sin(camYaw) * horiz, distCam * Math.sin(pitch) - 0.5, Math.cos(camYaw) * horiz));
+      cam.lookAt(camTarget);
       const c2 = new THREE.Vector2(cam.position.x, cam.position.z), p2 = new THREE.Vector2(pp.x, pp.z), seg = p2.clone().sub(c2), l2 = Math.max(seg.lengthSq(), 1e-4);
       for (const t of trees) {
         const q = new THREE.Vector2(t.obj.position.x, t.obj.position.z), k = Math.min(1, Math.max(0, q.clone().sub(c2).dot(seg) / l2));

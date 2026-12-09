@@ -34,12 +34,12 @@ def main():
         s = rng.integers(0, n - SR); f = rng.uniform(2200, 3600)
         for k in range(rng.integers(2, 5)):
             c = chirp(f, f * rng.uniform(1.1, 1.4), 0.09); o = s + k * int(SR * 0.13); birds[o:o + len(c)] += c * 0.5
-    write("ambient_day", loop_fade(wind * 0.5 + birds))
+    write("ambient_day", loop_fade(birds))  # wind noise removed (sounded like a jet/torch)
     # Night ambience: crickets (pulsed high tones) + low wind. 12 s loop.
     tt = np.arange(n) / SR
     crick = np.sin(2 * np.pi * 4300 * tt) * (np.sin(2 * np.pi * 28 * tt) > 0.3) * (np.sin(2 * np.pi * 0.7 * tt) > -0.2)
     crick2 = np.sin(2 * np.pi * 3900 * tt) * (np.sin(2 * np.pi * 24 * tt + 1) > 0.4) * (np.sin(2 * np.pi * 0.5 * tt + 2) > 0)
-    write("ambient_night", loop_fade(crick * 0.25 + crick2 * 0.2 + wind * 0.35))
+    write("ambient_night", loop_fade(crick * 0.25 + crick2 * 0.2))  # no wind
     # Footstep: soft grass rustle (high-passed noise, slow attack, no low thump).
     s = t(0.16); n = rng.standard_normal(len(s)); n = n - lowpass(n, 6)
     write("step", lowpass(n, 2) * env(len(s), 0.03, 0.13) * 0.35)
