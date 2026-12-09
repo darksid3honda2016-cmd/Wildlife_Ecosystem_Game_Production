@@ -63,7 +63,7 @@ export function createAudio(isEnabled: () => boolean) {
       master.gain.value = isEnabled() ? 1 : 0;
       const d = (daylight - 0.25) / 0.75;
       dayGain.gain.value = 0.35 * d; nightGain.gain.value = 0.35 * (1 - d);
-      if (playerSpeed > 0.5) {
+      if (false && playerSpeed > 0.5) { // footsteps disabled (user choice)
         stepT -= dt;
         if (stepT <= 0) { play('step', 0.25); stepT = playerSpeed > 3.2 ? 0.28 : 0.4; }
       } else stepT = 0;

@@ -51,7 +51,7 @@ public partial class GameAudio : Node
         var d = Mathf.Clamp((float)(daylight - 0.25) / 0.75f, 0, 1);
         var m = Enabled ? 0.35f : 0f;
         _day.VolumeDb = Mathf.LinearToDb(m * d + 1e-4f); _night.VolumeDb = Mathf.LinearToDb(m * (1 - d) + 1e-4f);
-        if (playerSpeed > 0.5) { if ((_stepT -= dt) <= 0) { Play("step", 0.35f); _stepT = playerSpeed > 3.2 ? 0.28 : 0.4; } }
+        if (false && playerSpeed > 0.5) { // footsteps disabled (user choice) if ((_stepT -= dt) <= 0) { Play("step", 0.35f); _stepT = playerSpeed > 3.2 ? 0.28 : 0.4; } }
         else _stepT = 0;
     }
 }
