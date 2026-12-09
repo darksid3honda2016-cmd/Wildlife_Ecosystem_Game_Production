@@ -211,6 +211,15 @@ public partial class Main : Node2D
     {
         var d = _world.Def; var b = d.Bounds;
         DrawRect(new Rect2(Px(new V2(b.MinX, b.MaxY)), new Vector2((float)(b.MaxX - b.MinX), (float)(b.MaxY - b.MinY)) * Ppm), Col[d.BaseZone]);
+        // Grazed grass (drawn under zones so it only shows on open meadow): soft worn patches that fade as they regrow.
+        var cell = (float)_world.Food.Cfg.GrassCell;
+        foreach (var kv in _world.Food.Grass)
+        {
+            var a = (float)(1 - kv.Value) * 0.6f;
+            var c = Px(new V2((kv.Key.X + 0.5) * cell, (kv.Key.Y + 0.5) * cell));
+            DrawCircle(c, cell * 0.62f * Ppm, new Color(0.74f, 0.66f, 0.34f, a * 0.6f));
+            DrawCircle(c, cell * 0.4f * Ppm, new Color(0.74f, 0.66f, 0.34f, a));
+        }
         foreach (var zn in d.Zones)
         {
             if (zn.Type == "water") DrawCircle(Px(zn.Shape.Center), ((float)zn.Shape.R + 0.4f) * Ppm, new Color("8cc4e8"));
@@ -254,15 +263,17 @@ public partial class Main : Node2D
         foreach (var o in d.Objects)
         {
             var p = Px(o.Pos); var r = (float)o.R * Ppm;
+            var stock = (float)_world.Food.ObjectStock(i);
             switch (o.Type)
             {
                 case "tree": DrawCircle(p, r, Col["tree"]); break;
                 case "landmark_oak": DrawCircle(p, r + 0.25f * Ppm, Col["oak_ring"]); DrawCircle(p, r, Col["oak"]); break;
                 case "rock": DrawCircle(p, r, Col["rock"]); break;
-                case "bush": DrawCircle(p, r, Col["bush"]); break;
+                case "bush": DrawCircle(p, r, Col["bush"].Lerp(new Color("8a7a40"), 1 - stock)); break;
                 case "log": DrawLine(p - new Vector2(r, -r * 0.5f), p + new Vector2(r, -r * 0.5f), Col["log"], r * 0.6f); break;
                 case "flowers":
-                    for (int k = 0; k < 6; k++) { var a = k * 1.05f + i; DrawCircle(p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r * 0.6f, 0.12f * Ppm, FlowerCols[k % 4]); }
+                    // Eaten flower patches show fewer blooms.
+                    for (int k = 0; k < Mathf.CeilToInt(6 * stock); k++) { var a = k * 1.05f + i; DrawCircle(p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r * 0.6f, 0.12f * Ppm, FlowerCols[k % 4]); }
                     break;
             }
             i++;
@@ -299,7 +310,9 @@ public partial class Main : Node2D
         _debug = args.ContainsKey("debug");
         if (args.ContainsKey("demo"))
         {
-            // Scripted M1 state for visual verification: half-grown restoration + built hide.
+            // Scripted state for visual verification: half-grown restoration + built hide + grazing marks.
+            for (int gx = -1; gx <= 2; gx++) _world.Food.Deplete(_world.Food.GrassKey(new V2(gx * 4 + 1, -9)), 0.3 + 0.2 * (gx + 1));
+            _world.Food.Deplete("o:" + _world.Def.Objects.FindIndex(o => o.Type == "flowers"), 0.7);
             var deg = _world.Def.Zones.First(z => z.Restoration != null);
             _world.Inventory["seeds"] = 4;
             for (int k = 0; k < 4; k++) { _world.Player = deg.Shape.Center + new V2(System.Math.Cos(k * 1.57), System.Math.Sin(k * 1.57)) * 2.5; _world.Step(Fixed, V2.Zero); _world.Act(); }

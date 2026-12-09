@@ -24,6 +24,7 @@ public sealed class SpeciesDef
     public List<string> Prey { get; set; } = new();
     public HuntingDef? Hunting { get; set; }
     public double? StateCooldownSeconds { get; set; }
+    public double? ForageImpact { get; set; }
 }
 public sealed class MovementDef { public string Style { get; set; } = ""; public double WalkSpeed { get; set; } public double RunSpeed { get; set; } public bool Flies { get; set; } }
 public sealed class SensesDef { public double DetectRange { get; set; } public double Alertness { get; set; } public double FleeDistance { get; set; } }
@@ -54,6 +55,7 @@ public sealed class WorldDef
     public List<SpawnDef> Spawns { get; set; } = new();
     public List<BuildSiteDef> BuildSites { get; set; } = new();
     public List<ObjectiveDef> Objectives { get; set; } = new();
+    public EcologyDef? Ecology { get; set; }
 }
 public sealed class BoundsDef { public double MinX { get; set; } public double MinY { get; set; } public double MaxX { get; set; } public double MaxY { get; set; } }
 public sealed class ShapeDef
@@ -71,6 +73,13 @@ public sealed class ZoneDef
     public bool BlocksPlayer { get; set; }
     public Dictionary<string, double>? Habitat { get; set; }
     public RestorationDef? Restoration { get; set; }
+}
+public sealed class EcologyDef
+{
+    public double GrassCell { get; set; } = 4;
+    public double MinFood { get; set; } = 0.2;
+    public double DepletionFactor { get; set; } = 1.5;
+    public Dictionary<string, double> RegrowPerSecond { get; set; } = new();
 }
 public sealed class RestorationDef
 {

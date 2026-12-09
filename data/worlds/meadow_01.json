@@ -46,6 +46,16 @@
       "safety": 0.5
     }
   },
+  "ecology": {
+    "grassCell": 4,
+    "minFood": 0.2,
+    "depletionFactor": 0.6,
+    "regrowPerSecond": {
+      "grass": 0.004,
+      "flowers": 0.006,
+      "bush": 0.003
+    }
+  },
   "zones": [
     {
       "id": "forest_north",

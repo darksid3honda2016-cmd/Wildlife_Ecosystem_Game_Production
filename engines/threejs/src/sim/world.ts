@@ -5,6 +5,7 @@ import { envFromWorld, type Env } from './env';
 import type { WorldDef, ZoneDef, BuildSiteDef, ItemKind } from './worldDef';
 import { inShape } from './geometry';
 import { makeRng } from './rng';
+import { Ecology } from './ecology';
 
 export interface Resource { id: string; kind: string; pos: Vec2; amount: number }
 
@@ -45,6 +46,7 @@ export interface World {
   /** Local-only session metrics for tester reports (sim seconds). */
   metrics: { firstSeen: Record<string, number>; objectiveAt: Record<string, number>; recoveries: number };
   tick: number;
+  food: Ecology;
 }
 
 /** Distance within which the player "discovers" a species. */
@@ -52,6 +54,8 @@ export const SPECIES_SIGHT = 9;
 /** Creatures farther than this (and not in an active encounter) update at reduced rate. */
 export const LOD_FULL_RANGE = 22;
 export const LOD_REDUCED_EVERY = 3;
+/** Predators that are resting/eating/drinking are not hunting; prey tolerate them. */
+const PREDATOR_AT_EASE = new Set(['rest', 'feed', 'drink']);
 const ACTIVE = new Set(['alert', 'flee', 'stalk', 'hunt_attempt', 'investigate']);
 
 export const BUILD_RANGE = 2;
@@ -105,13 +109,16 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     inventory: {}, rand: makeRng(seed), time: 0, discovered: [],
     gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [],
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
+    food: new Ecology(def),
   };
+  w.env.food = w.food;
   return w;
 }
 
 /** move: desired direction, length 0..1. */
 export function stepWorld(w: World, dt: number, move: Vec2) {
   w.time += dt;
+  w.food.regrow(dt);
   const len = Math.hypot(move.x, move.y);
   const k = len > 1 ? 1 / len : 1;
   const tx = move.x * k * PLAYER_SPEED, ty = move.y * k * PLAYER_SPEED;
@@ -126,7 +133,7 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   w.hidden = hideAt(w) !== null;
   // Every creature is a potential threat to others by species id; stalking predators are stealthy.
   const threats: ThreatSource[] = [{ kind: 'player', pos: w.player, stealth: hideAt(w)?.hideStealth ?? 0 }];
-  for (const c of w.creatures) if (c.species.prey?.length) threats.push({ kind: c.species.id, pos: c.pos, stealth: c.state === 'stalk' ? c.species.hunting?.stalkStealth ?? 0 : 0 });
+  for (const c of w.creatures) if (c.species.prey?.length && !PREDATOR_AT_EASE.has(c.state)) threats.push({ kind: c.species.id, pos: c.pos, stealth: c.state === 'stalk' ? c.species.hunting?.stalkStealth ?? 0 : 0 });
   w.tick++;
   for (const c of w.creatures) {
     // Simulation LOD: distant, calm creatures update every Nth tick with a larger step.

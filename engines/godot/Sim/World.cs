@@ -28,6 +28,7 @@ public sealed class World
     public const double InteractRange = 1.6, PlayerSpeed = 4, PlayerRadius = 0.45, PlayerAccel = 14;
     public const double SpeciesSight = 9, LandmarkSight = 4, LodFullRange = 22;
     public const int LodReducedEvery = 3;
+    static readonly HashSet<string> PredatorAtEase = new() { "rest", "feed", "drink" };
     static readonly HashSet<string> Active = new() { "alert", "flee", "stalk", "hunt_attempt", "investigate" };
 
     public readonly WorldDef Def;
@@ -45,6 +46,7 @@ public sealed class World
     public double ObserveTime;
     public bool Hidden;
     public Metrics Metrics = new();
+    public readonly Ecology Food;
     public int Recoveries { get => Metrics.Recoveries; set => Metrics.Recoveries = value; }
     public const double BuildRange = 2;
 
@@ -54,6 +56,8 @@ public sealed class World
         Def = JsonSerializer.Deserialize<WorldDef>(JsonSerializer.Serialize(sourceDef, DataJson.Options), DataJson.Options)!;
         Env = Env.FromWorld(Def);
         Env.ProgressOf = RestorationProgress;
+        Food = new Ecology(Def);
+        Env.Food = Food;
         Rng = new Rng(seed);
         var spawnRng = new Rng(seed ^ 0x9E3779B9u);
         var byId = species.ToDictionary(s => s.Id);
@@ -73,6 +77,7 @@ public sealed class World
     public void Step(double dt, V2 move)
     {
         Time += dt; Tick++;
+        Food.Regrow(dt);
         var len = move.Length;
         var targetVel = (len > 1 ? move / len : move) * PlayerSpeed;
         PlayerVel += (targetVel - PlayerVel) * (1 - Math.Exp(-PlayerAccel * dt));
@@ -83,8 +88,9 @@ public sealed class World
         Hidden = hide != null;
 
         var threats = new List<Threat> { new("player", Player, hide?.HideStealth ?? 0) };
+        // Predators that are resting/eating/drinking are not hunting; prey tolerate them.
         foreach (var c in Creatures)
-            if (c.Species.Prey.Count > 0) threats.Add(new(c.Species.Id, c.Pos, c.State == "stalk" ? c.Species.Hunting?.StalkStealth ?? 0 : 0));
+            if (c.Species.Prey.Count > 0 && !PredatorAtEase.Contains(c.State)) threats.Add(new(c.Species.Id, c.Pos, c.State == "stalk" ? c.Species.Hunting?.StalkStealth ?? 0 : 0));
         foreach (var c in Creatures)
         {
             // Simulation LOD: distant calm creatures update every Nth tick with accumulated dt.

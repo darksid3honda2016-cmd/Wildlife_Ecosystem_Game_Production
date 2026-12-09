@@ -23,6 +23,7 @@ export interface SpeciesDef {
     chaseSeconds: number; giveUpDistance: number; cooldownSeconds: number;
   };
   stateCooldownSeconds?: number;
+  forageImpact?: number;
 }
 
 export interface Vec2 { x: number; y: number }

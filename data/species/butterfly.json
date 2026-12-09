@@ -54,5 +54,6 @@
     "flowers",
     "bush"
   ],
-  "stateCooldownSeconds": 1.0
+  "stateCooldownSeconds": 1.0,
+  "forageImpact": 0.25
 }

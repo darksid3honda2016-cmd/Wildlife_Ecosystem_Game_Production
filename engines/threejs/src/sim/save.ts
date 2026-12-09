@@ -25,6 +25,8 @@ export interface SaveData {
   seenSpecies: string[];
   metrics: World['metrics'];
   creatures: { id: string; x: number; y: number; hunger: number; thirst: number; fatigue: number }[];
+  /** Optional (absent in older saves = everything full). */
+  food?: { objects: Record<string, number>; grass: Record<string, number> };
 }
 
 export function serialize(w: World): SaveData {
@@ -44,6 +46,7 @@ export function serialize(w: World): SaveData {
     discovered: [...w.discovered],
     seenSpecies: [...w.seenSpecies],
     metrics: structuredClone(w.metrics),
+    food: { objects: Object.fromEntries([...w.food.objects].map(([i, v]) => [String(i), v])), grass: Object.fromEntries(w.food.grass) },
     creatures: w.creatures.map(c => ({ id: c.id, x: c.pos.x, y: c.pos.y, ...c.needs })),
   };
 }
@@ -91,6 +94,9 @@ export function applySave(w: World, raw: unknown): LoadResult {
   const m = obj(d.metrics);
   w.metrics = { firstSeen: counts(m.firstSeen), objectiveAt: counts(m.objectiveAt), recoveries: num(m.recoveries, 0) };
 
+  const food = obj(d.food);
+  for (const [k, v] of Object.entries(obj(food.objects))) { const i = Number(k); if (Number.isInteger(i) && i >= 0 && i < w.def.objects.length && Number.isFinite(v)) w.food.objects.set(i, Math.min(1, Math.max(0, v as number))); }
+  for (const [k, v] of Object.entries(obj(food.grass))) if (/^-?\d+,-?\d+$/.test(k) && Number.isFinite(v)) w.food.grass.set(k, Math.min(1, Math.max(0, v as number)));
   if (Array.isArray(d.creatures)) for (const raw of d.creatures) {
     const s = obj(raw), c = w.creatures.find(c => c.id === s.id);
     const q = pt(s);

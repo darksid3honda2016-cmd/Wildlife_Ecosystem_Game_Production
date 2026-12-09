@@ -23,6 +23,8 @@ public sealed class Env
     readonly List<ZoneDef> _waters = new();
     /// <summary>Restoration progress 0–1 per zone id (supplied by world state).</summary>
     public Func<string, double> ProgressOf = _ => 0;
+    /// <summary>Food stocks (null for open test fields: everything full).</summary>
+    public Ecology? Food;
 
     Env(BoundsDef b, WorldDef? def) { Bounds = b; _def = def; }
 
@@ -82,6 +84,8 @@ public sealed class Env
         var type = z?.Type ?? _def.BaseZone;
         if (_def.ZoneDefaults.TryGetValue(type, out var dflt)) foreach (var kv in dflt) h[kv.Key] = kv.Value;
         if (z?.Habitat != null) foreach (var kv in z.Habitat) h[kv.Key] = kv.Value;
+        // Grazed grass lowers local food value (40% floor: cover and seeds remain).
+        if (Food != null && IsGrassy(z)) h["food"] *= 0.4 + 0.6 * Food.GrassAt(p);
         if (z?.Restoration != null)
         {
             // Restoring zones blend toward restoredHabitat (over meadow defaults) by progress.
@@ -106,16 +110,25 @@ public sealed class Env
         return o + (l > 0 ? d / l : new V2(1, 0)) * offset;
     }
 
-    public V2? FoodNear(IReadOnlyList<string> diet, V2 from, double range, Rng rng)
+    bool IsGrassy(ZoneDef? z) => z == null || !GrassFree.Contains(z.Type) || (z.Restoration != null && ProgressOf(z.Id) >= 1);
+
+    public V2? FoodNear(IReadOnlyList<string> diet, V2 from, double range, Rng rng) => FoodNear(diet, from, range, rng, out _);
+
+    /// <summary>Nearest food spot with enough stock; source = ecology key of the food it belongs to.</summary>
+    public V2? FoodNear(IReadOnlyList<string> diet, V2 from, double range, Rng rng, out string? source)
     {
+        source = null;
         if (_def == null) return null;
+        // Hysteresis: feeding stops below MinFood, but a source must regrow to 2× MinFood before it is chosen again.
+        var min = (Food?.Cfg.MinFood ?? 0) * 2;
         var types = new HashSet<string>(diet.SelectMany(d => DietObjects.GetValueOrDefault(d) ?? Array.Empty<string>()));
         V2? best = null; var bd = range;
-        foreach (var o in _def.Objects)
+        for (int i = 0; i < _def.Objects.Count; i++)
         {
-            if (!types.Contains(o.Type)) continue;
+            var o = _def.Objects[i];
+            if (!types.Contains(o.Type) || (Food != null && Food.ObjectStock(i) < min)) continue;
             var d = o.Pos.DistanceTo(from);
-            if (d < bd) { var spot = Beside(o.Pos, from, o.Blocks ? o.R + 0.4 : 0); if (!Blocked(spot, 0.3)) { best = spot; bd = d; } }
+            if (d < bd) { var spot = Beside(o.Pos, from, o.Blocks ? o.R + 0.4 : 0); if (!Blocked(spot, 0.3)) { best = spot; bd = d; source = Ecology.ObjectKey(i); } }
         }
         if (best != null) return best;
         if (diet.Contains("grass"))
@@ -125,9 +138,11 @@ public sealed class Env
                 var a = rng.Next() * Math.PI * 2; var r = 2 + rng.Next() * (range - 2);
                 var p = from + new V2(Math.Cos(a), Math.Sin(a)) * r;
                 if (p.X < Bounds.MinX + 1 || p.X > Bounds.MaxX - 1 || p.Y < Bounds.MinY + 1 || p.Y > Bounds.MaxY - 1) continue;
-                var z = ZoneAt(p);
-                var grassy = z == null || !GrassFree.Contains(z.Type) || (z.Restoration != null && ProgressOf(z.Id) >= 1);
-                if (grassy && !Blocked(p, 0.4)) return p;
+                if (IsGrassy(ZoneAt(p)) && !Blocked(p, 0.4) && (Food == null || Food.GrassAt(p) >= min))
+                {
+                    source = Food?.GrassKey(p);
+                    return p;
+                }
             }
         }
         return null;

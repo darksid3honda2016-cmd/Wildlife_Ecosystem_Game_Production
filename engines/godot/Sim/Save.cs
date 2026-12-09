@@ -32,6 +32,11 @@ public static class Save
             ["discovered"] = new JsonArray(w.Discovered.Select(s => (JsonNode?)s).ToArray()),
             ["seenSpecies"] = new JsonArray(w.SeenSpecies.Select(s => (JsonNode?)s).ToArray()),
             ["metrics"] = JsonSerializer.SerializeToNode(w.Metrics, DataJson.Options),
+            ["food"] = new JsonObject
+            {
+                ["objects"] = new JsonObject(w.Food.Objects.Select(kv => KeyValuePair.Create(kv.Key.ToString(), (JsonNode?)kv.Value))),
+                ["grass"] = new JsonObject(w.Food.Grass.Select(kv => KeyValuePair.Create($"{kv.Key.X},{kv.Key.Y}", (JsonNode?)kv.Value))),
+            },
             ["creatures"] = new JsonArray(w.Creatures.Select(c => (JsonNode?)new JsonObject
             {
                 ["id"] = c.Id, ["x"] = c.Pos.X, ["y"] = c.Pos.Y, ["hunger"] = c.Needs.Hunger, ["thirst"] = c.Needs.Thirst, ["fatigue"] = c.Needs.Fatigue,
@@ -99,6 +104,16 @@ public static class Save
         w.SeenSpecies.Clear(); w.SeenSpecies.AddRange(Strs(Get(d, "seenSpecies")));
         var m = Get(d, "metrics");
         w.Metrics = new Metrics { FirstSeen = TimesOf(Get(m, "firstSeen")), ObjectiveAt = TimesOf(Get(m, "objectiveAt")), Recoveries = (int)Num(m, "recoveries", 0) };
+
+        // Food stocks (optional; absent in older saves = everything full).
+        var food = Get(d, "food");
+        foreach (var kv in TimesOf(Get(food, "objects")))
+            if (int.TryParse(kv.Key, out var i) && i >= 0 && i < w.Def.Objects.Count) w.Food.Objects[i] = Math.Clamp(kv.Value, 0, 1);
+        foreach (var kv in TimesOf(Get(food, "grass")))
+        {
+            var xy = kv.Key.Split(',');
+            if (xy.Length == 2 && int.TryParse(xy[0], out var gx) && int.TryParse(xy[1], out var gy)) w.Food.Grass[(gx, gy)] = Math.Clamp(kv.Value, 0, 1);
+        }
 
         var creatures = Get(d, "creatures");
         if (creatures.ValueKind == JsonValueKind.Array)

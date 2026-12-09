@@ -15,7 +15,8 @@
     "spawns",
     "zoneDefaults",
     "buildSites",
-    "objectives"
+    "objectives",
+    "ecology"
   ],
   "properties": {
     "schemaVersion": {
@@ -382,6 +383,53 @@
           "seconds": {
             "type": "number",
             "minimum": 0
+          }
+        }
+      }
+    },
+    "ecology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grassCell",
+        "minFood",
+        "regrowPerSecond",
+        "depletionFactor"
+      ],
+      "description": "Food stocks (0-1) per food object and per grass grid cell. Feeding depletes the source; stocks regrow over time.",
+      "properties": {
+        "grassCell": {
+          "type": "number",
+          "minimum": 0.5,
+          "description": "Grass grid cell size (m)."
+        },
+        "minFood": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Sources below this stock are not chosen and stop feeding."
+        },
+        "depletionFactor": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Stock removed per unit of hunger satisfied."
+        },
+        "regrowPerSecond": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "grass": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flowers": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bush": {
+              "type": "number",
+              "minimum": 0
+            }
           }
         }
       }

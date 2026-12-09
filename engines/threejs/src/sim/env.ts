@@ -1,6 +1,7 @@
 import type { Vec2 } from './types';
 import type { WorldDef, ZoneDef, Habitat } from './worldDef';
 import { inShape, pushOutOfCircle } from './geometry';
+import { Ecology } from './ecology';
 
 export interface Bounds { minX: number; minY: number; maxX: number; maxY: number }
 
@@ -19,6 +20,10 @@ export interface Env {
   zoneAt(p: Vec2): ZoneDef | null;
   /** A reachable feeding spot for this diet within range, or null. */
   foodNear(diet: string[], from: Vec2, range: number, rand: () => number): Vec2 | null;
+  /** As foodNear, plus the ecology key of the source (for depletion). */
+  foodSource(diet: string[], from: Vec2, range: number, rand: () => number): { pos: Vec2; source: string | null } | null;
+  /** Food stocks (null for open test fields: everything full). */
+  food: Ecology | null;
   /** Nearest drinkable shore point within range, or null. */
   waterNear(from: Vec2, range: number): Vec2 | null;
   /** Spot beside the nearest shelter object of the given types within range, or null. */
@@ -48,6 +53,8 @@ export function openEnv(bounds: Bounds): Env {
     blocked: () => false,
     zoneAt: () => null,
     foodNear: () => null,
+    foodSource: () => null,
+    food: null,
     waterNear: () => null,
     shelterNear: () => null,
   };
@@ -70,13 +77,17 @@ export function envFromWorld(def: WorldDef, progressOf: ProgressOf = () => 0): E
   // Later zones in the list take priority (paths/degraded drawn over forest).
   const zonesTopFirst = [...def.zones].reverse();
   const waters = def.zones.filter(z => z.type === 'water' && z.shape.kind === 'circle');
+  const grassy = (z: ZoneDef | null | undefined) => !z || !GRASS_FREE_ZONES.has(z.type) || (!!z.restoration && progressOf(z.id) >= 1);
   return {
+    food: null as Ecology | null,
     bounds: def.bounds,
     clamp(p, r) { clampBounds(p, r, def.bounds); },
     habitatAt(p) {
       const z = zonesTopFirst.find(z => inShape(p, z.shape));
       const type = z?.type ?? def.baseZone;
       const h = { ...NEUTRAL, ...def.zoneDefaults[type], ...z?.habitat };
+      // Grazed grass lowers local food value (40% floor: cover and seeds remain).
+      if (this.food && grassy(z)) h.food *= 0.4 + 0.6 * this.food.grassAt(p);
       if (z?.restoration) {
         const t = progressOf(z.id), to = { ...def.zoneDefaults.meadow, ...z.restoration.restoredHabitat };
         for (const k of ['food', 'water', 'shelter', 'vegetation', 'safety'] as const) h[k] = lerp(h[k], to[k] ?? h[k], t);
@@ -104,23 +115,24 @@ export function envFromWorld(def: WorldDef, progressOf: ProgressOf = () => 0): E
         || blockZones.some(z => inShape(p, z.shape, r));
     },
     zoneAt(p) { return zonesTopFirst.find(z => inShape(p, z.shape)) ?? null; },
-    foodNear(diet, from, range, rand) {
+    foodNear(diet, from, range, rand) { return this.foodSource(diet, from, range, rand)?.pos ?? null; },
+    foodSource(diet, from, range, rand) {
+      // Hysteresis: feeding stops below minFood, but a source must regrow to 2× minFood before it is chosen again.
+      const min = (this.food?.cfg.minFood ?? 0) * 2;
       const types = new Set(diet.flatMap(d => DIET_OBJECTS[d] ?? []));
-      let best: Vec2 | null = null, bd = range;
-      for (const o of def.objects) {
-        if (!types.has(o.type)) continue;
+      let best: { pos: Vec2; source: string | null } | null = null, bd = range;
+      def.objects.forEach((o, i) => {
+        if (!types.has(o.type) || (this.food && this.food.objectStock(i) < min)) return;
         const d = Math.hypot(o.x - from.x, o.y - from.y);
-        if (d < bd) { const spot = beside(o, from, o.blocks ? o.r + 0.4 : 0); if (!this.blocked(spot, 0.3)) { best = spot; bd = d; } }
-      }
+        if (d < bd) { const spot = beside(o, from, o.blocks ? o.r + 0.4 : 0); if (!this.blocked(spot, 0.3)) { best = { pos: spot, source: Ecology.objectKey(i) }; bd = d; } }
+      });
       if (best) return best;
       if (diet.includes('grass')) {
         for (let i = 0; i < 12; i++) {
           const a = rand() * Math.PI * 2, r = 2 + rand() * (range - 2);
           const p = { x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r };
           if (p.x < def.bounds.minX + 1 || p.x > def.bounds.maxX - 1 || p.y < def.bounds.minY + 1 || p.y > def.bounds.maxY - 1) continue;
-          const z = this.zoneAt(p);
-          const grassy = !z || !GRASS_FREE_ZONES.has(z.type) || (!!z.restoration && progressOf(z.id) >= 1);
-          if (grassy && !this.blocked(p, 0.4)) return p;
+          if (grassy(this.zoneAt(p)) && !this.blocked(p, 0.4) && (!this.food || this.food.grassAt(p) >= min)) return { pos: p, source: this.food?.grassKey(p) ?? null };
         }
       }
       return null;

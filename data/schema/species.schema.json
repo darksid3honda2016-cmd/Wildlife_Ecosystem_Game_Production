@@ -319,6 +319,11 @@
           "minimum": 0
         }
       }
+    },
+    "forageImpact": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Multiplier on how much this species depletes food (default 1)."
     }
   }
 }

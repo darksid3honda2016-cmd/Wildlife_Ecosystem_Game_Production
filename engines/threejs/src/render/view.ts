@@ -58,19 +58,26 @@ export function createView(world: World) {
       entry?.stubs.push(stub);
     }
   }
+  // Per-object meshes that reflect food stock: flower blooms (hidden as eaten) and bush tint.
+  const flowerDots = new Map<number, THREE.Mesh[]>();
+  const bushMeshes = new Map<number, THREE.Mesh>();
+  const BUSH_EATEN = new THREE.Color(0x8a7a40), BUSH_FULL = new THREE.Color(C.bush);
+  let objIndex = 0;
   const drawObject = (o: ObjectDef) => {
+    const idx = objIndex++;
     switch (o.type) {
       case 'tree': circle(o.r * 0.35, C.trunk, o.x, o.y, 0.1); circle(o.r, C.tree, o.x, o.y, 0.4); circle(o.r * 0.6, 0x2e6334, o.x - o.r * 0.15, o.y + o.r * 0.15, 0.41); break;
       case 'landmark_oak': circle(o.r + 0.25, C.oakRing, o.x, o.y, 0.39, 48); circle(o.r, C.oak, o.x, o.y, 0.4, 48); circle(o.r * 0.6, 0x2a7448, o.x - 0.3, o.y + 0.3, 0.41); break;
       case 'rock': circle(o.r, C.rock, o.x, o.y, 0.1, 7); circle(o.r * 0.55, 0xa3a39c, o.x - o.r * 0.2, o.y + o.r * 0.2, 0.11, 7); break;
-      case 'bush': circle(o.r, C.bush, o.x, o.y, 0.08, 12); break;
+      case 'bush': { const m = add(new THREE.CircleGeometry(o.r, 12), 0, o.x, o.y, 0.08, 0, new THREE.MeshBasicMaterial({ color: C.bush })); bushMeshes.set(idx, m); break; }
       case 'log': add(new THREE.PlaneGeometry(o.r * 2.4, o.r * 0.6), C.log, o.x, o.y, 0.08, 0.5); break;
       case 'flowers':
-        for (let i = 0; i < 9; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * o.r; circle(0.12, FLOWER_COLORS[i % 4], o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 0.06, 8); }
+        { const dots: THREE.Mesh[] = []; for (let i = 0; i < 9; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * o.r; dots.push(circle(0.12, FLOWER_COLORS[i % 4], o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 0.06, 8)); } flowerDots.set(idx, dots); }
         break;
     }
   };
   def.objects.forEach(drawObject);
+  const grazeMeshes = new Map<string, THREE.Mesh>();
   let drawnObjects = def.objects.length;
   const sprouts = new Map<string, THREE.Group[]>(); // zone id → one group per planting
 
@@ -226,6 +233,22 @@ export function createView(world: World) {
         groups.forEach((g, i) => { const s = 0.25 + 0.75 * growthOf(world, zone, spots[i]); g.scale.set(s, s, 1); });
       }
       while (drawnObjects < def.objects.length) drawObject(def.objects[drawnObjects++]);
+      // Food stock visuals.
+      for (const [i, dots] of flowerDots) { const n = Math.ceil(dots.length * world.food.objectStock(i)); dots.forEach((d, k) => (d.visible = k < n)); }
+      for (const [i, m] of bushMeshes) (m.material as THREE.MeshBasicMaterial).color.copy(BUSH_FULL).lerp(BUSH_EATEN, 1 - world.food.objectStock(i));
+      // Grazed grass: soft worn patches under zones (z between ground and zones), fading as they regrow.
+      const cellSize = world.food.cfg.grassCell;
+      for (const [key, m] of grazeMeshes) if (!world.food.grass.has(key)) m.visible = false;
+      for (const [key, stock] of world.food.grass) {
+        let m = grazeMeshes.get(key);
+        if (!m) {
+          const [cx, cy] = key.split(',').map(Number);
+          m = add(new THREE.CircleGeometry(cellSize * 0.6, 20), 0, (cx + 0.5) * cellSize, (cy + 0.5) * cellSize, 0.005, 0, new THREE.MeshBasicMaterial({ color: 0xbda856, transparent: true, opacity: 0 }));
+          grazeMeshes.set(key, m);
+        }
+        m.visible = true;
+        (m.material as THREE.MeshBasicMaterial).opacity = (1 - stock) * 0.55;
+      }
       for (const st of sites) {
         const built = world.built.includes(st.s.id);
         st.marker.visible = !built; st.hide.visible = built;

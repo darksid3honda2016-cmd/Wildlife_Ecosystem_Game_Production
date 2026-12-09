@@ -16,6 +16,7 @@ Species fields added (M2): `recovery` {feed, drink, rest} (need reduction/s, req
 
 Species fields added (M3): `prey`, `hunting` {stalkSpeedFactor, stalkStealth, pounceRange, chaseSeconds, giveUpDistance, cooldownSeconds}, `movement.flies`; diet `fruit`; shelter `flowers`.
 World field added (M3): `zoneDefaults` (habitat values per zone type, required).
+World field added (S2-M2): `ecology` {grassCell, minFood, depletionFactor, regrowPerSecond{grass, flowers, bush}} (required). Species field: `forageImpact` (optional, default 1; butterfly 0.25). Save field: `food` {objects{index→stock}, grass{"cx,cy"→stock}} (optional).
 World fields added (playtest 1): zone `restoration.growSeconds`; objective type `discover_species`. Save plantings carry optional `t` (planted at sim time; missing = fully grown).
 World fields added (M4): zone `restoration`, `buildSites` (structure, cost, hideRadius, hideStealth), `objectives` (ordered chain); resource kind `sticks`.
 Save format v1 (`sim/save.ts`): saveVersion, worldId, savedAt, time, player{x,y}, inventory, gathered, resources{id→amount}, plantings{zoneId→[{x,y}]}, built[], objective, observeTime, discovered[], seenSpecies[], metrics{firstSeen, objectiveAt, recoveries}, creatures[{id,x,y,hunger,thirst,fatigue}]. Newer versions rejected; missing fields default. Saves are engine-specific runtime data — cross-stage migration not promised (spec §9).

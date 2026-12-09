@@ -2,6 +2,7 @@
 export interface Shape { kind: 'circle' | 'rect'; x: number; y: number; r?: number; w?: number; h?: number; rot?: number }
 export interface Habitat { food?: number; water?: number; shelter?: number; vegetation?: number; safety?: number }
 export type ZoneType = 'meadow' | 'forest' | 'water' | 'path' | 'degraded';
+export interface EcologyDef { grassCell: number; minFood: number; depletionFactor: number; regrowPerSecond: { grass?: number; flowers?: number; bush?: number } }
 export type ItemKind = 'berries' | 'seeds' | 'sticks';
 export interface RestorationDef { item: ItemKind; steps: number; spacing: number; growSeconds?: number; restoredHabitat: Habitat; onComplete?: { addFlowers?: number } }
 export interface ZoneDef { id: string; type: ZoneType; shape: Shape; blocksPlayer?: boolean; habitat?: Habitat; restoration?: RestorationDef }
@@ -22,4 +23,5 @@ export interface WorldDef {
   spawns: { kind: string; x: number; y: number }[];
   buildSites: BuildSiteDef[];
   objectives: ObjectiveDef[];
+  ecology?: EcologyDef;
 }

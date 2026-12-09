@@ -21,3 +21,4 @@
 - S2-M1: C# parity with Stage 1 loop (restoration growth, hide, actions, objectives, save in shared format), Godot HUD/actions/restoration/hide visuals, autosave + New game, camera clamp; 28 C# tests.
 - Android + Windows export: templates, JDK 17, Android SDK installed (checksums verified); net9.0 for Android, sln, ETC2/ASTC, icon, export presets, tools/export-godot.mjs. Debug APK built + signature/contents verified; Windows export smoke-tested.
 - Platform tracks set (option A): PC = Godot Windows, iPhone = Stage 1 web.
+- S2-M2 part 1 (0.5.2): food depletion + regrowth in Godot C# and web builds from shared ecology data; grazing/food-stock visuals; flee timeout + bravery; prey ignore resting predators; source-selection hysteresis. 37 C# + 67 web tests.

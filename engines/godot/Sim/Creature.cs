@@ -12,6 +12,8 @@ public sealed class Needs { public double Hunger = 0.2, Thirst = 0.2, Fatigue = 
 
 public sealed class Creature
 {
+    /// <summary>Longest continuous flee; then the animal settles and ignores distant threats for BraverySeconds.</summary>
+    public const double MaxFleeSeconds = 10, BraverySeconds = 8;
     const double HomeRadius = 6, Arrive = 0.4, RestSense = 0.6, SearchRange = 18, InvestigateSeconds = 3;
     public const double Radius = 0.3, Satisfied = 0.1, DodgeDistance = 0.8;
     static readonly HashSet<string> Calm = new() { "idle", "roam", "seek_food", "feed", "seek_water", "drink", "seek_rest", "rest", "return", "investigate", "stalk", "hunt_attempt" };
@@ -27,6 +29,10 @@ public sealed class Creature
     public int Transitions, Hunts;
     public Creature? Quarry;
     public string Tier = "full";
+    /// <summary>Ecology key of the food being sought/eaten (null = untracked).</summary>
+    public string? FoodSource;
+    /// <summary>Seconds left during which only close threats (inside half detect range) trigger a reaction.</summary>
+    public double Bravery;
 
     public Creature(string id, SpeciesDef species, V2 pos, Needs? needs = null)
     {
@@ -92,13 +98,15 @@ public sealed class Creature
             V2? t = s switch
             {
                 "seek_water" => env.WaterNear(Pos, SearchRange * 2),
-                "seek_food" => env.FoodNear(Species.Diet, Pos, SearchRange, rng),
+                "seek_food" => FindFood(env, rng),
                 _ => env.ShelterNear(Species.Shelter, Pos, SearchRange) ?? Pos,
             };
             if (t != null) { Target = t; SetState(s); return true; }
         }
         return false;
     }
+
+    V2? FindFood(Env env, Rng rng) { var t = env.FoodNear(Species.Diet, Pos, SearchRange, rng, out var src); FoodSource = src; return t; }
 
     bool PickRoam(Env env, Rng rng)
     {
@@ -149,6 +157,7 @@ public sealed class Creature
         StateTime += dt;
         StartedFleeing = false;
         HuntCooldown = Math.Max(0, HuntCooldown - dt);
+        Bravery = Math.Max(0, Bravery - dt);
 
         if (State != "feed") Needs.Hunger = Math.Min(1, Needs.Hunger + n.HungerRate * dt);
         if (State != "drink") Needs.Thirst = Math.Min(1, Needs.Thirst + n.ThirstRate * dt);
@@ -156,6 +165,7 @@ public sealed class Creature
 
         var threat = NearestThreat(threats);
         if (threat != null) ThreatPos = threat.Value.Pos;
+        if (threat != null && Bravery > 0 && threat.Value.D >= Species.Senses.DetectRange * 0.5) threat = null;
         if (threat != null && Calm.Contains(State))
         {
             Quarry = null;
@@ -181,9 +191,19 @@ public sealed class Creature
                 break;
             }
             case "feed":
-                Needs.Hunger = Math.Max(0, Needs.Hunger - rec.Feed * dt);
-                if (Needs.Hunger <= Satisfied) { Home = Pos; SetState("idle", 1 + rng.Next() * 2); }
+            {
+                var eaten = Math.Min(Needs.Hunger, rec.Feed * dt);
+                Needs.Hunger -= eaten;
+                // Eating depletes the source; when it runs low the animal stops and looks elsewhere.
+                var ran_out = false;
+                if (FoodSource != null && env.Food != null)
+                {
+                    env.Food.Deplete(FoodSource, eaten * env.Food.Cfg.DepletionFactor * (Species.ForageImpact ?? 1));
+                    ran_out = env.Food.StockOf(FoodSource) < env.Food.Cfg.MinFood;
+                }
+                if (Needs.Hunger <= Satisfied || ran_out) { Home = Pos; FoodSource = null; SetState("idle", 1 + rng.Next() * 2); }
                 break;
+            }
             case "drink":
                 Needs.Thirst = Math.Max(0, Needs.Thirst - rec.Drink * dt);
                 if (Needs.Thirst <= Satisfied) { Home = Pos; SetState("idle", 1 + rng.Next() * 2); }
@@ -223,6 +243,8 @@ public sealed class Creature
                 V2? src = threat?.Pos ?? ThreatPos;
                 var fd = Species.Senses.FleeDistance;
                 if (src == null || (threat == null && Pos.DistanceTo(src.Value) >= fd) || (threat != null && threat.Value.D >= fd)) { ThreatPos = null; SetState("return", cooldown); break; }
+                // Cornered or pursued too long: stop running and hold ground unless the threat comes close.
+                if (StateTime > MaxFleeSeconds) { ThreatPos = null; Bravery = BraverySeconds; SetState("return", cooldown); break; }
                 var away = Pos - src.Value; var len = away.Length; var dir = len > 0 ? away / len : new V2(1, 0);
                 var before = Pos; var step = mv.RunSpeed * dt;
                 Pos += dir * step;
