@@ -4,7 +4,7 @@
 **Document status:** Production baseline v2 — supersedes v1 (Unreal-first)
 **Date:** 2026-12-08
 **Project type:** Independent single-player wildlife discovery and ecosystem simulation adventure
-**Working title:** Untitled — do not invent or lock a final name
+**Working title:** Totally Tooned (chosen by the owner 2026-12-10; may still change before release)
 **Development strategy:** Staged engine ladder — Three.js → Godot → Unity → Unreal; advance only on working builds + test results
 **Stage 1 target:** Three.js browser-based, 2D top-down, mobile-first prototype
 **Platform tracks:** Separate mobile and PC beta tracks; shared design rules + compatible content data; no cross-play

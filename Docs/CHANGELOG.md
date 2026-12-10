@@ -89,3 +89,6 @@
 
 ## 0.10.0-hero (web) / 3.4-hero (PC)
 - New player character: Rodin model from the user sheet (gen 6455df20, 60k tris), human rig (0bd9efd9) with calm standing idle, walk, jog, sprint (Shift), crouched sneak (in hide), plus fishing-cast/throw/happy-idle clips for later. Old player kept in originals/player_rigged_v1.glb.
+
+## Name
+- Game is now called **Totally Tooned** (working title). Web title/help/test report, PC window title, help dialog, test report, exe (`export/windows/TotallyTooned.exe`), Android package `com.totallytooned.game`, README, spec.

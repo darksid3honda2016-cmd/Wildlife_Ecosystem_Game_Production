@@ -284,7 +284,7 @@ public partial class Main : Node2D
         var confirm = new ConfirmationDialog { DialogText = "Erase all progress and start a new game?" };
         confirm.Confirmed += () => { _resetting = true; DirAccess.RemoveAbsolute(SavePath); GetTree().ReloadCurrentScene(); };
         layer.AddChild(confirm);
-        _help = new AcceptDialog { Title = "How to play", OkButtonText = "Start exploring", DialogText =
+        _help = new AcceptDialog { Title = "Totally Tooned — How to play", OkButtonText = "Start exploring", DialogText =
             "Move: WASD / arrow keys, or touch-drag.\nAction button (bottom right) or E / Space: gather, plant, build when it lights up.\n" +
             "Get close to animals to discover them. Move slowly near them; they react to you.\nFollow the objective top left. Progress saves automatically.\n" +
             "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera.\nSurvive: Shift sprints (tires you), E drinks at the pond or eats berries, C lights a campfire (3 sticks) to stay warm at night. T toggles your torch (lights itself at dusk).\nTools: craft at the camp workbench (west of start). Axe chops trees for wood, pickaxe mines rocks for stone, shovel digs roots, rod/spear fish at ponds, cook fish at a fire, repair at the anvil." };
@@ -324,7 +324,7 @@ public partial class Main : Node2D
         var objs = string.Join(", ", _world.Def.Objectives.Select(o => $"{o.Id}: {(m.ObjectiveAt.TryGetValue(o.Id, out var t) ? Mmss(t) : "-")}"));
         var ws = DisplayServer.WindowGetSize();
         return string.Join("\n",
-            $"Wildlife Stage 2 (Godot) test report - build {Build} - {System.DateTime.UtcNow:O}",
+            $"Totally Tooned (PC) test report - build {Build} - {System.DateTime.UtcNow:O}",
             $"Device: {OS.GetName()} {OS.GetVersion()} | {RenderingServer.GetVideoAdapterName()} | {OS.GetProcessorName()}",
             $"Window: {ws.X}x{ws.Y}",
             $"Play time: {Mmss(_world.Time)} | avg fps: {(_fpsN > 0 ? (int)(_fpsSum / _fpsN) : 0)}",

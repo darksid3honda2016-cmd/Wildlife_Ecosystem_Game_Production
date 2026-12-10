@@ -1,4 +1,6 @@
-# Wildlife Ecosystem Game (working title: Untitled)
+# Totally Tooned
+
+Wildlife ecosystem game (working title **TOTALLY TOONED**, set 2026-12-10).
 Single-player wildlife discovery + ecosystem simulation. Staged engine ladder: Three.js → Godot → Unity → Unreal.
 
 - Spec: `Docs/MASTER_PRODUCTION_SPEC.md`

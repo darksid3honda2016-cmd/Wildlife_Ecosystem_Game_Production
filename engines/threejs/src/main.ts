@@ -192,7 +192,7 @@ function report(): string {
   const seen = SPECIES.map(s => `${s.displayName}: ${s.id in m.firstSeen ? mmss(m.firstSeen[s.id]) : 'not found'}`).join(', ');
   const objs = world.def.objectives.map(o => `${o.id}: ${o.id in m.objectiveAt ? mmss(m.objectiveAt[o.id]) : '—'}`).join(', ');
   return [
-    `Wildlife Stage 1 test report — build ${BUILD} — ${new Date().toISOString()}`,
+    `Totally Tooned (web) test report — build ${BUILD} — ${new Date().toISOString()}`,
     `Device: ${navigator.userAgent}`,
     `Screen: ${screen.width}x${screen.height} @${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`,
     `Play time: ${mmss(world.time)} | avg fps: ${fpsN ? Math.round(fpsSum / fpsN) : 'n/a'} | sim ${simMs.toFixed(2)} ms/step | render ${renderMs.toFixed(2)} ms`,
