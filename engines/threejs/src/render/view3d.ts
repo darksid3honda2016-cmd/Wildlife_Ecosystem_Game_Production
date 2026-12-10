@@ -211,6 +211,7 @@ export function createView3D(world: World) {
   // Player + companion.
   const player = new THREE.Group(); scene.add(player);
   let pMixer: THREE.AnimationMixer | undefined; const pActs = new Map<string, THREE.AnimationAction>(); let pCur = '';
+  const held = new Map<string, THREE.Object3D>();
   let torchHand: THREE.Object3D | null = null, flameMat: THREE.ShaderMaterial | null = null;
   let torch: THREE.Object3D | null = null, torchLight: THREE.PointLight | null = null, flame: THREE.Mesh | null = null;
   model('models/player.glb', 1.6, undefined, true).then(async m => {
@@ -224,7 +225,19 @@ export function createView3D(world: World) {
     flameMat = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: FLAME_FRAG, side: THREE.DoubleSide });
     flame = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.5), flameMat); flame.position.y = 0.87;
     torchLight = new THREE.PointLight(0xffb060, 2.5, 9); torchLight.position.y = 0.85;
-    tm.obj.add(flame, torchLight); scene.add(tm.obj); torch = tm.obj;
+    tm.obj.add(flame, torchLight);
+    // Grip on the hand bone (same as PC): follows every hand movement; flipped so +Y points up out of the fist; undo model scale.
+    m.obj.updateMatrixWorld(true);
+    const grip = new THREE.Group(); hand.add(grip);
+    grip.scale.setScalar(1 / Math.max(hand.getWorldScale(new THREE.Vector3()).x, 1e-4)); grip.rotation.x = Math.PI;
+    grip.add(tm.obj); tm.obj.position.set(0, -0.7 * 0.45, 0.03); torch = tm.obj;
+    const heldAdd = (name: string, o: THREE.Object3D | null, gripAt: number) => { if (!o) return; o.position.set(0, -gripAt, 0); o.visible = false; grip.add(o); held.set(name, o); };
+    for (const [n, f, h, g] of [['axe', 'tool-axe', 0.7, 0.18], ['pickaxe', 'tool-pickaxe', 0.75, 0.19], ['shovel', 'tool-shovel', 1.0, 0.6]] as const)
+      model(`kenney/${f}.glb`, h).then(r => heldAdd(n, r?.obj ?? null, g));
+    const stick = (len: number, r: number, c: number) => { const g2 = new THREE.Group(); const c1 = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r, len, 6), tmat(c)); c1.position.y = len / 2; g2.add(c1); return g2; };
+    const rod = stick(2.4, 0.025, 0x9a7a4a); heldAdd('rod', rod, 0.36);
+    const spear = stick(1.8, 0.025, 0x8a6a3c); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), tmat(0x6e6a64)); tip.position.y = 1.9; spear.add(tip); heldAdd('spear', spear, 0.8);
+    const bow = new THREE.Group(); const arc = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.025, 6, 24, Math.PI), tmat(0x7a5230)); arc.rotation.z = -Math.PI / 2; arc.scale.x = 0.45; bow.add(arc); heldAdd('bow', bow, 0);
   });
   const crythyn = new THREE.Group(); scene.add(crythyn);
   let cMixer: THREE.AnimationMixer | undefined; const cActs = new Map<string, THREE.AnimationAction>(); let cCur = '';
@@ -356,6 +369,7 @@ export function createView3D(world: World) {
       let rate = idle || sp > 5.2 ? 1 : Math.max(0.6, sp / 2.2);
       const since = world.time - world.animCueAt;
       if (world.animCue === 'fish' && since < 3.4) { clip = 'human_000016'; rate = 2.6; }
+      if (['chop', 'mine', 'dig'].includes(world.animCue ?? '') && since < 1.2) { clip = 'human_000064'; rate = 1.6; }
       if (world.animCue === 'shoot' && since < 1.6) {
         clip = 'human_000064'; rate = 1.4;
         const tg = world.def.camp?.target; if (tg) { pYaw = Math.atan2(tg[0] - world.player.x, -(tg[1] - world.player.y)); player.rotation.y = pYaw; }
@@ -363,8 +377,11 @@ export function createView3D(world: World) {
       pCur = play(pActs, pCur, clip, rate);
       pMixer?.update(dt);
       if (torch) {
-        torch.visible = world.torchOn;
-        if (torchHand) { player.updateMatrixWorld(true); torchHand.getWorldPosition(torch.position); torch.position.y -= 0.28; torch.rotation.y = player.rotation.y; }
+        const cue = world.animCue, since2 = world.time - world.animCueAt;
+        const tool = cue === 'chop' ? 'axe' : cue === 'mine' ? 'pickaxe' : cue === 'dig' ? 'shovel' : cue === 'shoot' ? 'bow' : cue === 'fish' ? ('rod' in world.tools ? 'rod' : 'spear') : null;
+        const showing = !!tool && since2 < (cue === 'fish' ? 3.4 : 1.6);
+        for (const [k, o] of held) o.visible = showing && k === tool;
+        torch.visible = world.torchOn && !showing;
         if (torchLight && flame) { torchLight.intensity = 2.3 + 0.6 * Math.sin(clock * 17) * Math.sin(clock * 11); if (flameMat) flameMat.uniforms.time.value = clock; flame.rotation.y = camYaw - player.rotation.y; }
       }
       // Companion.

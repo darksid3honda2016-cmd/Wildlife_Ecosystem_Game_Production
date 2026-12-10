@@ -58,7 +58,7 @@ public sealed class World
     public int ShotResult;
     public const double FishLockSeconds = 3.4, ShootLockSeconds = 1.2;
     /// <summary>True while a cast/shot plays: movement input is ignored so the animation finishes.</summary>
-    public bool ActionLocked => AnimCue == "fish" ? Time - AnimCueAt < FishLockSeconds : AnimCue == "shoot" && Time - AnimCueAt < ShootLockSeconds;
+    public bool ActionLocked => AnimCue == "fish" ? Time - AnimCueAt < FishLockSeconds : AnimCue is "shoot" or "chop" or "mine" or "dig" && Time - AnimCueAt < ShootLockSeconds;
     public readonly List<Campfire> Campfires = new();
     public readonly HashSet<string> Warned = new();
     /// <summary>Set by input: sprint (faster, drains energy; unavailable when exhausted).</summary>

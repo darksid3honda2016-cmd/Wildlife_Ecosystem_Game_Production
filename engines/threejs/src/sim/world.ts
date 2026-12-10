@@ -395,5 +395,5 @@ function discover(w: World) {
 /** True while a fishing cast / bow shot plays: movement input is ignored so the animation finishes. */
 export function actionLocked(w: World): boolean {
   const t = w.time - w.animCueAt;
-  return w.animCue === 'fish' ? t < 3.4 : w.animCue === 'shoot' && t < 1.2;
+  return w.animCue === 'fish' ? t < 3.4 : ['shoot', 'chop', 'mine', 'dig'].includes(w.animCue ?? '') && t < 1.2;
 }

@@ -106,12 +106,12 @@ public static class Crafting
                 break;
             case "chop":
             {
-                var i = NearObject(w, "tree"); w.ObjectStock[i] = Stock(w, i) - 1; Add(w, "wood"); Wear(w, "axe"); w.Events.Add("+1 wood");
+                var i = NearObject(w, "tree"); w.ObjectStock[i] = Stock(w, i) - 1; Add(w, "wood"); Wear(w, "axe"); w.AnimCue = "chop"; w.AnimCueAt = w.Time; w.Events.Add("+1 wood");
                 break;
             }
             case "mine":
             {
-                var i = NearObject(w, "rock"); w.ObjectStock[i] = Stock(w, i) - 1; Add(w, "stone"); Wear(w, "pickaxe"); w.Events.Add("+1 stone");
+                var i = NearObject(w, "rock"); w.ObjectStock[i] = Stock(w, i) - 1; Add(w, "stone"); Wear(w, "pickaxe"); w.AnimCue = "mine"; w.AnimCueAt = w.Time; w.Events.Add("+1 stone");
                 break;
             }
             case "fish":
@@ -128,7 +128,7 @@ public static class Crafting
                 w.Tools["bow"] -= UseWear / 2; if (w.Tools["bow"] <= 0) { w.Tools.Remove("bow"); w.Events.Add("Your bow broke — craft a new one or repair sooner"); }
                 break;
             case "dig":
-                w.DigReadyAt = w.Time + DigCooldown; Add(w, "roots"); Wear(w, "shovel"); w.Events.Add("Dug up edible roots");
+                w.DigReadyAt = w.Time + DigCooldown; w.AnimCue = "dig"; w.AnimCueAt = w.Time; Add(w, "roots"); Wear(w, "shovel"); w.Events.Add("Dug up edible roots");
                 break;
         }
     }

@@ -52,6 +52,9 @@ public partial class Test3D : Node3D
     int _butterflyN;
     Node3D? _torch; OmniLight3D? _torchLight; MeshInstance3D? _torchFlame; BoneAttachment3D? _torchHand;
     const float TorchLen = 0.7f;
+    Node3D? _grip;
+    readonly Dictionary<string, Node3D> _held = new();
+    public static Vector3 GripDeg = new(180, 0, 0); // found by close-up tests: hand bone Y points down the fingers
 
     /// <summary>Hand torch (CC0 Fantasy Torch Pack) on the player's right hand, with flickering flame + light. Lit when World.TorchOn.</summary>
     void AttachTorch()
@@ -62,10 +65,29 @@ public partial class Test3D : Node3D
         sk.AddChild(_torchHand);
         // Torch: Rodin model from the user's torch art + procedural cartoon flame (Shaders/toon_flame.gdshader) + flickering light.
         if (LoadModel("res://game_data/models/props/torch/torch.glb", TorchLen, false) is not { } t) return;
+        RemoveChild(t);
+        // Grip: child of the hand bone so the item follows every hand/arm movement. Undo the model scale; rotate into the fist.
+        _grip = new Node3D(); _torchHand.AddChild(_grip);
+        _grip.Scale = Vector3.One / Mathf.Max(sk.GlobalTransform.Basis.Scale.X, 1e-4f);
+        _grip.RotationDegrees = GripDeg;
+        _grip.AddChild(t); t.Position = new Vector3(0, -TorchLen * 0.45f, 0.03f); // handle 35% up sits in the fist; grip +Y = up
         var fm = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/toon_flame.gdshader") };
         _torchFlame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.32f, 0.5f) }, MaterialOverride = fm, Position = new Vector3(0, TorchLen + 0.17f, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         _torchLight = new OmniLight3D { LightColor = new Color(1f, 0.68f, 0.35f), OmniRange = 9f, LightEnergy = 2.4f, ShadowEnabled = false, Position = new Vector3(0, TorchLen + 0.15f, 0) };
         t.AddChild(_torchFlame); t.AddChild(_torchLight); _torch = t;
+        // Tools shown in the same fist during their action (hidden otherwise).
+        void Held(string name, Node3D? n, float gripFrac, float len)
+        {
+            if (n == null) return;
+            if (n.GetParent() != null) n.GetParent().RemoveChild(n);
+            _grip.AddChild(n); n.Position = new Vector3(0, -len * gripFrac, 0); n.Visible = false; _held[name] = n;
+        }
+        Held("axe", LoadModel(KS + "tool-axe.glb", 0.7f, false), 0.25f, 0.7f);
+        Held("pickaxe", LoadModel(KS + "tool-pickaxe.glb", 0.75f, false), 0.25f, 0.75f);
+        Held("shovel", LoadModel(KS + "tool-shovel.glb", 1.0f, false), 0.6f, 1.0f);
+        var rod = Rod(); Held("rod", rod, 0.15f, 2.4f);
+        var spear = Spear(); Held("spear", spear, 0.45f, 2.0f);
+        var bow = Bow(); Held("bow", bow, 0f, 0f); bow.RotationDegrees = new Vector3(0, 90, 0);
     }
     readonly List<ShaderMaterial> _water = new();
     const string Q = "res://game_data/models/props/quaternius/";
@@ -622,6 +644,7 @@ public partial class Test3D : Node3D
             // One-shot actions from the sim: fishing cast, bow shot (throw). Moving cancels them.
             var since = _world.Time - _world.AnimCueAt;
             if (_world.AnimCue == "fish" && since < World.FishLockSeconds) { clip = AnimFish; scale = 2.6f; }
+            if (_world.AnimCue is "chop" or "mine" or "dig" && since < 1.2) { clip = AnimThrow; scale = 1.6f; }
             if (_world.AnimCue == "shoot" && since < 1.6)
             {
                 clip = AnimThrow; scale = 1.4f;
@@ -633,9 +656,13 @@ public partial class Test3D : Node3D
         }
         if (_torch != null)
         {
-            _torch.Visible = _world.TorchOn;
+            var cue = _world.AnimCue; var since2 = _world.Time - _world.AnimCueAt;
+            var tool = cue == "chop" ? "axe" : cue == "mine" ? "pickaxe" : cue == "dig" ? "shovel" : cue == "shoot" ? "bow" : cue == "fish" ? (_world.Tools.ContainsKey("rod") ? "rod" : "spear") : null;
+            var showing = tool != null && since2 < (cue == "fish" ? World.FishLockSeconds : 1.6);
+            foreach (var (k, n) in _held) n.Visible = showing && k == tool;
+            _torch.Visible = _world.TorchOn && !showing;
             // Held upright in the hand: grip 40% up the handle sits at the hand bone; turns with the player.
-            _torch.GlobalPosition = _torchHand!.GlobalPosition - new Vector3(0, TorchLen * 0.4f, 0); _torch.Rotation = new Vector3(0, _player.Rotation.Y, 0);
+
             var ms = (float)Time.GetTicksMsec();
             _torchLight!.LightEnergy = 2.2f + 0.5f * Mathf.Sin(ms * 0.017f) * Mathf.Sin(ms * 0.011f);
         }
@@ -665,6 +692,10 @@ public partial class Test3D : Node3D
         if (Shared != null) return; // main game owns screenshots
         var args = OS.GetCmdlineUserArgs().Select(a => a.TrimPrefix("--").Split('=', 2)).ToDictionary(kv => kv[0], kv => kv.Length > 1 ? kv[1] : "1");
         if (args.ContainsKey("pbr")) Toon = false;
+        if (args.TryGetValue("grip", out var gd)) { var g = gd.Split(','); GripDeg = new Vector3(float.Parse(g[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(g[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(g[2], System.Globalization.CultureInfo.InvariantCulture)); if (_grip != null) _grip.RotationDegrees = GripDeg; }
+        if (args.TryGetValue("camdist", out var cd)) { _camDist = float.Parse(cd, System.Globalization.CultureInfo.InvariantCulture); _camPitch = 0.25f; }
+        if (args.TryGetValue("camyaw", out var cy)) CamYaw = Mathf.DegToRad(float.Parse(cy, System.Globalization.CultureInfo.InvariantCulture));
+        if (args.TryGetValue("cue", out var cueArg)) { _world.Tools["rod"] = 100; _world.AnimCue = cueArg; _world.AnimCueAt = _world.Time + 0.5; }
         if (args.TryGetValue("armspread", out var asd)) ArmSpreadDeg = float.Parse(asd, System.Globalization.CultureInfo.InvariantCulture);
         if (args.TryGetValue("yaw", out var yo)) YawOffset = Mathf.DegToRad(float.Parse(yo, System.Globalization.CultureInfo.InvariantCulture));
         if (!args.TryGetValue("screenshot", out var outPath)) return;
@@ -677,7 +708,9 @@ public partial class Test3D : Node3D
         var sim = double.Parse(args.GetValueOrDefault("sim", "2"), System.Globalization.CultureInfo.InvariantCulture);
         var mv = args.ContainsKey("walk") ? new V2(0.6, 0) : V2.Zero;
         for (int i = 0; i < sim / Fixed; i++) { _world.Step(Fixed, mv); UpdateViews(); }
+        if (args.ContainsKey("cue")) { _world.AnimCueAt = _world.Time - 0.3; UpdateViews(); }
         for (int i = 0; i < 20; i++) FadeOccluders();
+        if (args.ContainsKey("dbg")) foreach (var (hk, hn) in _held) GD.Print($"HELD {hk} vis={hn.IsVisibleInTree()} pos={hn.GlobalPosition} scale={hn.GlobalTransform.Basis.Scale} cue={_world.AnimCue} t={_world.Time - _world.AnimCueAt:F2}");
         if (args.ContainsKey("dbg")) foreach (var c in _world.Creatures) GD.Print($"DBG {c.Id} {c.Pos.X:F1},{c.Pos.Y:F1} {c.State} {(_anims.TryGetValue(c, out var ap) ? ap.CurrentAnimation : "-")}");
         for (int f = 0; f < 6; f++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);

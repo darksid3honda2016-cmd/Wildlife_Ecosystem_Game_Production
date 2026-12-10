@@ -145,15 +145,15 @@ export function doAction(w: World, type: string) {
     case 'eat': { const f = bestFood(w)!; w.inventory[f]--; v.hunger = Math.min(100, v.hunger + FOOD.find(x => x[0] === f)![1]); w.events.push(`Ate ${f.replace('_', ' ')}`); break; }
     case 'repair': for (const [k, n] of Object.entries(REPAIR)) w.inventory[k] -= n; for (const k in w.tools) w.tools[k] = 100; w.events.push('Tools repaired'); break;
     case 'cook': w.inventory.fish--; add(w, 'cooked_fish'); w.events.push('Cooked a fish'); break;
-    case 'chop': { const i = nearObject(w, 'tree'); w.objectStock[i] = stock(w, i) - 1; add(w, 'wood'); wear(w, 'axe'); w.events.push('+1 wood'); break; }
-    case 'mine': { const i = nearObject(w, 'rock'); w.objectStock[i] = stock(w, i) - 1; add(w, 'stone'); wear(w, 'pickaxe'); w.events.push('+1 stone'); break; }
+    case 'chop': { const i = nearObject(w, 'tree'); w.objectStock[i] = stock(w, i) - 1; add(w, 'wood'); wear(w, 'axe'); w.animCue = 'chop'; w.animCueAt = w.time; w.events.push('+1 wood'); break; }
+    case 'mine': { const i = nearObject(w, 'rock'); w.objectStock[i] = stock(w, i) - 1; add(w, 'stone'); wear(w, 'pickaxe'); w.animCue = 'mine'; w.animCueAt = w.time; w.events.push('+1 stone'); break; }
     case 'fish': { const rod = has(w, 'rod'); w.fishReadyAt = w.time + T.fishCooldown; w.animCue = 'fish'; w.animCueAt = w.time;
       if (w.rand() < (rod ? 0.7 : 0.45)) { add(w, 'fish'); w.events.push('Caught a fish!'); } else w.events.push('Nothing biting…');
       wear(w, rod ? 'rod' : 'spear'); break; }
     case 'shoot': { w.shootReadyAt = w.time + 2; w.animCue = 'shoot'; w.animCueAt = w.time;
       const h = w.rand(); w.shotResult = h < 0.25 ? 0 : h < 0.7 ? 1 : 2; w.events.push(['Bullseye!', 'Hit the target', 'Missed'][w.shotResult]);
       w.tools.bow -= T.useWear / 2; if (w.tools.bow <= 0) { delete w.tools.bow; w.events.push('Your bow broke — craft a new one or repair sooner'); } break; }
-    case 'dig': w.digReadyAt = w.time + T.digCooldown; add(w, 'roots'); wear(w, 'shovel'); w.events.push('Dug up edible roots'); break;
+    case 'dig': w.digReadyAt = w.time + T.digCooldown; w.animCue = 'dig'; w.animCueAt = w.time; add(w, 'roots'); wear(w, 'shovel'); w.events.push('Dug up edible roots'); break;
   }
 }
 
