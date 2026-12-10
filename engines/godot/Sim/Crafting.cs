@@ -22,6 +22,8 @@ public static class Crafting
     public static readonly Dictionary<string, double> FoodValue = new() { ["cooked_fish"] = 40, ["berries"] = 22, ["roots"] = 15, ["fish"] = 10 };
 
     public static V2? Workbench(World w) => w.Def.Camp?.Workbench is { Length: 2 } p ? new V2(p[0], p[1]) : null;
+    public static V2? Target(World w) => w.Def.Camp?.Target is { Length: 2 } p ? new V2(p[0], p[1]) : null;
+    public const double ShootRange = 9, ShootCooldown = 2;
     public static V2? Anvil(World w) => w.Def.Camp?.Anvil is { Length: 2 } p ? new V2(p[0], p[1]) : null;
     public static bool Has(World w, string tool) => w.Tools.ContainsKey(tool);
     static bool Affordable(World w, Dictionary<string, int> cost) => cost.All(kv => w.Inventory.GetValueOrDefault(kv.Key) >= kv.Value);
@@ -78,6 +80,8 @@ public static class Crafting
             return Stock(w, t) >= 1 ? new("chop", "Chop wood", true) : new("chop", "Tree needs time", false);
         if (Has(w, "pickaxe") && NearObject(w, "rock") is var r and >= 0)
             return Stock(w, r) >= 1 ? new("mine", "Mine stone", true) : new("mine", "Rock is bare", false);
+        if (Has(w, "bow") && Target(w) is V2 tg && tg.DistanceTo(w.Player) <= ShootRange && tg.DistanceTo(w.Player) > 2.5)
+            return w.Time >= w.ShootReadyAt ? new("shoot", "Shoot at target", true) : new("shoot", "Nocking an arrow…", false);
         if ((Has(w, "rod") || Has(w, "spear")) && Survival.NearWater(w))
             return w.Time >= w.FishReadyAt ? new("fish", Has(w, "rod") ? "Fish" : "Spear fish", true) : new("fish", "Waiting for a bite…", false);
         return null;
@@ -113,11 +117,16 @@ public static class Crafting
             case "fish":
             {
                 var rod = Has(w, "rod");
-                w.FishReadyAt = w.Time + FishCooldown;
+                w.FishReadyAt = w.Time + FishCooldown; w.AnimCue = "fish"; w.AnimCueAt = w.Time;
                 if (w.Rng.Next() < (rod ? 0.7 : 0.45)) { Add(w, "fish"); w.Events.Add("Caught a fish!"); } else w.Events.Add("Nothing biting…");
                 Wear(w, rod ? "rod" : "spear");
                 break;
             }
+            case "shoot":
+                w.ShootReadyAt = w.Time + ShootCooldown; w.AnimCue = "shoot"; w.AnimCueAt = w.Time;
+                var hit = w.Rng.Next(); w.Events.Add(hit < 0.25 ? "Bullseye!" : hit < 0.7 ? "Hit the target" : "Missed");
+                w.Tools["bow"] -= UseWear / 2; if (w.Tools["bow"] <= 0) { w.Tools.Remove("bow"); w.Events.Add("Your bow broke — craft a new one or repair sooner"); }
+                break;
             case "dig":
                 w.DigReadyAt = w.Time + DigCooldown; Add(w, "roots"); Wear(w, "shovel"); w.Events.Add("Dug up edible roots");
                 break;

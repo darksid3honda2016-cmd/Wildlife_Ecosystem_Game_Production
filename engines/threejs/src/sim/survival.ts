@@ -88,6 +88,7 @@ export const FOOD: [string, number][] = [['cooked_fish', 40], ['berries', 22], [
 const pt = (a?: number[]) => (a && a.length === 2 ? { x: a[0], y: a[1] } : null);
 export const workbench = (w: World) => pt(w.def.camp?.workbench);
 export const anvil = (w: World) => pt(w.def.camp?.anvil);
+export const target = (w: World) => pt(w.def.camp?.target);
 const near = (p: Vec2 | null, w: World) => !!p && dist(p, w.player) <= T.stationRange;
 export const atWorkbench = (w: World) => near(workbench(w), w);
 const has = (w: World, t: string) => t in w.tools;
@@ -122,6 +123,9 @@ export function toolAction(w: World): Action | null {
   let i: number;
   if (has(w, 'axe') && (i = nearObject(w, 'tree')) >= 0) return stock(w, i) >= 1 ? { type: 'chop', label: 'Chop wood', enabled: true } : { type: 'chop', label: 'Tree needs time', enabled: false };
   if (has(w, 'pickaxe') && (i = nearObject(w, 'rock')) >= 0) return stock(w, i) >= 1 ? { type: 'mine', label: 'Mine stone', enabled: true } : { type: 'mine', label: 'Rock is bare', enabled: false };
+  const tg = target(w);
+  if (has(w, 'bow') && tg && dist(tg, w.player) <= 9 && dist(tg, w.player) > 2.5)
+    return w.time >= w.shootReadyAt ? { type: 'shoot', label: 'Shoot at target', enabled: true } : { type: 'shoot', label: 'Nocking an arrow…', enabled: false };
   if ((has(w, 'rod') || has(w, 'spear')) && nearWater(w))
     return w.time >= w.fishReadyAt ? { type: 'fish', label: has(w, 'rod') ? 'Fish' : 'Spear fish', enabled: true } : { type: 'fish', label: 'Waiting for a bite…', enabled: false };
   return null;
@@ -143,9 +147,12 @@ export function doAction(w: World, type: string) {
     case 'cook': w.inventory.fish--; add(w, 'cooked_fish'); w.events.push('Cooked a fish'); break;
     case 'chop': { const i = nearObject(w, 'tree'); w.objectStock[i] = stock(w, i) - 1; add(w, 'wood'); wear(w, 'axe'); w.events.push('+1 wood'); break; }
     case 'mine': { const i = nearObject(w, 'rock'); w.objectStock[i] = stock(w, i) - 1; add(w, 'stone'); wear(w, 'pickaxe'); w.events.push('+1 stone'); break; }
-    case 'fish': { const rod = has(w, 'rod'); w.fishReadyAt = w.time + T.fishCooldown;
+    case 'fish': { const rod = has(w, 'rod'); w.fishReadyAt = w.time + T.fishCooldown; w.animCue = 'fish'; w.animCueAt = w.time;
       if (w.rand() < (rod ? 0.7 : 0.45)) { add(w, 'fish'); w.events.push('Caught a fish!'); } else w.events.push('Nothing biting…');
       wear(w, rod ? 'rod' : 'spear'); break; }
+    case 'shoot': { w.shootReadyAt = w.time + 2; w.animCue = 'shoot'; w.animCueAt = w.time;
+      const h = w.rand(); w.events.push(h < 0.25 ? 'Bullseye!' : h < 0.7 ? 'Hit the target' : 'Missed');
+      w.tools.bow -= T.useWear / 2; if (w.tools.bow <= 0) { delete w.tools.bow; w.events.push('Your bow broke — craft a new one or repair sooner'); } break; }
     case 'dig': w.digReadyAt = w.time + T.digCooldown; add(w, 'roots'); wear(w, 'shovel'); w.events.push('Dug up edible roots'); break;
   }
 }

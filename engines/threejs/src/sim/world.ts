@@ -58,6 +58,10 @@ export interface World {
   objectStock: Record<number, number>;
   fishReadyAt: number;
   digReadyAt: number;
+  shootReadyAt: number;
+  /** One-shot player animation cue for the renderer ('fish' | 'shoot') and when it started. */
+  animCue: string | null;
+  animCueAt: number;
   /** Player-facing messages produced by the sim; UI drains them. */
   events: string[];
   /** Species ids the player has seen up close (discovery pillar). */
@@ -129,7 +133,7 @@ export type Action =
   | { type: 'gather'; label: string; enabled: true; resource: Resource }
   | { type: 'build'; label: string; enabled: boolean; site: BuildSiteDef }
   | { type: 'plant'; label: string; enabled: boolean; zone: ZoneDef }
-  | { type: 'craft_menu' | 'repair' | 'cook' | 'chop' | 'mine' | 'fish' | 'drink' | 'eat' | 'dig'; label: string; enabled: boolean };
+  | { type: 'craft_menu' | 'repair' | 'cook' | 'chop' | 'mine' | 'fish' | 'drink' | 'eat' | 'dig' | 'shoot'; label: string; enabled: boolean };
 
 export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1): World {
   // Clone: restoration adds objects at runtime; never mutate shared imported data.
@@ -155,7 +159,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     creatures,
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
     inventory: {}, rand: makeRng(seed), speciesDefs: species, popT: 0, time: 0, discovered: [],
-    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [], vitals: newVitals(), campfires: [], warned: new Set(), sprint: false, torchOn: false, torchManual: false, tools: {}, objectStock: {}, fishReadyAt: 0, digReadyAt: 0,
+    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [], vitals: newVitals(), campfires: [], warned: new Set(), sprint: false, torchOn: false, torchManual: false, tools: {}, objectStock: {}, fishReadyAt: 0, digReadyAt: 0, shootReadyAt: 0, animCue: null, animCueAt: 0,
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
     food: new Ecology(def),
     companionPos: { x: playerSpawn.x - 1, y: playerSpawn.y - 1 }, companionGlow: 0, companionHinted: [],

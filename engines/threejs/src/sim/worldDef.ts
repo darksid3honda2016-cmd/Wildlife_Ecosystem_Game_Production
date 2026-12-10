@@ -26,6 +26,6 @@ export interface WorldDef {
   ecology?: EcologyDef;
   dayNight?: { dayLengthSeconds: number; startHour: number };
   population?: { checkSeconds: number; species: Record<string, { min: number; max: number; birthChance: number }> };
-  camp?: { workbench?: number[]; anvil?: number[] };
+  camp?: { workbench?: number[]; anvil?: number[]; target?: number[] };
   companion?: { id: string; name: string; followDistance: number; maxSpeed: number; senseRange: number };
 }

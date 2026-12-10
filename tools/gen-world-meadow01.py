@@ -76,7 +76,7 @@ defaults = dict(
   degraded=dict(food=0.1, water=0.1, shelter=0.05, vegetation=0.1, safety=0.5))
 world = dict(schemaVersion=1, id="meadow_01", displayName="Forest Meadow", bounds=B, baseZone="meadow", zoneDefaults=defaults,
   population=dict(checkSeconds=45, species=dict(rabbit=dict(min=2, max=8, birthChance=0.5), deer=dict(min=2, max=5, birthChance=0.35), fox=dict(min=1, max=2, birthChance=0.25), butterfly=dict(min=3, max=8, birthChance=0.5), frog=dict(min=2, max=8, birthChance=0.5), squirrel=dict(min=2, max=6, birthChance=0.4), heron=dict(min=1, max=2, birthChance=0.2), owl=dict(min=1, max=2, birthChance=0.2))),
-  camp=dict(workbench=[-8, -18], anvil=[-5.6, -17.8]),
+  camp=dict(workbench=[-8, -18], anvil=[-5.6, -17.8], target=[-14, -18]),
   companion=dict(id="crythyn", name="Crythyn", followDistance=1.6, maxSpeed=6.0, senseRange=14),
   dayNight=dict(dayLengthSeconds=480, startHour=8),
   ecology=dict(grassCell=4, minFood=0.2, depletionFactor=0.6, regrowPerSecond=dict(grass=0.004, flowers=0.006, bush=0.003)),

@@ -149,7 +149,7 @@ public partial class Main : Node2D
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "3.4-hero";
+    const string Build = "3.4.1-actions";
     // Crythyn story beats (mirror of web ui/story.ts).
     static readonly (System.Func<string, bool> F, string Line)[] StoryOnce = {
         (e => e.StartsWith("Discovered"), "Crythyn: Every creature here has a story. Let's find them all."),
@@ -287,7 +287,7 @@ public partial class Main : Node2D
         _help = new AcceptDialog { Title = "Totally Tooned — How to play", OkButtonText = "Start exploring", DialogText =
             "Move: WASD / arrow keys, or touch-drag.\nAction button (bottom right) or E / Space: gather, plant, build when it lights up.\n" +
             "Get close to animals to discover them. Move slowly near them; they react to you.\nFollow the objective top left. Progress saves automatically.\n" +
-            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera.\nSurvive: Shift sprints (tires you), E drinks at the pond or eats berries, C lights a campfire (3 sticks) to stay warm at night. T toggles your torch (lights itself at dusk).\nTools: craft at the camp workbench (west of start). Axe chops trees for wood, pickaxe mines rocks for stone, shovel digs roots, rod/spear fish at ponds, cook fish at a fire, repair at the anvil." };
+            "Crythyn glows near species you have not found yet, and softly at night.\nDBG shows what each animal is doing. Esc opens the menu.\n3D view: right-drag to turn the camera, mouse wheel to zoom. Movement follows the camera.\nSurvive: Shift sprints (tires you), E drinks at the pond or eats berries, C lights a campfire (3 sticks) to stay warm at night. T toggles your torch (lights itself at dusk).\nTools: craft at the camp workbench (west of start). Axe chops trees for wood, pickaxe mines rocks for stone, shovel digs roots, rod/spear fish at ponds, the bow shoots at the camp target, cook fish at a fire, repair at the anvil." };
         _help.Confirmed += () => { var c = new ConfigFile(); c.Load(CfgPath); c.SetValue("ui", "seen_help", true); c.Save(CfgPath); };
         layer.AddChild(_help);
         _menu = new PanelContainer { Visible = false };

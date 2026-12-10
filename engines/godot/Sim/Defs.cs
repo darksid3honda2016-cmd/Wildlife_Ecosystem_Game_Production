@@ -140,4 +140,4 @@ public static class DataJson
 public sealed class PopulationDef { public double CheckSeconds { get; set; } = 45; public Dictionary<string, PopSpeciesDef> Species { get; set; } = new(); }
 public sealed class PopSpeciesDef { public int Min { get; set; } public int Max { get; set; } public double BirthChance { get; set; } = 0.5; }
 
-public sealed class CampDef { public double[]? Workbench { get; set; } public double[]? Anvil { get; set; } }
+public sealed class CampDef { public double[]? Workbench { get; set; } public double[]? Anvil { get; set; } public double[]? Target { get; set; } }

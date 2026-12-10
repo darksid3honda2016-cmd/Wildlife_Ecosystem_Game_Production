@@ -116,7 +116,8 @@ public partial class Test3D : Node3D
     V2 _crLast; float _crYaw; float _crStill;
     AnimationPlayer? _crAnim;
     /// <summary>Rodin human clips: happy idle, walking, jogging, crouched walking.</summary>
-    const string AnimIdle = "human_000093", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSprint = "human_000067", AnimSneak = "human_000073";
+    const string AnimIdle = "human_000093", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSprint = "human_000067", AnimSneak = "human_000073", AnimHappy = "human_000025", AnimFish = "human_000016", AnimThrow = "human_000064";
+    float _stillT;
     V2 _playerLast;
     readonly Dictionary<Creature, (Node3D Node, V2 Last, float Yaw)> _views = new();
     readonly Dictionary<Creature, AnimationPlayer> _anims = new();
@@ -273,6 +274,14 @@ public partial class Test3D : Node3D
         K("tool-axe.glb", new V2(-0.4, -0.9), 0.75f, 20); K("tool-pickaxe.glb", new V2(0.3, -1.0), 0.8f, -15); K("tool-shovel.glb", new V2(0.9, -0.9), 1.0f, 5);
         K("tool-hammer.glb", new V2(2.6, -0.8), 0.45f, 40); K("tool-hoe.glb", new V2(-1.0, -1.0), 1.0f, -25);
         K("resource-wood.glb", new V2(3.4, 1.8), 0.5f, 30); K("resource-stone.glb", new V2(-3.2, 1.6), 0.4f, 0); K("barrel.glb", new V2(3.6, -0.5), 0.9f, 0);
+        if (Crafting.Target(_world) is V2 tp)
+        {
+            var tgt = new Node3D { Position = W(tp), RotationDegrees = new Vector3(0, 90, 0) }; AddChild(tgt);
+            string[] rc = { "f2efe6", "d8341e", "f2efe6", "d8341e", "f2d64b" };
+            for (int i = 0; i < 5; i++)
+                tgt.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.5f - i * 0.1f, BottomRadius = 0.5f - i * 0.1f, Height = 0.06f + i * 0.01f }, MaterialOverride = Mat(rc[i]), Position = new Vector3(0, 1.0f, 0), RotationDegrees = new Vector3(90, 0, 0) });
+            foreach (var dx in new[] { -0.35f, 0.35f }) tgt.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.05f, Height = 1.1f }, MaterialOverride = Mat("7a5a30"), Position = new Vector3(dx, 0.55f, 0.05f) });
+        }
         var sp = Spear(); AddChild(sp); sp.Position = W(camp + new V2(-2.8, -1.0)); sp.RotationDegrees = new Vector3(0, 0, 12);
         var bw = Bow(); AddChild(bw); bw.Position = W(camp + new V2(1.6, -1.2), 0.62f); bw.RotationDegrees = new Vector3(0, 30, 0);
         // Fishing spot on the meadow pond.
@@ -557,9 +566,19 @@ public partial class Test3D : Node3D
         {
             var speed = (float)_world.PlayerVel.Length;
             var idle = speed < (_anim.CurrentAnimation == AnimIdle ? 0.6f : 0.25f);
-            var clip = idle ? AnimIdle : _world.Hidden ? AnimSneak : speed > 5.2f ? AnimSprint : speed > 3.2f ? AnimRun : AnimWalk;
+            _stillT = idle ? _stillT + (float)GetProcessDeltaTime() : 0;
+            var clip = idle ? (_stillT > 6f ? AnimHappy : AnimIdle) : _world.Hidden ? AnimSneak : speed > 5.2f ? AnimSprint : speed > 3.2f ? AnimRun : AnimWalk;
+            float scale = clip is AnimIdle or AnimHappy or AnimSprint ? 1f : Mathf.Max(0.6f, speed / 2.2f);
+            // One-shot actions from the sim: fishing cast, bow shot (throw). Moving cancels them.
+            var since = _world.Time - _world.AnimCueAt;
+            if (idle && _world.AnimCue == "fish" && since < 3.4) { clip = AnimFish; scale = 2.6f; }
+            if (idle && _world.AnimCue == "shoot" && since < 1.6)
+            {
+                clip = AnimThrow; scale = 1.4f;
+                if (Crafting.Target(_world) is V2 tg) { _playerYaw = Mathf.Atan2((float)(tg.X - _world.Player.X), -(float)(tg.Y - _world.Player.Y)); _player.Rotation = new Vector3(0, _playerYaw + YawOffset, 0); }
+            }
             if (_anim.CurrentAnimation != clip && _anim.HasAnimation(clip)) _anim.Play(clip, 0.2);
-            _anim.SpeedScale = clip == AnimIdle ? 1f : clip == AnimSprint ? 1f : Mathf.Max(0.6f, speed / 2.2f);
+            _anim.SpeedScale = scale;
         }
         if (_torch != null)
         {

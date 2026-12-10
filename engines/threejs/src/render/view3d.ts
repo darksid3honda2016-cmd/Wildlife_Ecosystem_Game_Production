@@ -165,6 +165,13 @@ export function createView3D(world: World) {
     if (world.env.zoneAt(p)?.type !== 'forest' || world.env.blocked(p, 0.5)) continue;
     place(`plants/plant_${'abcd'[n % 4]}.glb`, p, 0.5 + rnd() * 0.5); n++;
   }
+  // Archery target (camp).
+  const tgp = world.def.camp?.target;
+  if (tgp) {
+    const g = new THREE.Group(); g.position.copy(W({ x: tgp[0], y: tgp[1] })); g.rotation.y = Math.PI / 2; scene.add(g);
+    [0xf2efe6, 0xd8341e, 0xf2efe6, 0xd8341e, 0xf2d64b].forEach((c, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5 - i * 0.1, 0.5 - i * 0.1, 0.06 + i * 0.01, 24), tmat(c)); m.rotation.x = Math.PI / 2; m.position.y = 1; g.add(m); });
+    for (const dx of [-0.35, 0.35]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 8), tmat(0x7a5a30)); p.position.set(dx, 0.55, 0.05); g.add(p); }
+  }
   // Camp (workbench, anvil, tools) — positions from world data.
   const wb = world.def.camp?.workbench;
   if (wb) {
@@ -294,6 +301,7 @@ export function createView3D(world: World) {
     let d = target - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     o.rotation.y = cur + d * 0.2; return o.rotation.y;
   };
+  let stillT = 0;
   let pYaw = 0, cYaw = 0, crLast = { ...world.companionPos };
   const camTarget = W(world.player, 0.5);
 
@@ -320,7 +328,16 @@ export function createView3D(world: World) {
       const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
       if (sp > 0.2) pYaw = face(player, world.playerVel.x, world.playerVel.y, pYaw);
       const idle = sp < (pCur === 'human_000093' ? 0.6 : 0.25);
-      pCur = play(pActs, pCur, idle ? 'human_000093' : world.hidden ? 'human_000073' : sp > 5.2 ? 'human_000067' : sp > 3.2 ? 'human_000029' : 'human_000089', idle || sp > 5.2 ? 1 : Math.max(0.6, sp / 2.2));
+      stillT = idle ? stillT + dt : 0;
+      let clip = idle ? (stillT > 6 ? 'human_000025' : 'human_000093') : world.hidden ? 'human_000073' : sp > 5.2 ? 'human_000067' : sp > 3.2 ? 'human_000029' : 'human_000089';
+      let rate = idle || sp > 5.2 ? 1 : Math.max(0.6, sp / 2.2);
+      const since = world.time - world.animCueAt;
+      if (idle && world.animCue === 'fish' && since < 3.4) { clip = 'human_000016'; rate = 2.6; }
+      if (idle && world.animCue === 'shoot' && since < 1.6) {
+        clip = 'human_000064'; rate = 1.4;
+        const tg = world.def.camp?.target; if (tg) { pYaw = Math.atan2(tg[0] - world.player.x, -(tg[1] - world.player.y)); player.rotation.y = pYaw; }
+      }
+      pCur = play(pActs, pCur, clip, rate);
       pMixer?.update(dt);
       if (torch) {
         torch.visible = world.torchOn;

@@ -471,7 +471,8 @@
       "additionalProperties": false,
       "properties": {
         "workbench": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
-        "anvil": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+        "anvil": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "target": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
       }
     },
     "companion": {

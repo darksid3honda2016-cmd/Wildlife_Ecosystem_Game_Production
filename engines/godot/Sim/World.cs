@@ -51,7 +51,9 @@ public sealed class World
     public readonly Dictionary<string, double> Tools = new();
     /// <summary>Wood/stone left per tree/rock object index (absent = full).</summary>
     public readonly Dictionary<int, double> ObjectStock = new();
-    public double FishReadyAt, DigReadyAt;
+    public double FishReadyAt, DigReadyAt, ShootReadyAt;
+    /// <summary>One-shot player animation cue for renderers ("fish", "shoot") and when it started.</summary>
+    public string? AnimCue; public double AnimCueAt;
     public readonly List<Campfire> Campfires = new();
     public readonly HashSet<string> Warned = new();
     /// <summary>Set by input: sprint (faster, drains energy; unavailable when exhausted).</summary>
@@ -240,7 +242,7 @@ public sealed class World
                 Vitals.Hunger = Math.Min(100, Vitals.Hunger + Crafting.FoodValue[f]); Events.Add($"Ate {f.Replace('_', ' ')}"); break;
             }
             case "craft_menu": break; // UI opens the crafting panel
-            case "repair": case "cook": case "chop": case "mine": case "fish": case "dig": Crafting.Do(this, a); break;
+            case "repair": case "cook": case "chop": case "mine": case "fish": case "dig": case "shoot": Crafting.Do(this, a); break;
             case "plant":
                 var rs = a.Zone!.Restoration!;
                 Inventory[rs.Item]--;
