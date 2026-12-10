@@ -34,3 +34,4 @@
 - `assets_source/models/props/torch/torch.glb`: "3D Torch", OpenGameArt, CC0.
 - `assets_export/sprites/torch/torch_{0..3}.png`: from user-supplied torch sheet (`assets_source/refs/torch_sheet_green.png`).
 - `assets_source/models/props/torch/torch.glb`: Rodin Gen-2.5 from user torch art (generation 3302fc6b), textures 1k. Replaces the CC0 OpenGameArt torch.
+- `assets_source/models/player_rigged.glb` (+ web copy): Rodin Gen-2.5 + rigging from user character sheet.

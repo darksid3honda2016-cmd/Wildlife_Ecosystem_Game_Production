@@ -149,7 +149,7 @@ public partial class Main : Node2D
     PanelContainer _menu = null!;
     AcceptDialog _help = null!;
     double _fpsSum; int _fpsN;
-    const string Build = "3.3.2-torch3d";
+    const string Build = "3.4-hero";
     // Crythyn story beats (mirror of web ui/story.ts).
     static readonly (System.Func<string, bool> F, string Line)[] StoryOnce = {
         (e => e.StartsWith("Discovered"), "Crythyn: Every creature here has a story. Let's find them all."),

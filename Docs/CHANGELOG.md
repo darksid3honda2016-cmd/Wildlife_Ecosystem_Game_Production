@@ -86,3 +86,6 @@
 - Hand torch (CC0 low-poly "3D Torch", OpenGameArt): lights itself at dusk, flickering flame + warm light (range 9 m), +6 warmth. T key / Torch button toggles.
 - Torch now uses the user's painted torch sheet (4 frames, chroma-keyed) as a camera-facing sprite; cycling frames animates the flame. Held to the player's side.
 - Torch: Rodin 3D model from the user torch art (single object), held upright in the right hand (grip at the hand bone, turns with the player); procedural cartoon flame shader (toon bands, wobble, sparks) on PC and web.
+
+## 0.10.0-hero (web) / 3.4-hero (PC)
+- New player character: Rodin model from the user sheet (gen 6455df20, 60k tris), human rig (0bd9efd9) with calm standing idle, walk, jog, sprint (Shift), crouched sneak (in hide), plus fishing-cast/throw/happy-idle clips for later. Old player kept in originals/player_rigged_v1.glb.

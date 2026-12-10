@@ -116,7 +116,7 @@ public partial class Test3D : Node3D
     V2 _crLast; float _crYaw; float _crStill;
     AnimationPlayer? _crAnim;
     /// <summary>Rodin human clips: happy idle, walking, jogging, crouched walking.</summary>
-    const string AnimIdle = "human_000025", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSneak = "human_000073";
+    const string AnimIdle = "human_000093", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSprint = "human_000067", AnimSneak = "human_000073";
     V2 _playerLast;
     readonly Dictionary<Creature, (Node3D Node, V2 Last, float Yaw)> _views = new();
     readonly Dictionary<Creature, AnimationPlayer> _anims = new();
@@ -557,9 +557,9 @@ public partial class Test3D : Node3D
         {
             var speed = (float)_world.PlayerVel.Length;
             var idle = speed < (_anim.CurrentAnimation == AnimIdle ? 0.6f : 0.25f);
-            var clip = idle ? AnimIdle : _world.Hidden ? AnimSneak : speed > 3.2f ? AnimRun : AnimWalk;
+            var clip = idle ? AnimIdle : _world.Hidden ? AnimSneak : speed > 5.2f ? AnimSprint : speed > 3.2f ? AnimRun : AnimWalk;
             if (_anim.CurrentAnimation != clip && _anim.HasAnimation(clip)) _anim.Play(clip, 0.2);
-            _anim.SpeedScale = clip == AnimIdle ? 0.45f : Mathf.Max(0.6f, speed / 2.2f);
+            _anim.SpeedScale = clip == AnimIdle ? 1f : clip == AnimSprint ? 1f : Mathf.Max(0.6f, speed / 2.2f);
         }
         if (_torch != null)
         {

@@ -319,8 +319,8 @@ export function createView3D(world: World) {
       player.position.copy(pp);
       const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
       if (sp > 0.2) pYaw = face(player, world.playerVel.x, world.playerVel.y, pYaw);
-      const idle = sp < (pCur === 'human_000025' ? 0.6 : 0.25);
-      pCur = play(pActs, pCur, idle ? 'human_000025' : world.hidden ? 'human_000073' : sp > 4.6 ? 'human_000029' : 'human_000089', idle ? 0.45 : Math.max(0.6, sp / 2.2));
+      const idle = sp < (pCur === 'human_000093' ? 0.6 : 0.25);
+      pCur = play(pActs, pCur, idle ? 'human_000093' : world.hidden ? 'human_000073' : sp > 5.2 ? 'human_000067' : sp > 3.2 ? 'human_000029' : 'human_000089', idle || sp > 5.2 ? 1 : Math.max(0.6, sp / 2.2));
       pMixer?.update(dt);
       if (torch) {
         torch.visible = world.torchOn;
