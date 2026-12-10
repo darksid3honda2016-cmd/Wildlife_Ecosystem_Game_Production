@@ -346,12 +346,13 @@ export function createView3D(world: World) {
       sun.position.copy(pp).add(new THREE.Vector3(12, 25, 8)); sun.target.position.copy(pp);
       for (const wm of waterMats) { wm.uniforms.time.value = clock; wm.uniforms.daylight.value = day; }
       // Player.
-      player.position.copy(pp);
+      const sm = 1 - Math.exp(-22 * dt);
+      if (player.position.distanceTo(pp) > 3) player.position.copy(pp); else player.position.lerp(pp, sm);
       const sp = Math.hypot(world.playerVel.x, world.playerVel.y);
       if (sp > 0.2) pYaw = face(player, world.playerVel.x, world.playerVel.y, pYaw);
       const idle = sp < (pCur === 'human_000093' ? 0.6 : 0.25);
       stillT = idle ? stillT + dt : 0;
-      let clip = idle ? (stillT > 6 ? 'human_000025' : 'human_000093') : world.hidden ? 'human_000073' : sp > 5.2 ? 'human_000067' : sp > 3.2 ? 'human_000029' : 'human_000089';
+      let clip = idle ? (stillT > 6 ? 'human_000025' : 'human_000093') : world.hidden ? 'human_000073' : sp > 5.2 ? 'human_000067' : sp > 3.2 ? 'human_000049' : 'human_000089';
       let rate = idle || sp > 5.2 ? 1 : Math.max(0.6, sp / 2.2);
       const since = world.time - world.animCueAt;
       if (world.animCue === 'fish' && since < 3.4) { clip = 'human_000016'; rate = 2.6; }
@@ -368,7 +369,7 @@ export function createView3D(world: World) {
       }
       // Companion.
       const cp = world.companionPos, cmv = Math.hypot(cp.x - crLast.x, cp.y - crLast.y);
-      crythyn.position.copy(W(cp)); cYaw = face(crythyn, cp.x - crLast.x, cp.y - crLast.y, cYaw);
+      { const ct = W(cp); if (crythyn.position.distanceTo(ct) > 3) crythyn.position.copy(ct); else crythyn.position.lerp(ct, sm); } cYaw = face(crythyn, cp.x - crLast.x, cp.y - crLast.y, cYaw);
       const cs = cmv / Math.max(dt, 1e-3); crLast = { ...cp };
       cCur = play(cActs, cCur, cs > 3.5 ? 'canine_000002' : cs > 0.2 ? 'canine_000007' : 'canine_000001');
       cMixer?.update(dt);
@@ -379,7 +380,7 @@ export function createView3D(world: World) {
       for (const [c, v] of views) if (!world.creatures.includes(c)) { scene.remove(v.obj); views.delete(c); }
       for (const [c, v] of views) {
         const mx = c.pos.x - v.last.x, my = c.pos.y - v.last.y;
-        v.obj.position.copy(W(c.pos, v.bf ? 0.6 + Math.sin(clock * 3 + c.pos.x) * 0.15 : 0));
+        { const ct = W(c.pos, v.bf ? 0.6 + Math.sin(clock * 3 + c.pos.x) * 0.15 : 0); if (v.obj.position.distanceTo(ct) > 3) v.obj.position.copy(ct); else v.obj.position.lerp(ct, sm); }
         if (Math.hypot(mx, my) > 1e-3) v.yaw = face(v.obj, mx, my, v.yaw);
         v.last = { ...c.pos };
         if (v.bf) { v.bf.scale.x = 0.25 + 0.75 * Math.abs(Math.sin(clock * 14 + c.id.length)); continue; }
@@ -392,7 +393,7 @@ export function createView3D(world: World) {
       // Camera orbit + fade trees between camera and player.
       const horiz = distCam * Math.cos(pitch);
       // Smoothed follow camera (removes jitter from the fixed-step sim).
-      camTarget.lerp(W(world.player, 0.5), 1 - Math.exp(-10 * dt));
+      camTarget.lerp(player.position.clone().setY(0.5), 1 - Math.exp(-10 * dt));
       cam.position.copy(camTarget).add(new THREE.Vector3(Math.sin(camYaw) * horiz, distCam * Math.sin(pitch) - 0.5, Math.cos(camYaw) * horiz));
       cam.lookAt(camTarget);
       const c2 = new THREE.Vector2(cam.position.x, cam.position.z), p2 = new THREE.Vector2(pp.x, pp.z), seg = p2.clone().sub(c2), l2 = Math.max(seg.lengthSq(), 1e-4);

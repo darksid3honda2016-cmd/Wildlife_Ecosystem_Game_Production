@@ -116,8 +116,32 @@ public partial class Test3D : Node3D
     V2 _crLast; float _crYaw; float _crStill;
     AnimationPlayer? _crAnim;
     /// <summary>Rodin human clips: happy idle, walking, jogging, crouched walking.</summary>
-    const string AnimIdle = "human_000093", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSprint = "human_000067", AnimSneak = "human_000073", AnimHappy = "human_000025", AnimFish = "human_000016", AnimThrow = "human_000064";
+    const string AnimIdle = "human_000093", AnimWalk = "human_000089", AnimRun = "human_000049", AnimSprint = "human_000067", AnimSneak = "human_000073", AnimHappy = "human_000025", AnimFish = "human_000016", AnimThrow = "human_000064";
     float _stillT;
+    /// <summary>Sim runs at 30 Hz, screen at 60+: blend shown positions toward the sim every frame so movers glide instead of stepping (removes the walking "blur"). Big jumps snap.</summary>
+    Vector3 Smooth(Vector3 shown, Vector3 sim)
+    {
+        if (Shared == null || shown.DistanceTo(sim) > 3f) return sim;
+        return shown.Lerp(sim, 1f - Mathf.Exp(-22f * (float)GetProcessDeltaTime()));
+    }
+    // Chibi proportions vs adult animations: push upper arms out from the jacket and relax elbows (applied after the animation each frame).
+    public static float ArmSpreadDeg = 0f, ElbowEaseDeg = 0f; // off until tuned in a close-up (dev arg --armspread=N)
+    Skeleton3D? _pSkel; int _lArm = -1, _rArm = -1, _lFore = -1, _rFore = -1;
+    void FixArms(double dt)
+    {
+        if (_anim == null) return;
+        if (_pSkel == null)
+        {
+            _pSkel = _player.FindChildren("*", "Skeleton3D", true, false).FirstOrDefault() as Skeleton3D;
+            if (_pSkel == null) return;
+            _lArm = _pSkel.FindBone("LeftArm"); _rArm = _pSkel.FindBone("RightArm"); _lFore = _pSkel.FindBone("LeftForeArm"); _rFore = _pSkel.FindBone("RightForeArm");
+            _anim.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        }
+        _anim.Advance(dt);
+        void Rot(int b, Vector3 axis, float deg) { if (b >= 0) _pSkel.SetBonePoseRotation(b, _pSkel.GetBonePoseRotation(b) * new Quaternion(axis, Mathf.DegToRad(deg))); }
+        Rot(_lArm, Vector3.Back, ArmSpreadDeg); Rot(_rArm, Vector3.Back, -ArmSpreadDeg);
+        Rot(_lFore, Vector3.Back, -ElbowEaseDeg * 0.5f); Rot(_rFore, Vector3.Back, ElbowEaseDeg * 0.5f);
+    }
     double _arrowShotAt = -1; Node3D? _arrow; Vector3 _arrowFrom, _arrowTo; double _arrowLand;
 
     /// <summary>Visible arrow: released ~0.45 s into the shot, flies an arc to the target (bullseye/ring/miss), sticks for 6 s.</summary>
@@ -556,7 +580,7 @@ public partial class Test3D : Node3D
             var mv = c.Pos - v.Last;
             // Model nose faces glTF +Z after import → rotate to sim heading (x, y) in 3D (x, -z).
             if (mv.Length > 1e-3) v.Yaw = Mathf.Atan2((float)mv.X, -(float)mv.Y);
-            v.Node.Position = W(c.Pos, c.Flies ? 0.8f : 0);
+            v.Node.Position = Smooth(v.Node.Position, W(c.Pos, c.Flies ? 0.8f : 0));
             v.Node.Rotation = new Vector3(0, v.Yaw + YawOffset, 0);
             if (_anims.TryGetValue(c, out var ap) && Clips.TryGetValue(c.Species.Id, out var map))
             {
@@ -578,7 +602,7 @@ public partial class Test3D : Node3D
                 if (_crAnim.CurrentAnimation != clip && _crAnim.HasAnimation(clip)) _crAnim.Play(clip, 0.25);
             }
             _crLast = _world.CompanionPos;
-            _crythyn.Position = W(_world.CompanionPos);
+            _crythyn.Position = Smooth(_crythyn.Position, W(_world.CompanionPos));
             _crythyn.Rotation = new Vector3(0, _crYaw + YawOffset, 0);
             _crythynLight.Position = W(_world.CompanionPos, 0.6f);
             _crythynLight.LightEnergy = 0.3f + 2.5f * (float)_world.CompanionVisualGlow;
@@ -586,7 +610,7 @@ public partial class Test3D : Node3D
         var pm = _world.Player - _playerLast;
         if (pm.Length > 1e-3) _playerYaw = Mathf.Atan2((float)pm.X, -(float)pm.Y);
         _playerLast = _world.Player;
-        _player.Position = W(_world.Player);
+        _player.Position = Smooth(_player.Position, W(_world.Player));
         _player.Rotation = new Vector3(0, _playerYaw + YawOffset, 0);
         if (_anim != null)
         {
@@ -605,6 +629,7 @@ public partial class Test3D : Node3D
             }
             if (_anim.CurrentAnimation != clip && _anim.HasAnimation(clip)) _anim.Play(clip, 0.2);
             _anim.SpeedScale = scale;
+            FixArms(GetProcessDeltaTime());
         }
         if (_torch != null)
         {
@@ -639,6 +664,7 @@ public partial class Test3D : Node3D
         if (Shared != null) return; // main game owns screenshots
         var args = OS.GetCmdlineUserArgs().Select(a => a.TrimPrefix("--").Split('=', 2)).ToDictionary(kv => kv[0], kv => kv.Length > 1 ? kv[1] : "1");
         if (args.ContainsKey("pbr")) Toon = false;
+        if (args.TryGetValue("armspread", out var asd)) ArmSpreadDeg = float.Parse(asd, System.Globalization.CultureInfo.InvariantCulture);
         if (args.TryGetValue("yaw", out var yo)) YawOffset = Mathf.DegToRad(float.Parse(yo, System.Globalization.CultureInfo.InvariantCulture));
         if (!args.TryGetValue("screenshot", out var outPath)) return;
         if (args.TryGetValue("hour", out var h))
