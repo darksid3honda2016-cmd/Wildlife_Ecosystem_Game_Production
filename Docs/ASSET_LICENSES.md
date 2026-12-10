@@ -36,3 +36,4 @@
 - `assets_source/models/props/torch/torch.glb`: Rodin Gen-2.5 from user torch art (generation 3302fc6b), textures 1k. Replaces the CC0 OpenGameArt torch.
 - `assets_source/models/player_rigged.glb` (+ web copy): Rodin Gen-2.5 + rigging from user character sheet.
 - `assets_source/models/props/bow/bow.glb`: Rodin Gen-2.5 (text prompt), textures 1k.
+- `assets_source/animations/mixamo/*.fbx`: Adobe Mixamo animations (free to use in games under Adobe/Mixamo terms; raw files not redistributed separately).

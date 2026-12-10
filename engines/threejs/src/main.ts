@@ -10,7 +10,7 @@ import { RECIPES, craft, canCraft, atWorkbench, buildCampfire, toggleTorch, S } 
 import { createStory } from './ui/story';
 const story = createStory();
 
-const BUILD = '0.10.5-bow';
+const BUILD = '0.11.0-mixamo';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------

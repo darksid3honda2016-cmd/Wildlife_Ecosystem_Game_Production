@@ -272,7 +272,7 @@ export function act(w: World): Action | null {
   if (a.type === 'plant') {
     const rs = a.zone.restoration!;
     w.inventory[rs.item]--;
-    (w.plantings[a.zone.id] ??= []).push({ x: w.player.x, y: w.player.y, t: w.time });
+    (w.plantings[a.zone.id] ??= []).push({ x: w.player.x, y: w.player.y, t: w.time }); w.animCue = 'plant'; w.animCueAt = w.time;
     const n = w.plantings[a.zone.id].length;
     w.events.push(n >= rs.steps ? 'All planted — watch it grow' : `Planted ${rs.item} (${n}/${rs.steps})`);
   }
@@ -395,5 +395,8 @@ function discover(w: World) {
 /** True while a fishing cast / bow shot plays: movement input is ignored so the animation finishes. */
 export function actionLocked(w: World): boolean {
   const t = w.time - w.animCueAt;
-  return w.animCue === 'fish' ? t < 3.4 : ['shoot', 'chop', 'mine', 'dig'].includes(w.animCue ?? '') && t < 1.2;
+  return t < lockSeconds(w.animCue);
+}
+export function lockSeconds(cue: string | null): number {
+  return ({ fish: 3.4, shoot: 1.2, chop: 1.4, mine: 1.4, dig: 2.5, plant: 2.8 } as Record<string, number>)[cue ?? ''] ?? 0;
 }

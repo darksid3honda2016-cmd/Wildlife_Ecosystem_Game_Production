@@ -58,7 +58,8 @@ public sealed class World
     public int ShotResult;
     public const double FishLockSeconds = 3.4, ShootLockSeconds = 1.2;
     /// <summary>True while a cast/shot plays: movement input is ignored so the animation finishes.</summary>
-    public bool ActionLocked => AnimCue == "fish" ? Time - AnimCueAt < FishLockSeconds : AnimCue is "shoot" or "chop" or "mine" or "dig" && Time - AnimCueAt < ShootLockSeconds;
+    public bool ActionLocked => AnimCue != null && Time - AnimCueAt < LockSeconds(AnimCue);
+    public static double LockSeconds(string cue) => cue switch { "fish" => FishLockSeconds, "shoot" => ShootLockSeconds, "chop" or "mine" => 1.4, "dig" => 2.5, "plant" => 2.8, _ => 0 };
     public readonly List<Campfire> Campfires = new();
     public readonly HashSet<string> Warned = new();
     /// <summary>Set by input: sprint (faster, drains energy; unavailable when exhausted).</summary>
@@ -253,7 +254,7 @@ public sealed class World
                 var rs = a.Zone!.Restoration!;
                 Inventory[rs.Item]--;
                 if (!Plantings.TryGetValue(a.Zone.Id, out var list)) Plantings[a.Zone.Id] = list = new();
-                list.Add(new Planting(Player.X, Player.Y, Time));
+                list.Add(new Planting(Player.X, Player.Y, Time)); AnimCue = "plant"; AnimCueAt = Time;
                 Events.Add(list.Count >= rs.Steps ? "All planted — watch it grow" : $"Planted {rs.Item} ({list.Count}/{rs.Steps})");
                 break;
         }

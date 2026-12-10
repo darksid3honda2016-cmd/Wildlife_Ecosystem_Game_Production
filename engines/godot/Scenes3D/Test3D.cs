@@ -140,6 +140,7 @@ public partial class Test3D : Node3D
     /// <summary>Rodin human clips: happy idle, walking, jogging, crouched walking.</summary>
     const string AnimIdle = "human_000093", AnimWalk = "human_000089", AnimRun = "human_000049", AnimSprint = "human_000067", AnimSneak = "human_000073", AnimHappy = "human_000025", AnimFish = "human_000016", AnimThrow = "human_000064";
     float _stillT;
+    float? _pBaseY;
     /// <summary>Sim runs at 30 Hz, screen at 60+: blend shown positions toward the sim every frame so movers glide instead of stepping (removes the walking "blur"). Big jumps snap.</summary>
     Vector3 Smooth(Vector3 shown, Vector3 sim)
     {
@@ -644,7 +645,12 @@ public partial class Test3D : Node3D
             // One-shot actions from the sim: fishing cast, bow shot (throw). Moving cancels them.
             var since = _world.Time - _world.AnimCueAt;
             if (_world.AnimCue == "fish" && since < World.FishLockSeconds) { clip = AnimFish; scale = 2.6f; }
-            if (_world.AnimCue is "chop" or "mine" or "dig" && since < 1.2) { clip = AnimThrow; scale = 1.6f; }
+            if (_world.AnimCue is "chop" or "mine" && since < 1.4) { clip = "mx_chop"; scale = 1.7f; }
+            if (_world.AnimCue == "dig" && since < 2.5) { clip = "mx_dig"; scale = 2.0f; }
+            if (_world.AnimCue == "plant" && since < 2.8) { clip = "mx_plant"; scale = 2.0f; }
+            // Kneeling clips: hips drop was not retargeted, so lower the body while they play.
+            var kneel = clip == "mx_plant" ? -0.42f : 0f;
+            if (_player.GetChildCount() > 0 && _player.GetChild(0) is Node3D pm0) { _pBaseY ??= pm0.Position.Y; pm0.Position = new Vector3(pm0.Position.X, Mathf.Lerp(pm0.Position.Y, _pBaseY.Value + kneel, 0.25f), pm0.Position.Z); }
             if (_world.AnimCue == "shoot" && since < 1.6)
             {
                 clip = AnimThrow; scale = 1.4f;
@@ -658,7 +664,7 @@ public partial class Test3D : Node3D
         {
             var cue = _world.AnimCue; var since2 = _world.Time - _world.AnimCueAt;
             var tool = cue == "chop" ? "axe" : cue == "mine" ? "pickaxe" : cue == "dig" ? "shovel" : cue == "shoot" ? "bow" : cue == "fish" ? (_world.Tools.ContainsKey("rod") ? "rod" : "spear") : null;
-            var showing = tool != null && since2 < (cue == "fish" ? World.FishLockSeconds : 1.6);
+            var showing = tool != null && since2 < World.LockSeconds(cue!) + 0.2;
             foreach (var (k, n) in _held) n.Visible = showing && k == tool;
             _torch.Visible = _world.TorchOn && !showing;
             // Held upright in the hand: grip 40% up the handle sits at the hand bone; turns with the player.

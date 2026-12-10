@@ -6,7 +6,7 @@ import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { World } from '../sim/world';
 import type { Creature } from '../sim/creature';
 import type { Vec2 } from '../sim/types';
-import { daylight, companionVisualGlow } from '../sim/world';
+import { daylight, companionVisualGlow, lockSeconds } from '../sim/world';
 import { fireLit, S } from '../sim/survival';
 import { inShape } from '../sim/geometry';
 import bfMonarch from '../../../../assets_export/sprites/butterfly_monarch_top.png';
@@ -314,7 +314,7 @@ export function createView3D(world: World) {
     let d = target - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     o.rotation.y = cur + d * 0.2; return o.rotation.y;
   };
-  let stillT = 0;
+  let stillT = 0, pBaseY: number | undefined;
   // Visible arrow: released ~0.45 s into the shot, arcs to the target (bullseye / ring / miss), sticks for 6 s.
   let arrowShotAt = -1, arrow: THREE.Group | null = null, aFrom = new THREE.Vector3(), aTo = new THREE.Vector3(), aLand = 0;
   function updateArrow() {
@@ -369,17 +369,20 @@ export function createView3D(world: World) {
       let rate = idle || sp > 5.2 ? 1 : Math.max(0.6, sp / 2.2);
       const since = world.time - world.animCueAt;
       if (world.animCue === 'fish' && since < 3.4) { clip = 'human_000016'; rate = 2.6; }
-      if (['chop', 'mine', 'dig'].includes(world.animCue ?? '') && since < 1.2) { clip = 'human_000064'; rate = 1.6; }
+      if (['chop', 'mine'].includes(world.animCue ?? '') && since < 1.4) { clip = 'mx_chop'; rate = 1.7; }
+      if (world.animCue === 'dig' && since < 2.5) { clip = 'mx_dig'; rate = 2; }
+      if (world.animCue === 'plant' && since < 2.8) { clip = 'mx_plant'; rate = 2; }
       if (world.animCue === 'shoot' && since < 1.6) {
         clip = 'human_000064'; rate = 1.4;
         const tg = world.def.camp?.target; if (tg) { pYaw = Math.atan2(tg[0] - world.player.x, -(tg[1] - world.player.y)); player.rotation.y = pYaw; }
       }
       pCur = play(pActs, pCur, clip, rate);
+      { const pm = player.children[0]; if (pm) { pBaseY ??= pm.position.y; pm.position.y += (pBaseY + (clip === 'mx_plant' ? -0.42 : 0) - pm.position.y) * 0.25; } }
       pMixer?.update(dt);
       if (torch) {
         const cue = world.animCue, since2 = world.time - world.animCueAt;
         const tool = cue === 'chop' ? 'axe' : cue === 'mine' ? 'pickaxe' : cue === 'dig' ? 'shovel' : cue === 'shoot' ? 'bow' : cue === 'fish' ? ('rod' in world.tools ? 'rod' : 'spear') : null;
-        const showing = !!tool && since2 < (cue === 'fish' ? 3.4 : 1.6);
+        const showing = !!tool && since2 < lockSeconds(cue) + 0.2;
         for (const [k, o] of held) o.visible = showing && k === tool;
         torch.visible = world.torchOn && !showing;
         if (torchLight && flame) { torchLight.intensity = 2.3 + 0.6 * Math.sin(clock * 17) * Math.sin(clock * 11); if (flameMat) flameMat.uniforms.time.value = clock; flame.rotation.y = camYaw - player.rotation.y; }
