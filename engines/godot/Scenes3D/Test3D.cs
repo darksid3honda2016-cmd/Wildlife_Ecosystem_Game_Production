@@ -641,8 +641,9 @@ public partial class Test3D : Node3D
         }
         // Third-person follow camera behind/above the player (looking north).
         var horiz = _camDist * Mathf.Cos(_camPitch);
-        _cam.Position = W(_world.Player, _camDist * Mathf.Sin(_camPitch)) + new Vector3(Mathf.Sin(CamYaw) * horiz, 0, Mathf.Cos(CamYaw) * horiz);
-        _cam.LookAt(W(_world.Player, 0.5f));
+        var focus = _player.Position; // follow the smoothed player, not the stepping sim position
+        _cam.Position = focus + new Vector3(Mathf.Sin(CamYaw) * horiz, _camDist * Mathf.Sin(_camPitch), Mathf.Cos(CamYaw) * horiz);
+        _cam.LookAt(focus + new Vector3(0, 0.5f, 0));
         // Sun: elevation follows the day; dim and blue at night.
         var day = (float)_world.Daylight;
         foreach (var wm in _water) wm.SetShaderParameter("daylight", day);
