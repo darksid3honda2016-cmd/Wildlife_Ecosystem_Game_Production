@@ -124,7 +124,7 @@ public static class Crafting
             }
             case "shoot":
                 w.ShootReadyAt = w.Time + ShootCooldown; w.AnimCue = "shoot"; w.AnimCueAt = w.Time;
-                var hit = w.Rng.Next(); w.Events.Add(hit < 0.25 ? "Bullseye!" : hit < 0.7 ? "Hit the target" : "Missed");
+                var hit = w.Rng.Next(); w.ShotResult = hit < 0.25 ? 0 : hit < 0.7 ? 1 : 2; w.Events.Add(w.ShotResult == 0 ? "Bullseye!" : w.ShotResult == 1 ? "Hit the target" : "Missed");
                 w.Tools["bow"] -= UseWear / 2; if (w.Tools["bow"] <= 0) { w.Tools.Remove("bow"); w.Events.Add("Your bow broke — craft a new one or repair sooner"); }
                 break;
             case "dig":

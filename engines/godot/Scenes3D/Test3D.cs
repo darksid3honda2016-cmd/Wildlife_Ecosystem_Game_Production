@@ -118,6 +118,31 @@ public partial class Test3D : Node3D
     /// <summary>Rodin human clips: happy idle, walking, jogging, crouched walking.</summary>
     const string AnimIdle = "human_000093", AnimWalk = "human_000089", AnimRun = "human_000029", AnimSprint = "human_000067", AnimSneak = "human_000073", AnimHappy = "human_000025", AnimFish = "human_000016", AnimThrow = "human_000064";
     float _stillT;
+    double _arrowShotAt = -1; Node3D? _arrow; Vector3 _arrowFrom, _arrowTo; double _arrowLand;
+
+    /// <summary>Visible arrow: released ~0.45 s into the shot, flies an arc to the target (bullseye/ring/miss), sticks for 6 s.</summary>
+    void UpdateArrow()
+    {
+        if (_world.AnimCue == "shoot" && _world.AnimCueAt != _arrowShotAt && _world.Time - _world.AnimCueAt >= 0.45 && Crafting.Target(_world) is V2 tg)
+        {
+            _arrowShotAt = _world.AnimCueAt;
+            _arrow?.QueueFree();
+            _arrow = new Node3D(); AddChild(_arrow);
+            _arrow.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.012f, BottomRadius = 0.012f, Height = 0.7f }, MaterialOverride = Mat("c9a46a"), RotationDegrees = new Vector3(90, 0, 0) });
+            _arrow.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 0.03f, Height = 0.08f }, MaterialOverride = Mat("6e6a64"), RotationDegrees = new Vector3(-90, 0, 0), Position = new Vector3(0, 0, -0.38f) });
+            _arrow.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.08f, 0.005f, 0.1f) }, MaterialOverride = Mat("d8341e"), Position = new Vector3(0, 0, 0.3f) });
+            var face = W(tg, 1.0f);
+            var r = _world.ShotResult; var rng = new System.Random((int)(_world.AnimCueAt * 1000));
+            var off = r == 0 ? Vector3.Zero : r == 1 ? new Vector3((float)rng.NextDouble() * 0.5f - 0.25f, (float)rng.NextDouble() * 0.5f - 0.25f, 0) : new Vector3(rng.NextDouble() < 0.5 ? -0.9f : 0.9f, -0.6f, 0.4f);
+            _arrowFrom = W(_world.Player, 1.3f); _arrowTo = face + new Vector3(0, off.Y, 0) + new Vector3(off.Z, 0, off.X);
+            _arrowLand = _world.Time + 0.35;
+        }
+        if (_arrow == null) return;
+        var k = (float)Mathf.Clamp(1 - (_arrowLand - _world.Time) / 0.35, 0, 1);
+        var p = _arrowFrom.Lerp(_arrowTo, k) + new Vector3(0, Mathf.Sin(k * Mathf.Pi) * 0.4f, 0);
+        if (k < 1) { var dir = (_arrowTo - _arrowFrom).Normalized(); _arrow.LookAtFromPosition(p, p + dir, Vector3.Up); }
+        if (_world.Time - _arrowLand > 6) { _arrow.QueueFree(); _arrow = null; }
+    }
     V2 _playerLast;
     readonly Dictionary<Creature, (Node3D Node, V2 Last, float Yaw)> _views = new();
     readonly Dictionary<Creature, AnimationPlayer> _anims = new();
@@ -451,6 +476,7 @@ public partial class Test3D : Node3D
         UpdateViews();
         UpdateProps();
         FadeOccluders();
+        UpdateArrow();
         foreach (var fl in _fireLights) fl.LightEnergy = 1.8f + 0.6f * Mathf.Sin((float)Time.GetTicksMsec() * 0.013f) * Mathf.Sin((float)Time.GetTicksMsec() * 0.007f);
     }
 
@@ -571,8 +597,8 @@ public partial class Test3D : Node3D
             float scale = clip is AnimIdle or AnimHappy or AnimSprint ? 1f : Mathf.Max(0.6f, speed / 2.2f);
             // One-shot actions from the sim: fishing cast, bow shot (throw). Moving cancels them.
             var since = _world.Time - _world.AnimCueAt;
-            if (idle && _world.AnimCue == "fish" && since < 3.4) { clip = AnimFish; scale = 2.6f; }
-            if (idle && _world.AnimCue == "shoot" && since < 1.6)
+            if (_world.AnimCue == "fish" && since < World.FishLockSeconds) { clip = AnimFish; scale = 2.6f; }
+            if (_world.AnimCue == "shoot" && since < 1.6)
             {
                 clip = AnimThrow; scale = 1.4f;
                 if (Crafting.Target(_world) is V2 tg) { _playerYaw = Mathf.Atan2((float)(tg.X - _world.Player.X), -(float)(tg.Y - _world.Player.Y)); _player.Rotation = new Vector3(0, _playerYaw + YawOffset, 0); }

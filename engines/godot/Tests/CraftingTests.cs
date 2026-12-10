@@ -80,5 +80,19 @@ public class CraftingTests
         var w = Fresh(); w.Tools["bow"] = 70;
         var w2 = Fresh(); Assert.Null(Save.Apply(w2, Save.Serialize(w)));
         Assert.Equal(70, w2.Tools["bow"], 3);
+    
+    [Fact]
+    public void Bow_shot_locks_movement_until_animation_ends()
+    {
+        var w = Fresh(); w.Tools["bow"] = 100;
+        var tg = Crafting.Target(w)!.Value; w.Player = tg + new V2(5, 0);
+        Assert.Equal("shoot", w.AvailableAction()?.Type);
+        w.Act(); var at = w.Player;
+        for (int i = 0; i < 20; i++) w.Step(1.0 / 30, new V2(1, 0));
+        Assert.True(w.Player.DistanceTo(at) < 0.01);
+        for (int i = 0; i < 60; i++) w.Step(1.0 / 30, new V2(1, 0));
+        Assert.True(w.Player.DistanceTo(at) > 1);
+        Assert.InRange(w.ShotResult, 0, 2);
     }
+}
 }

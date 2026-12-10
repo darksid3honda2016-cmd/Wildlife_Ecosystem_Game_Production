@@ -151,7 +151,7 @@ export function doAction(w: World, type: string) {
       if (w.rand() < (rod ? 0.7 : 0.45)) { add(w, 'fish'); w.events.push('Caught a fish!'); } else w.events.push('Nothing biting…');
       wear(w, rod ? 'rod' : 'spear'); break; }
     case 'shoot': { w.shootReadyAt = w.time + 2; w.animCue = 'shoot'; w.animCueAt = w.time;
-      const h = w.rand(); w.events.push(h < 0.25 ? 'Bullseye!' : h < 0.7 ? 'Hit the target' : 'Missed');
+      const h = w.rand(); w.shotResult = h < 0.25 ? 0 : h < 0.7 ? 1 : 2; w.events.push(['Bullseye!', 'Hit the target', 'Missed'][w.shotResult]);
       w.tools.bow -= T.useWear / 2; if (w.tools.bow <= 0) { delete w.tools.bow; w.events.push('Your bow broke — craft a new one or repair sooner'); } break; }
     case 'dig': w.digReadyAt = w.time + T.digCooldown; add(w, 'roots'); wear(w, 'shovel'); w.events.push('Dug up edible roots'); break;
   }

@@ -302,6 +302,28 @@ export function createView3D(world: World) {
     o.rotation.y = cur + d * 0.2; return o.rotation.y;
   };
   let stillT = 0;
+  // Visible arrow: released ~0.45 s into the shot, arcs to the target (bullseye / ring / miss), sticks for 6 s.
+  let arrowShotAt = -1, arrow: THREE.Group | null = null, aFrom = new THREE.Vector3(), aTo = new THREE.Vector3(), aLand = 0;
+  function updateArrow() {
+    const tg = world.def.camp?.target;
+    if (world.animCue === 'shoot' && world.animCueAt !== arrowShotAt && world.time - world.animCueAt >= 0.45 && tg) {
+      arrowShotAt = world.animCueAt; if (arrow) scene.remove(arrow);
+      arrow = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 6), tmat(0xc9a46a)); shaft.rotation.x = Math.PI / 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 6), tmat(0x6e6a64)); tip.rotation.x = Math.PI / 2; tip.position.z = 0.38;
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.005, 0.1), tmat(0xd8341e)); fl.position.z = -0.3;
+      arrow.add(shaft, tip, fl); scene.add(arrow);
+      const r = world.shotResult, s1 = Math.sin(world.animCueAt * 97), s2 = Math.cos(world.animCueAt * 53);
+      const off = r === 0 ? [0, 0, 0] : r === 1 ? [s1 * 0.25, s2 * 0.25, 0] : [s1 < 0 ? -0.9 : 0.9, -0.6, 0.4];
+      aFrom = W(world.player, 1.3); aTo = W({ x: tg[0], y: tg[1] }, 1.0 + off[1]).add(new THREE.Vector3(off[2], 0, off[0]));
+      aLand = world.time + 0.35;
+    }
+    if (!arrow) return;
+    const k = Math.min(1, Math.max(0, 1 - (aLand - world.time) / 0.35));
+    const p = aFrom.clone().lerp(aTo, k); p.y += Math.sin(k * Math.PI) * 0.4;
+    if (k < 1) { arrow.position.copy(p); arrow.lookAt(p.clone().add(aTo.clone().sub(aFrom))); }
+    if (world.time - aLand > 6) { scene.remove(arrow); arrow = null; }
+  }
   let pYaw = 0, cYaw = 0, crLast = { ...world.companionPos };
   const camTarget = W(world.player, 0.5);
 
@@ -332,8 +354,8 @@ export function createView3D(world: World) {
       let clip = idle ? (stillT > 6 ? 'human_000025' : 'human_000093') : world.hidden ? 'human_000073' : sp > 5.2 ? 'human_000067' : sp > 3.2 ? 'human_000029' : 'human_000089';
       let rate = idle || sp > 5.2 ? 1 : Math.max(0.6, sp / 2.2);
       const since = world.time - world.animCueAt;
-      if (idle && world.animCue === 'fish' && since < 3.4) { clip = 'human_000016'; rate = 2.6; }
-      if (idle && world.animCue === 'shoot' && since < 1.6) {
+      if (world.animCue === 'fish' && since < 3.4) { clip = 'human_000016'; rate = 2.6; }
+      if (world.animCue === 'shoot' && since < 1.6) {
         clip = 'human_000064'; rate = 1.4;
         const tg = world.def.camp?.target; if (tg) { pYaw = Math.atan2(tg[0] - world.player.x, -(tg[1] - world.player.y)); player.rotation.y = pYaw; }
       }
@@ -365,6 +387,7 @@ export function createView3D(world: World) {
         if (map && v.mixer) { v.cur = play(v.acts, v.cur ?? '', map[clipKey(c.state)] ?? map.idle); v.mixer.update(dt); }
       }
       updateProps();
+      updateArrow();
       for (const l of fireLights) l.intensity = 2.4 + 0.8 * Math.sin(clock * 13) * Math.sin(clock * 7);
       // Camera orbit + fade trees between camera and player.
       const horiz = distCam * Math.cos(pitch);

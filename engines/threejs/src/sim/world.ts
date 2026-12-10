@@ -62,6 +62,8 @@ export interface World {
   /** One-shot player animation cue for the renderer ('fish' | 'shoot') and when it started. */
   animCue: string | null;
   animCueAt: number;
+  /** Last bow shot: 0 bullseye, 1 hit, 2 miss. */
+  shotResult: number;
   /** Player-facing messages produced by the sim; UI drains them. */
   events: string[];
   /** Species ids the player has seen up close (discovery pillar). */
@@ -159,7 +161,7 @@ export function createWorld(species: SpeciesDef[], sourceDef: WorldDef, seed = 1
     creatures,
     resources: def.resources.map(r => ({ id: r.id, kind: r.kind, pos: { x: r.x, y: r.y }, amount: r.amount })),
     inventory: {}, rand: makeRng(seed), speciesDefs: species, popT: 0, time: 0, discovered: [],
-    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [], vitals: newVitals(), campfires: [], warned: new Set(), sprint: false, torchOn: false, torchManual: false, tools: {}, objectStock: {}, fishReadyAt: 0, digReadyAt: 0, shootReadyAt: 0, animCue: null, animCueAt: 0,
+    gathered: {}, plantings, restored: [], built: [], objective: 0, observeTime: 0, hidden: false, events: [], vitals: newVitals(), campfires: [], warned: new Set(), sprint: false, torchOn: false, torchManual: false, tools: {}, objectStock: {}, fishReadyAt: 0, digReadyAt: 0, shootReadyAt: 0, animCue: null, animCueAt: 0, shotResult: 0,
     seenSpecies: [], metrics: { firstSeen: {}, objectiveAt: {}, recoveries: 0 }, tick: 0,
     food: new Ecology(def),
     companionPos: { x: playerSpawn.x - 1, y: playerSpawn.y - 1 }, companionGlow: 0, companionHinted: [],
@@ -174,6 +176,7 @@ export function stepWorld(w: World, dt: number, move: Vec2) {
   w.env.hour = hourOf(w);
   w.food.regrow(dt);
   stepPopulation(w, dt);
+  if (actionLocked(w)) move = { x: 0, y: 0 };
   const len = Math.hypot(move.x, move.y);
   const k = len > 1 ? 1 / len : 1;
   const sf = speedFactor(w);
@@ -387,4 +390,10 @@ function discover(w: World) {
   if (z) add(z.id);
   for (const zone of w.def.zones) if (zone.blocksPlayer && dist(zone.shape, w.player) <= (zone.shape.r ?? 0) + 1.5) add(zone.id);
   for (const o of w.def.objects) if (o.type === 'landmark_oak' && dist(o, w.player) <= o.r + LANDMARK_SIGHT) add('landmark_oak');
+}
+
+/** True while a fishing cast / bow shot plays: movement input is ignored so the animation finishes. */
+export function actionLocked(w: World): boolean {
+  const t = w.time - w.animCueAt;
+  return w.animCue === 'fish' ? t < 3.4 : w.animCue === 'shoot' && t < 1.2;
 }

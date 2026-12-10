@@ -54,6 +54,11 @@ public sealed class World
     public double FishReadyAt, DigReadyAt, ShootReadyAt;
     /// <summary>One-shot player animation cue for renderers ("fish", "shoot") and when it started.</summary>
     public string? AnimCue; public double AnimCueAt;
+    /// <summary>Last bow shot: 0 bullseye, 1 hit, 2 miss (renderers fly the arrow accordingly).</summary>
+    public int ShotResult;
+    public const double FishLockSeconds = 3.4, ShootLockSeconds = 1.2;
+    /// <summary>True while a cast/shot plays: movement input is ignored so the animation finishes.</summary>
+    public bool ActionLocked => AnimCue == "fish" ? Time - AnimCueAt < FishLockSeconds : AnimCue == "shoot" && Time - AnimCueAt < ShootLockSeconds;
     public readonly List<Campfire> Campfires = new();
     public readonly HashSet<string> Warned = new();
     /// <summary>Set by input: sprint (faster, drains energy; unavailable when exhausted).</summary>
@@ -123,6 +128,7 @@ public sealed class World
         Env.Hour = Hour;
         Food.Regrow(dt);
         Population.Step(this, dt);
+        if (ActionLocked) move = V2.Zero;
         var len = move.Length;
         var spd = PlayerSpeed * (Sprint && Vitals.Energy > Survival.TiredBelow ? Survival.SprintFactor : Vitals.Energy < Survival.TiredBelow ? 0.6 : 1);
         var targetVel = (len > 1 ? move / len : move) * spd;

@@ -93,3 +93,4 @@
 ## Name
 - Game is now called **Totally Tooned** (working title). Web title/help/test report, PC window title, help dialog, test report, exe (`export/windows/TotallyTooned.exe`), Android package `com.totallytooned.game`, README, spec.
 - Player one-shot animations: fishing cast when fishing, throw/shot when using the bow at the new camp archery target (Shoot at target: bullseye/hit/miss, bow wear), cheerful idle after ~6 s standing still.
+- Bow shots fly a visible arrow (arc, lands bullseye/ring/miss, sticks 6 s). Fishing cast and bow shot lock movement until the animation finishes (3.4 s / 1.2 s).
