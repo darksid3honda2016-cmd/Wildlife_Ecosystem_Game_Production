@@ -10,7 +10,7 @@ import { RECIPES, craft, canCraft, atWorkbench, buildCampfire, toggleTorch, S } 
 import { createStory } from './ui/story';
 const story = createStory();
 
-const BUILD = '0.9.3-torch-art';
+const BUILD = '0.9.4-torch3d';
 const $ = (id: string) => document.getElementById(id)!;
 
 // ---------- Error overlay (installed first so boot failures are visible) ----------

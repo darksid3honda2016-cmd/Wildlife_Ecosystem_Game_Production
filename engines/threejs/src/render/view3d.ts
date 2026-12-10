@@ -204,7 +204,7 @@ export function createView3D(world: World) {
   // Player + companion.
   const player = new THREE.Group(); scene.add(player);
   let pMixer: THREE.AnimationMixer | undefined; const pActs = new Map<string, THREE.AnimationAction>(); let pCur = '';
-  let torchHand: THREE.Object3D | null = null, torchFrames: THREE.Texture[] = [];
+  let torchHand: THREE.Object3D | null = null, flameMat: THREE.ShaderMaterial | null = null;
   let torch: THREE.Object3D | null = null, torchLight: THREE.PointLight | null = null, flame: THREE.Mesh | null = null;
   model('models/player.glb', 1.6, undefined, true).then(async m => {
     if (!m) return; player.add(m.obj); pMixer = new THREE.AnimationMixer(m.obj); for (const a of m.gltf.animations) pActs.set(a.name, pMixer.clipAction(a));
@@ -212,12 +212,12 @@ export function createView3D(world: World) {
     const hand = m.obj.getObjectByName('RightHand');
     if (!hand) return;
     torchHand = hand;
-    // Painted torch (4 frames from the user's sheet) on a camera-facing plane; cycling frames animates the flame.
-    torchFrames = [0, 1, 2, 3].map(i => { const tx = texLoader.load(`${A}props/torch_${i}.png`); tx.colorSpace = THREE.SRGBColorSpace; return tx; });
-    flame = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: torchFrames[0], transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }));
-    flame.position.y = 0.4;
-    torchLight = new THREE.PointLight(0xffb060, 2.5, 9); torchLight.position.y = 0.75;
-    const t = new THREE.Group(); t.add(flame, torchLight); scene.add(t); torch = t;
+    // Torch: Rodin model of the user's torch + procedural cartoon flame (same shader idea as PC) + flickering light.
+    const tm = await model('props/torch.glb', 0.7); if (!tm) return;
+    flameMat = new THREE.ShaderMaterial({ uniforms: { time: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: FLAME_FRAG, side: THREE.DoubleSide });
+    flame = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.5), flameMat); flame.position.y = 0.87;
+    torchLight = new THREE.PointLight(0xffb060, 2.5, 9); torchLight.position.y = 0.85;
+    tm.obj.add(flame, torchLight); scene.add(tm.obj); torch = tm.obj;
   });
   const crythyn = new THREE.Group(); scene.add(crythyn);
   let cMixer: THREE.AnimationMixer | undefined; const cActs = new Map<string, THREE.AnimationAction>(); let cCur = '';
@@ -324,8 +324,8 @@ export function createView3D(world: World) {
       pMixer?.update(dt);
       if (torch) {
         torch.visible = world.torchOn;
-        if (torchHand) { player.updateMatrixWorld(true); torchHand.getWorldPosition(torch.position); const sx = torch.position.x - player.position.x, sz = torch.position.z - player.position.z, sl = Math.hypot(sx, sz); if (sl > 1e-3) { torch.position.x += sx / sl * 0.22; torch.position.z += sz / sl * 0.22; } torch.position.y -= 0.3; }
-        if (torchLight && flame) { torchLight.intensity = 2.3 + 0.6 * Math.sin(clock * 17) * Math.sin(clock * 11); (flame.material as THREE.MeshBasicMaterial).map = torchFrames[Math.floor(clock / 0.11) % torchFrames.length]; torch.rotation.y = camYaw; }
+        if (torchHand) { player.updateMatrixWorld(true); torchHand.getWorldPosition(torch.position); torch.position.y -= 0.28; torch.rotation.y = player.rotation.y; }
+        if (torchLight && flame) { torchLight.intensity = 2.3 + 0.6 * Math.sin(clock * 17) * Math.sin(clock * 11); if (flameMat) flameMat.uniforms.time.value = clock; flame.rotation.y = camYaw - player.rotation.y; }
       }
       // Companion.
       const cp = world.companionPos, cmv = Math.hypot(cp.x - crLast.x, cp.y - crLast.y);
@@ -388,4 +388,23 @@ void main(){
   col = mix(col, foam, smoothstep(0.92 + n*0.04, 0.985, r) * 0.85);
   gl_FragColor = vec4(col * mix(0.45, 1.0, daylight), 1.0);
   #include <colorspace_fragment>
+}`;
+
+const FLAME_FRAG = `
+uniform float time; varying vec2 vUv;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+void main(){
+  vec2 uv = vec2(vUv.x * 2.0 - 1.0, vUv.y); float t = time;
+  float n = noise(vec2(uv.x*3.0, uv.y*4.0 - t*3.0)) * 2.0 - 1.0, n2 = noise(vec2(uv.x*7.0 + 3.0, uv.y*6.0 - t*5.0)) * 2.0 - 1.0;
+  float x = uv.x + n*0.18*uv.y + n2*0.06*uv.y;
+  float width = mix(0.62, 0.0, pow(clamp(uv.y, 0.0, 1.0), 0.75)) * (0.9 + 0.1*sin(t*9.0));
+  float body = width - abs(x) - max(0.0, 0.12 - uv.y) * 2.5;
+  float a = step(0.0, body), b2 = step(0.0, body - 0.12 - n2*0.03), b3 = step(0.0, body - 0.26 - n*0.03) * step(uv.y, 0.7);
+  vec2 sp = vec2(uv.x*5.0, uv.y*5.0 - t*2.5);
+  float spark = step(0.94, hash(floor(sp))) * step(length(fract(sp) - 0.5), 0.12) * step(0.55, uv.y);
+  if (max(a, spark) < 0.5) discard;
+  vec3 col = mix(vec3(0.86,0.16,0.05), vec3(1.0,0.48,0.05), b2); col = mix(col, vec3(1.0,0.88,0.32), b3); col = mix(col, vec3(1.0,0.88,0.32), spark*(1.0-a));
+  gl_FragColor = vec4(col, 1.0);
 }`;
