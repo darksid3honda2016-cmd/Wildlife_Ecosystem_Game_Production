@@ -237,7 +237,7 @@ export function createView3D(world: World) {
     const stick = (len: number, r: number, c: number) => { const g2 = new THREE.Group(); const c1 = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r, len, 6), tmat(c)); c1.position.y = len / 2; g2.add(c1); return g2; };
     const rod = stick(2.4, 0.025, 0x9a7a4a); heldAdd('rod', rod, 0.36);
     const spear = stick(1.8, 0.025, 0x8a6a3c); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), tmat(0x6e6a64)); tip.position.y = 1.9; spear.add(tip); heldAdd('spear', spear, 0.8);
-    const bow = new THREE.Group(); const arc = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.025, 6, 24, Math.PI), tmat(0x7a5230)); arc.rotation.z = -Math.PI / 2; arc.scale.x = 0.45; bow.add(arc); heldAdd('bow', bow, 0);
+    model('props/bow.glb', 1.2).then(r => { if (r) { r.obj.rotation.y = Math.PI / 2; heldAdd('bow', r.obj, 0.6); } });
   });
   const crythyn = new THREE.Group(); scene.add(crythyn);
   let cMixer: THREE.AnimationMixer | undefined; const cActs = new Map<string, THREE.AnimationAction>(); let cCur = '';

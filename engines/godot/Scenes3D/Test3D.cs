@@ -87,7 +87,7 @@ public partial class Test3D : Node3D
         Held("shovel", LoadModel(KS + "tool-shovel.glb", 1.0f, false), 0.6f, 1.0f);
         var rod = Rod(); Held("rod", rod, 0.15f, 2.4f);
         var spear = Spear(); Held("spear", spear, 0.45f, 2.0f);
-        var bow = Bow(); Held("bow", bow, 0f, 0f); bow.RotationDegrees = new Vector3(0, 90, 0);
+        var bow = LoadModel("res://game_data/models/props/bow/bow.glb", 1.2f, false) ?? Bow(); Held("bow", bow, 0.5f, 1.2f); bow.RotationDegrees = new Vector3(0, 90, 0);
     }
     readonly List<ShaderMaterial> _water = new();
     const string Q = "res://game_data/models/props/quaternius/";

@@ -96,3 +96,4 @@
 - Bow shots fly a visible arrow (arc, lands bullseye/ring/miss, sticks 6 s). Fishing cast and bow shot lock movement until the animation finishes (3.4 s / 1.2 s).
 - Player re-rigged with Rodin core skinning (gen aec07184, firmer limbs, full 60k mesh on PC, 40k web); run uses the steadier carry-run clip. Shown positions of player/companion/animals blend toward the 30 Hz sim every frame (removes stepping blur), PC + web. Arm-spread correction added but off until tuned.
 - Held items: torch and tools sit in the right fist on a hand-bone grip (follows the hand/arm animation; orientation found by close-up tests). Axe/pickaxe/shovel/rod/spear/bow appear in hand during chop/mine/dig/fish/shoot (swing uses the throw clip, movement locked 1.2 s); torch hides while a tool is out. PC + web.
+- Bow: Rodin model (gen 0e2a7816) replaces the primitive bow in hand (PC + web).

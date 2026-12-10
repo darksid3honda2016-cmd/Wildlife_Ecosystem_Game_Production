@@ -10,6 +10,7 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true 
 const cp = (src, dst) => { const d = join(out, dst); mkdirSync(dirname(d), { recursive: true }); cpSync(join(root, src), d, { recursive: true }); };
 cp('assets_export/web_models', 'models');
 cp('assets_source/models/props/torch/torch.glb', 'props/torch.glb');
+cp('assets_source/models/props/bow/bow.glb', 'props/bow.glb');
 for (const f of ['Trees', 'Maple Trees', 'Bushes', 'Flowers', 'Grass', 'Rocks']) cp(`assets_source/models/props/quaternius/${f}.glb`, `nature/${f.replace(' ', '_')}.glb`);
 for (const f of ['workbench', 'workbench-anvil', 'workbench-grind', 'tent-canvas', 'bedroll', 'tool-axe', 'tool-pickaxe', 'tool-shovel', 'tool-hammer', 'tool-hoe', 'resource-wood', 'resource-stone', 'barrel', 'bucket', 'campfire-pit', 'tree-log'])
   cp(`assets_source/models/props/kenney_survival/${f}.glb`, `kenney/${f}.glb`);
